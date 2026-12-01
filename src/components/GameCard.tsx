@@ -1,0 +1,240 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Game } from '@/types/database';
+import { Monitor, Apple, Terminal, Globe, Tag, CheckCircle2, Wrench, Rocket, Ban, AlertTriangle, Key, Clock } from 'lucide-react';
+import { isGameBoosted } from '@/lib/coinsStore';
+import { getDevStatusConfig } from '@/lib/devStatus';
+import { getGameBetaConfig } from '@/lib/betaKeysStore';
+import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
+import { getGameReleaseAt, getCountdownParts, getGameDemoOnlyComingSoon } from '@/lib/releaseScheduleStore';
+
+interface GameCardProps {
+  game: Game;
+}
+
+export default function GameCard({ game }: GameCardProps) {
+  const [boosted, setBoosted] = useState(false);
+  const [devStatus, setDevStatus] = useState<string>(game.dev_status || 'released');
+  const [isBetaLocked, setIsBetaLocked] = useState<boolean>(!!game.is_beta_locked);
+  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [releaseAt, setReleaseAt] = useState<string | null>(null);
+  const [demoDuringComingSoon, setDemoDuringComingSoon] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(Date.now());
+
+  useEffect(() => {
+    const checkBoost = () => {
+      setBoosted(isGameBoosted(game.slug));
+      const discCfg = getGameDiscount(game.id, (game as any).discount_percent);
+      setDiscountPercent(discCfg.discountPercent);
+      setReleaseAt(getGameReleaseAt(game.id, (game as any).release_at));
+      setDemoDuringComingSoon(
+        getGameDemoOnlyComingSoon(game.id, (game as any).demo_during_coming_soon)
+      );
+    };
+    checkBoost();
+
+    try {
+      const localStatus = localStorage.getItem(`mich_game_dev_status_${game.id}`);
+      if (localStatus) setDevStatus(localStatus);
+      const betaCfg = getGameBetaConfig(game.id, game.is_beta_locked, game.beta_keys);
+      setIsBetaLocked(betaCfg.isBetaLocked);
+    } catch {}
+
+    window.addEventListener('mich-coins-updated', checkBoost);
+    window.addEventListener('mich-release-updated', checkBoost);
+    return () => {
+      window.removeEventListener('mich-coins-updated', checkBoost);
+      window.removeEventListener('mich-release-updated', checkBoost);
+    };
+  }, [game.slug, game.id, game.is_beta_locked, game.beta_keys]);
+
+  const countdown = getCountdownParts(releaseAt, nowMs);
+
+  useEffect(() => {
+    if (!releaseAt || countdown.isLive) return;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [releaseAt, countdown.isLive]);
+
+  const statusConfig = getDevStatusConfig(devStatus);
+
+  const platforms = Array.from(new Set(game.files?.map((f) => f.platform) || []));
+  const hasWebPlay = game.files?.some((f) => f.is_web_playable);
+
+  const basePrice = Number(game.min_price) || 0;
+  const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
+  const finalPrice = hasDiscount
+    ? calculateDiscountedPrice(basePrice, discountPercent)
+    : basePrice;
+
+  const priceLabel =
+    game.pricing_type === 'free'
+      ? 'Free'
+      : game.pricing_type === 'pwyw'
+      ? 'Pay what you want'
+      : `${finalPrice.toFixed(2).replace('.', ',')} €`;
+
+  return (
+    <Link
+      href={`/games/${game.slug}`}
+      className="group flex flex-col bg-[#141420]/90 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/60 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-[#fa5c5c]/15"
+    >
+      {/* Cover Image */}
+      <div className="relative aspect-[16/10] bg-[#0e0e16] overflow-hidden">
+        {game.cover_url ? (
+          <img
+            src={game.cover_url}
+            alt={game.title}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#232338] to-[#12121b] text-zinc-500">
+            <span className="font-bold text-lg text-zinc-300">{game.title}</span>
+            <span className="text-xs text-zinc-500 mt-1">Kein Cover hochgeladen</span>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#141420] via-transparent to-black/20 opacity-80 pointer-events-none" />
+
+        {/* Badges Overlay */}
+        <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1.5">
+          {game.is_banned ? (
+            <span className="bg-red-600 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-sm">
+              <Ban className="w-3 h-3" />
+              Gebannt
+            </span>
+          ) : game.is_downtime ? (
+            <span className="bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-sm">
+              <Wrench className="w-3 h-3" />
+              Wartung
+            </span>
+          ) : hasWebPlay ? (
+            <span className="bg-[#fa5c5c] text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow">
+              Play in Browser
+            </span>
+          ) : null}
+          {game.is_verified && (
+            <span className="bg-sky-500/90 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-sm">
+              <CheckCircle2 className="w-3 h-3" />
+              Verified
+            </span>
+          )}
+          {!game.is_banned && game.warning_message && (
+            <span className="bg-yellow-400 text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              Verwarnung
+            </span>
+          )}
+          {boosted && (
+            <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow-lg flex items-center gap-1 animate-pulse">
+              <Rocket className="w-3 h-3" />
+              BOOSTED
+            </span>
+          )}
+          {devStatus !== 'released' && (
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border backdrop-blur-sm shadow flex items-center gap-1 ${statusConfig.badgeClass}`}
+            >
+              <span>{statusConfig.icon}</span>
+              <span>{statusConfig.shortLabel}</span>
+            </span>
+          )}
+          {isBetaLocked && (
+            <span className="bg-amber-400/90 text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1">
+              <Key className="w-3 h-3" />
+              Beta-Key
+            </span>
+          )}
+          {!countdown.isLive && (
+            <span className="bg-indigo-600/95 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-sm">
+              <Clock className="w-3 h-3" />
+              <span>
+                {demoDuringComingSoon
+                  ? `Demo · Vollversion in ${countdown.shortLabel}`
+                  : `Coming Soon · ${countdown.shortLabel}`}
+              </span>
+            </span>
+          )}
+        </div>
+
+        {/* Price Tag */}
+        <div
+          className={`absolute bottom-2.5 right-2.5 backdrop-blur-md text-xs font-extrabold px-2.5 py-1 rounded-lg border shadow-md flex items-center gap-1.5 ${
+            game.pricing_type === 'free'
+              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+              : hasDiscount
+              ? 'bg-rose-600/90 text-white border-rose-400/50'
+              : 'bg-black/80 text-white border-white/15'
+          }`}
+        >
+          {hasDiscount && (
+            <>
+              <span className="bg-black/40 text-amber-300 text-[10px] font-black px-1.5 py-0.5 rounded">
+                -{discountPercent}%
+              </span>
+              <span className="line-through text-white/65 text-[10px] font-semibold">
+                {basePrice.toFixed(2).replace('.', ',')} €
+              </span>
+            </>
+          )}
+          <span>{priceLabel}</span>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="p-4 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-1.5">
+            <h3 className="font-extrabold text-base text-white group-hover:text-[#fa5c5c] transition-colors line-clamp-1">
+              {game.title}
+            </h3>
+            {game.is_verified && (
+              <span title="mich.io Verified Game">
+                <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
+            {game.tagline || game.description || 'Keine Beschreibung vorhanden.'}
+          </p>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-5 h-5 rounded-full bg-white/10 text-[10px] font-black text-zinc-200 flex items-center justify-center shrink-0">
+              {(game.creator?.display_name || game.creator?.username || 'D').charAt(0).toUpperCase()}
+            </span>
+            <span className="font-semibold truncate max-w-[120px] text-zinc-300">
+              {game.creator?.display_name || game.creator?.username || 'Unknown Developer'}
+            </span>
+          </div>
+
+          {/* Platforms Icons */}
+          <div className="flex items-center gap-1.5 text-zinc-400">
+            {platforms.includes('windows') && (
+              <span title="Windows">
+                <Monitor className="w-3.5 h-3.5" />
+              </span>
+            )}
+            {platforms.includes('mac') && (
+              <span title="macOS">
+                <Apple className="w-3.5 h-3.5" />
+              </span>
+            )}
+            {platforms.includes('linux') && (
+              <span title="Linux">
+                <Terminal className="w-3.5 h-3.5" />
+              </span>
+            )}
+            {hasWebPlay && (
+              <span title="HTML5 Web">
+                <Globe className="w-3.5 h-3.5 text-[#fa5c5c]" />
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}

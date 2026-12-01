@@ -1,0 +1,1680 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Game, Devlog, GameFile } from '@/types/database';
+import { formatBytes } from '@/lib/utils';
+import {
+  getGameMediaShowcase,
+  toYouTubeEmbedUrl,
+  GameMediaShowcase,
+} from '@/lib/premiumStore';
+import {
+  getShopItemById,
+  getEquippedCosmetics,
+  addCoins,
+  playCoinSound,
+  ShopItem,
+} from '@/lib/coinsStore';
+import { getDevStatusConfig } from '@/lib/devStatus';
+import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
+import {
+  getGameReleaseAt,
+  getCountdownParts,
+  getGameDemoOnlyComingSoon,
+} from '@/lib/releaseScheduleStore';
+import { getGameDemoEnabled, isFileMarkedDemo } from '@/lib/demoUpgradeStore';
+import WebGamePlayer from '@/components/WebGamePlayer';
+import DevlogSection from '@/components/DevlogSection';
+import GameAchievements from '@/components/GameAchievements';
+import {
+  Download,
+  Monitor,
+  Apple,
+  Terminal,
+  Globe,
+  Share2,
+  Calendar,
+  User,
+  Gamepad2,
+  CheckCircle2,
+  Edit3,
+  Wrench,
+  Clock,
+  AlertTriangle,
+  Trophy,
+  Newspaper,
+  Package,
+  LayoutGrid,
+  Check,
+  Tag,
+  Info,
+  Sparkles,
+  Film,
+  X,
+  Ban,
+  ShieldAlert,
+  ArrowLeft,
+  Key,
+  Lock,
+  Unlock,
+  CreditCard,
+  Heart,
+  Loader2,
+  ShieldCheck,
+} from 'lucide-react';
+import {
+  getGameBetaConfig,
+  hasBetaAccess,
+  verifyAndUnlockBetaKey,
+  BetaConfig,
+} from '@/lib/betaKeysStore';
+import {
+  hasPurchasedGame,
+  markGamePurchased,
+  isGameSessionClaimed,
+  resellPurchasedGame,
+} from '@/lib/gamePurchasesStore';
+import { playAchievementSound } from '@/lib/achievements';
+
+interface GameHubClientProps {
+  game: Game;
+  devlogs: Devlog[];
+  isOwner: boolean;
+  accentColor: string;
+}
+
+type HubTab = 'overview' | 'achievements' | 'devlogs' | 'downloads';
+
+export default function GameHubClient({
+  game,
+  devlogs,
+  isOwner,
+  accentColor,
+}: GameHubClientProps) {
+  const [activeTab, setActiveTab] = useState<HubTab>('overview');
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [mediaShowcase, setMediaShowcase] = useState<GameMediaShowcase>({
+    trailerUrl: '',
+    screenshots: game.screenshots || [],
+  });
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [creatorFrame, setCreatorFrame] = useState<ShopItem | null>(
+    getShopItemById(game.creator?.equipped_frame)
+  );
+  const [creatorTitle, setCreatorTitle] = useState<ShopItem | null>(
+    getShopItemById(game.creator?.equipped_title)
+  );
+  const [devStatus, setDevStatus] = useState<string>(game.dev_status || 'released');
+  const [betaConfig, setBetaConfig] = useState<BetaConfig>({
+    isBetaLocked: !!game.is_beta_locked,
+    betaKeys: game.beta_keys || [],
+  });
+  const [betaUnlocked, setBetaUnlocked] = useState(false);
+  const [betaKeyInput, setBetaKeyInput] = useState('');
+  const [betaError, setBetaError] = useState<string | null>(null);
+  const [hasPurchased, setHasPurchased] = useState(false);
+  const [purchaseNotice, setPurchaseNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [buyingGame, setBuyingGame] = useState(false);
+  const [showPwywModal, setShowPwywModal] = useState(false);
+  const [pwywAmount, setPwywAmount] = useState(
+    String(Math.max(1, Number(game.suggested_price || 2)))
+  );
+
+  useEffect(() => {
+    try {
+      const localStatus = localStorage.getItem(`mich_game_dev_status_${game.id}`);
+      if (localStatus) setDevStatus(localStatus);
+      setBetaConfig(getGameBetaConfig(game.id, game.is_beta_locked, game.beta_keys));
+      setBetaUnlocked(hasBetaAccess(game.id));
+      setHasPurchased(hasPurchasedGame(game.id));
+    } catch {}
+
+    // Handle Stripe game purchase redirect back
+    const params = new URLSearchParams(window.location.search);
+    const purchaseStatus = params.get('purchase');
+    const sessionId = params.get('session_id');
+
+    if (purchaseStatus === 'success' && sessionId) {
+      if (!isGameSessionClaimed(sessionId)) {
+        fetch('/api/stripe/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId }),
+        })
+          .then((r) => r.json())
+          .then((res) => {
+            if (res.paid) {
+              markGamePurchased(game.id, sessionId);
+              setHasPurchased(true);
+              playAchievementSound();
+              setPurchaseNotice({
+                type: 'success',
+                text: `🎉 Vielen Dank! Du hast "${game.title}" erfolgreich über Stripe unterstützt / freigeschaltet!`,
+              });
+            } else {
+              setPurchaseNotice({
+                type: 'error',
+                text: res.error || 'Zahlung konnte nicht bestätigt werden.',
+              });
+            }
+          })
+          .catch(() => {
+            setPurchaseNotice({
+              type: 'error',
+              text: 'Fehler beim Überprüfen deiner Stripe-Zahlung.',
+            });
+          });
+      }
+      window.history.replaceState({}, '', `/games/${game.slug}`);
+    } else if (purchaseStatus === 'cancelled') {
+      setPurchaseNotice({
+        type: 'error',
+        text: 'Zahlung abgebrochen. Es wurde nichts berechnet.',
+      });
+      window.history.replaceState({}, '', `/games/${game.slug}`);
+    }
+    // Load creator cosmetics (Supabase -> per-creator cache -> live if owner)
+    let fId = game.creator?.equipped_frame || null;
+    let tId = game.creator?.equipped_title || null;
+    try {
+      const cached = localStorage.getItem(`mich_profile_cosmetics_${game.creator_id}`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.frameId !== undefined) fId = parsed.frameId;
+        if (parsed.titleId !== undefined) tId = parsed.titleId;
+      }
+    } catch {}
+    if (isOwner) {
+      const liveEq = getEquippedCosmetics();
+      if (liveEq.frameId) fId = liveEq.frameId;
+      if (liveEq.titleId) tId = liveEq.titleId;
+    }
+    setCreatorFrame(getShopItemById(fId));
+    setCreatorTitle(getShopItemById(tId));
+
+    const localMedia = getGameMediaShowcase(game.id);
+    if (localMedia.trailerUrl || (localMedia.screenshots && localMedia.screenshots.length > 0)) {
+      setMediaShowcase({
+        trailerUrl: localMedia.trailerUrl || '',
+        screenshots:
+          localMedia.screenshots && localMedia.screenshots.length > 0
+            ? localMedia.screenshots
+            : game.screenshots || [],
+      });
+    }
+
+    const discCfg = getGameDiscount(game.id, (game as any).discount_percent);
+    setDiscountPercent(discCfg.discountPercent);
+    setReleaseAt(getGameReleaseAt(game.id, (game as any).release_at));
+    const syncDemo = () => {
+      setAllowDemoPlay(getGameDemoEnabled(game.id, (game as any).allow_demo_play));
+      setDemoDuringComingSoon(
+        getGameDemoOnlyComingSoon(game.id, (game as any).demo_during_coming_soon)
+      );
+    };
+    syncDemo();
+    window.addEventListener('mich-demo-updated', syncDemo);
+    window.addEventListener('mich-release-updated', syncDemo);
+    return () => {
+      window.removeEventListener('mich-demo-updated', syncDemo);
+      window.removeEventListener('mich-release-updated', syncDemo);
+    };
+  }, [game.id, game.screenshots, game.creator_id, game.creator, isOwner]);
+
+  const [allowDemoPlay, setAllowDemoPlay] = useState<boolean>(
+    Boolean((game as any).allow_demo_play)
+  );
+  const [demoDuringComingSoon, setDemoDuringComingSoon] = useState<boolean>(
+    Boolean((game as any).demo_during_coming_soon)
+  );
+  const [showDemoUpgradeModal, setShowDemoUpgradeModal] = useState(false);
+
+  const [discountPercent, setDiscountPercent] = useState<number>(
+    Math.max(0, Math.min(90, Math.round((game as any).discount_percent || 0)))
+  );
+  const [releaseAt, setReleaseAt] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(Date.now());
+  const countdown = getCountdownParts(releaseAt, nowMs);
+
+  useEffect(() => {
+    if (!releaseAt || countdown.isLive) return;
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [releaseAt, countdown.isLive]);
+
+  const isComingSoon = !countdown.isLive;
+  const isDemoOnlyComingSoon = isComingSoon && demoDuringComingSoon;
+  const isLockedBySchedule = isComingSoon && !isOwner && !demoDuringComingSoon;
+  const isDownloadsLockedBySchedule = isComingSoon && !isOwner;
+  const embedTrailerUrl = toYouTubeEmbedUrl(mediaShowcase.trailerUrl);
+  const statusConfig = getDevStatusConfig(devStatus);
+  const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
+  const basePriceEur = Number(game.min_price) || 0;
+  const finalPriceEur = hasDiscount
+    ? calculateDiscountedPrice(basePriceEur, discountPercent)
+    : basePriceEur;
+  const requiresBetaKey = betaConfig.isBetaLocked && !betaUnlocked && !isOwner;
+  const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased && !isOwner;
+  const requiresPurchaseHeroGate = requiresPurchase && !allowDemoPlay && !isDemoOnlyComingSoon;
+  const resaleCoinsValue = Math.max(50, Math.round(finalPriceEur * 80));
+
+  const handleResellGame = () => {
+    if (!hasPurchased) return;
+    if (
+      !confirm(
+        `Möchtest du "${game.title}" wirklich für +${resaleCoinsValue} 🪙 MichCoins weiterverkaufen? Dein Vollzugriff wird dabei wieder entfernt.`
+      )
+    ) {
+      return;
+    }
+    const res = resellPurchasedGame(game.id, finalPriceEur);
+    if (res.success) {
+      addCoins(res.coinsReceived);
+      playCoinSound();
+      setHasPurchased(false);
+      setPurchaseNotice({
+        type: 'success',
+        text: `💸 "${game.title}" erfolgreich weiterverkauft! +${res.coinsReceived} 🪙 MichCoins gutgeschrieben.`,
+      });
+    }
+  };
+
+  const handleStartGameCheckout = async (customAmountEuro?: number, isGift = false) => {
+    setBuyingGame(true);
+    setPurchaseNotice(null);
+    try {
+      const res = await fetch('/api/stripe/game-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gameId: game.id,
+          customAmountEuro,
+          discountPercent: hasDiscount ? discountPercent : 0,
+          isGift,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPurchaseNotice({
+          type: 'error',
+          text: data.message || 'Stripe Checkout konnte nicht gestartet werden.',
+        });
+        return;
+      }
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch {
+      setPurchaseNotice({
+        type: 'error',
+        text: 'Verbindungsfehler beim Starten von Stripe Checkout.',
+      });
+    } finally {
+      setBuyingGame(false);
+    }
+  };
+
+  const handleUnlockBeta = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBetaError(null);
+    const ok = verifyAndUnlockBetaKey(game.id, betaKeyInput, betaConfig.betaKeys);
+    if (ok) {
+      setBetaUnlocked(true);
+      playAchievementSound();
+    } else {
+      setBetaError('Ungültiger Alpha/Beta-Key! Bitte überprüfe deine Eingabe.');
+    }
+  };
+
+  const webPlayableFile = game.files?.find((f) => f.is_web_playable);
+  const downloadableFiles = game.files || [];
+  const demoFiles = downloadableFiles.filter((f) => isFileMarkedDemo(f, game.id));
+  const fullFiles = downloadableFiles.filter((f) => !isFileMarkedDemo(f, game.id));
+
+  const handleShare = () => {
+    if (typeof window === 'undefined') return;
+    navigator.clipboard.writeText(window.location.href);
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2500);
+  };
+
+  const getPlatformIcon = (platform: GameFile['platform']) => {
+    switch (platform) {
+      case 'windows':
+        return Monitor;
+      case 'mac':
+        return Apple;
+      case 'linux':
+        return Terminal;
+      default:
+        return Globe;
+    }
+  };
+
+  // BANNED GAME SCREEN: Completely blocks play & downloads
+  if (game.is_banned) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 sm:py-24">
+        <div className="rounded-3xl border-2 border-red-500/50 bg-[#1a1014]/95 p-8 sm:p-12 text-center shadow-[0_0_80px_rgba(239,68,68,0.18)] backdrop-blur-md space-y-6">
+          <div className="w-20 h-20 rounded-3xl bg-red-500/20 border-2 border-red-500/40 text-red-400 flex items-center justify-center mx-auto shadow-xl shadow-red-500/20">
+            <Ban className="w-10 h-10" />
+          </div>
+
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 bg-red-600 text-white text-[11px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow">
+              <ShieldAlert className="w-3.5 h-3.5" />
+              Spiel gesperrt / Gebannt
+            </span>
+            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-2">
+              {game.title} wurde von mich.io gesperrt
+            </h1>
+            <p className="text-xs text-zinc-400">
+              Dieses Spiel wurde durch die Administration deaktiviert und ist nicht mehr spielbar oder herunterladbar.
+            </p>
+          </div>
+
+          <div className="bg-black/50 border border-red-500/25 rounded-2xl p-5 text-left max-w-xl mx-auto space-y-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-red-400 block">
+              Sperrgrund:
+            </span>
+            <p className="text-sm text-zinc-200 leading-relaxed">
+              {game.ban_reason ||
+                'Dieses Spiel verstößt gegen die Plattform-Richtlinien von mich.io und wurde gesperrt.'}
+            </p>
+            {game.banned_at && (
+              <span className="block text-[11px] text-zinc-500 pt-2">
+                Gesperrt am: {new Date(game.banned_at).toLocaleString()}
+              </span>
+            )}
+          </div>
+
+          <div className="pt-2 flex items-center justify-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition-all"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Zurück zum Marktplatz</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full max-w-7xl mx-auto pt-6 sm:pt-8 px-4 sm:px-6 lg:px-8 pb-24 space-y-6">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/10 px-3.5 py-1.5 rounded-xl transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Zurück zur Startseite</span>
+        </Link>
+      </div>
+      {/* Purchase Feedback Notice */}
+      {purchaseNotice && (
+        <div
+          className={`p-4 rounded-2xl border text-sm font-bold flex items-center justify-between gap-3 animate-in fade-in ${
+            purchaseNotice.type === 'success'
+              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+              : 'bg-red-500/15 border-red-500/35 text-red-300'
+          }`}
+        >
+          <span>{purchaseNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setPurchaseNotice(null)}
+            className="p-1 rounded-lg hover:bg-white/10 text-current cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* 0. YELLOW MODERATION WARNING BANNER (Vorstufe zum Bann) */}
+      {game.warning_message && (
+        <div className="rounded-3xl border-2 border-yellow-400/60 bg-[#1e1b10]/95 p-5 sm:p-6 backdrop-blur-md shadow-xl flex items-start gap-4">
+          <div className="w-11 h-11 rounded-2xl bg-yellow-400/20 border border-yellow-400/40 flex items-center justify-center text-yellow-300 shrink-0 shadow-md">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-yellow-400 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded shadow">
+                ⚠️ Moderations-Verwarnung
+              </span>
+              <span className="text-[11px] text-yellow-200/80 font-semibold">
+                Vorstufe zum Bann
+              </span>
+            </div>
+            <p className="text-sm text-zinc-100 leading-relaxed font-medium">
+              {game.warning_message}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* 1. DOWNTIME / MAINTENANCE BANNER (if active) */}
+      {game.is_downtime && (
+        <div className="rounded-3xl border-2 border-amber-500/50 bg-[#191612]/95 p-6 sm:p-8 backdrop-blur-md shadow-2xl space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 shadow-lg shadow-amber-500/15">
+              <Wrench className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-amber-400 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded shadow">
+                  WARTUNGSMODUS / DOWNTIME
+                </span>
+                {isOwner && (
+                  <span className="bg-white/10 text-amber-200 text-[10px] font-bold px-2.5 py-0.5 rounded border border-white/15">
+                    Admin-Vorschau (Du bist der Ersteller)
+                  </span>
+                )}
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-white mt-1 tracking-tight">
+                Dieses Spiel befindet sich aktuell in der Wartung
+              </h3>
+            </div>
+          </div>
+
+          <div className="bg-black/50 border border-white/10 rounded-2xl p-4 sm:p-5 text-sm text-zinc-200">
+            <span className="block text-xs font-bold text-amber-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Wartungsgrund:
+            </span>
+            <p className="leading-relaxed">
+              {game.downtime_reason ||
+                'Der Entwickler führt aktuell wichtige Updates und Wartungsarbeiten durch. Das Spiel ist in Kürze wieder erreichbar!'}
+            </p>
+          </div>
+
+          {game.downtime_estimated_end && (
+            <div className="flex items-center gap-2 text-xs text-zinc-300">
+              <Clock className="w-4 h-4 text-amber-400" />
+              <span>
+                Voraussichtlich wieder online:{' '}
+                <strong className="text-white">
+                  {new Date(game.downtime_estimated_end).toLocaleString()}
+                </strong>
+              </span>
+            </div>
+          )}
+
+          {isOwner && (
+            <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-amber-500/20 text-xs">
+              <span className="text-zinc-400">
+                Normale Besucher können das Spiel während der Downtime nicht starten. Als Besitzer kannst du es unten testen.
+              </span>
+              <Link
+                href={`/dashboard/edit/${game.id}`}
+                className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold transition-all whitespace-nowrap self-start sm:self-auto"
+              >
+                Wartungsmodus bearbeiten →
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Demo Only + Full Version Coming Soon Banner */}
+      {isDemoOnlyComingSoon && !isOwner && (
+        <div className="rounded-2xl bg-gradient-to-r from-indigo-500/20 via-purple-500/15 to-emerald-500/15 border border-indigo-400/40 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-white shadow-lg">
+          <div className="flex items-center gap-2 font-extrabold">
+            <Clock className="w-4 h-4 text-indigo-300 shrink-0" />
+            <span>
+              🎮 Nur Demo spielbar! Die Vollversion erscheint in{' '}
+              <span className="text-amber-300 font-mono">{countdown.shortLabel}</span>
+            </span>
+          </div>
+          <span className="text-[11px] font-bold text-indigo-200">
+            Release: {releaseAt ? new Date(releaseAt).toLocaleString('de-DE') : ''}
+          </span>
+        </div>
+      )}
+
+      {/* Owner Scheduled Release Preview Notice */}
+      {isComingSoon && isOwner && (
+        <div className="rounded-2xl bg-indigo-500/15 border border-indigo-400/40 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-indigo-200">
+          <div className="flex items-center gap-2 font-bold">
+            <Clock className="w-4 h-4 text-indigo-300 shrink-0" />
+            <span>
+              Geplante Veröffentlichung aktiv (Coming Soon · noch {countdown.shortLabel}) — du als Entwickler kannst deine Builds bereits testen.
+            </span>
+          </div>
+          <Link
+            href={`/dashboard/edit/${game.id}`}
+            className="text-indigo-300 hover:text-white font-extrabold underline whitespace-nowrap"
+          >
+            Release-Zeit ändern →
+          </Link>
+        </div>
+      )}
+
+      {/* 2. HERO STAGE: Coming Soon Gate OR Beta Key Gate OR WebGamePlayer Launchpad OR Cover Showcase */}
+      {isLockedBySchedule ? (
+        <div className="relative rounded-3xl overflow-hidden shadow-2xl bg-[#12121d] border-2 border-indigo-400/40 p-8 sm:p-14 text-center space-y-6 game-card-theme">
+          {game.cover_url && (
+            <img
+              src={game.cover_url}
+              alt={game.title}
+              className="absolute inset-0 w-full h-full object-cover opacity-25 blur-sm pointer-events-none"
+            />
+          )}
+          <div className="relative z-10 max-w-xl mx-auto space-y-6">
+            <div className="inline-flex items-center gap-2 bg-indigo-500 text-white text-xs font-black uppercase tracking-wider px-4 py-1.5 rounded-full shadow-lg">
+              <Clock className="w-4 h-4" />
+              <span>Coming Soon · Geplanter Release</span>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-3xl sm:text-5xl font-black text-white game-title-custom">
+                {game.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-300">
+                Veröffentlichung am{' '}
+                <strong className="text-indigo-300">
+                  {releaseAt ? new Date(releaseAt).toLocaleString('de-DE') : ''}
+                </strong>
+              </p>
+            </div>
+
+            {/* 4-Box Live Countdown */}
+            <div className="grid grid-cols-4 gap-3 max-w-md mx-auto">
+              {[
+                { label: 'Tage', val: countdown.days },
+                { label: 'Std', val: countdown.hours },
+                { label: 'Min', val: countdown.minutes },
+                { label: 'Sek', val: countdown.seconds },
+              ].map((b) => (
+                <div
+                  key={b.label}
+                  className="bg-black/60 backdrop-blur-md border border-indigo-400/30 rounded-2xl py-3 px-2"
+                >
+                  <div className="text-2xl sm:text-3xl font-black text-white font-mono">
+                    {String(b.val).padStart(2, '0')}
+                  </div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 mt-0.5">
+                    {b.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-xs text-zinc-400">
+              Der Browser-Player und alle ZIP-Downloads werden automatisch freigeschaltet, sobald der Countdown 0 erreicht.
+            </p>
+          </div>
+        </div>
+      ) : requiresBetaKey ? (
+        <div className="relative rounded-3xl overflow-hidden shadow-2xl bg-[#12121d] border-2 border-amber-400/40 p-8 sm:p-12 text-center space-y-6 game-card-theme">
+          {game.cover_url && (
+            <img
+              src={game.cover_url}
+              alt={game.title}
+              className="absolute inset-0 w-full h-full object-cover opacity-20 blur-sm pointer-events-none"
+            />
+          )}
+          <div className="relative z-10 max-w-md mx-auto space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto shadow-xl">
+              <Key className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full">
+                <Lock className="w-3 h-3" />
+                Geschlossener Alpha / Beta-Zugang
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-white game-title-custom">
+                {game.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                Dieses Spiel befindet sich aktuell in einer geschlossenen Testphase. Gib deinen persönlichen Alpha/Beta-Key ein, um zu spielen!
+              </p>
+            </div>
+
+            <form onSubmit={handleUnlockBeta} className="space-y-3">
+              <input
+                type="text"
+                value={betaKeyInput}
+                onChange={(e) => setBetaKeyInput(e.target.value.toUpperCase())}
+                placeholder="z. B. BETA-4F92AB"
+                className="w-full bg-black/60 border border-amber-400/40 rounded-xl px-4 py-3 text-center text-sm font-mono font-bold text-amber-300 uppercase focus:outline-none focus:border-amber-300"
+              />
+              {betaError && (
+                <p className="text-xs text-red-400 font-bold">{betaError}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-transform hover:scale-[1.02]"
+              >
+                <Unlock className="w-4 h-4" />
+                <span>Zugang freischalten</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : requiresPurchaseHeroGate ? (
+        <div className="relative rounded-3xl overflow-hidden shadow-2xl bg-[#12121d] border-2 border-emerald-400/40 p-8 sm:p-12 text-center space-y-6 game-card-theme">
+          {game.cover_url && (
+            <img
+              src={game.cover_url}
+              alt={game.title}
+              className="absolute inset-0 w-full h-full object-cover opacity-25 blur-sm pointer-events-none"
+            />
+          )}
+          <div className="relative z-10 max-w-md mx-auto space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center mx-auto shadow-xl">
+              <CreditCard className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 bg-emerald-400 text-black text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full">
+                <Lock className="w-3 h-3" />
+                Vollversion kaufen
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-white game-title-custom">
+                {game.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                Kaufe dieses Indie-Spiel sicher über Stripe für{' '}
+                <strong className="text-emerald-300">
+                  {Number(game.min_price).toFixed(2).replace('.', ',')} €
+                </strong>
+                , um sofort im Browser zu spielen & alle Downloads freizuschalten.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleStartGameCheckout()}
+              disabled={buyingGame}
+              className="w-full py-3.5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25 cursor-pointer transition-transform hover:scale-[1.02] disabled:opacity-50"
+            >
+              {buyingGame ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Leite zu Stripe weiter...</span>
+                </>
+              ) : (
+                <>
+                  <CreditCard className="w-4 h-4" />
+                  <span>
+                    Jetzt kaufen ({finalPriceEur.toFixed(2).replace('.', ',')} €)
+                  </span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleStartGameCheckout(undefined, true)}
+              disabled={buyingGame}
+              className="w-full py-2.5 px-4 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/40 text-pink-200 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+            >
+              <span>🎁 Als Geschenk kaufen (Gift-Link)</span>
+            </button>
+
+            {demoFiles.length > 0 && (
+              <div className="pt-2 space-y-2 border-t border-white/10">
+                <div className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+                  🎮 Kostenlose Demo verfügbar
+                </div>
+                <div className="flex flex-col gap-2">
+                  {demoFiles.map((df) => (
+                    <a
+                      key={df.id}
+                      href={df.file_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      download
+                      className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-emerald-400/35 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                    >
+                      <Download className="w-4 h-4 text-emerald-300" />
+                      <span>Demo herunterladen: {df.display_name.replace(/^\[DEMO\]\s*/i, '')}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Sichere Stripe-Zahlung • Sofortiger Zugang</span>
+            </div>
+          </div>
+        </div>
+      ) : webPlayableFile && (!game.is_downtime || isOwner) ? (
+        <WebGamePlayer
+          fileId={webPlayableFile.id}
+          gameTitle={game.title}
+          gameSlug={game.slug}
+          accentColor={accentColor}
+          coverUrl={game.cover_url}
+          tagline={game.tagline}
+          version={webPlayableFile.version}
+          isDemoMode={(allowDemoPlay && game.pricing_type === 'paid') || isDemoOnlyComingSoon}
+          hasFullVersion={!requiresPurchase && !isDemoOnlyComingSoon}
+          priceLabel={
+            isDemoOnlyComingSoon
+              ? 'Coming Soon'
+              : `${finalPriceEur.toFixed(2).replace('.', ',')} €`
+          }
+          onRequestUpgrade={() => {
+            if (!isDemoOnlyComingSoon) setShowDemoUpgradeModal(true);
+          }}
+        />
+      ) : (
+        <div className="relative aspect-[21/9] sm:aspect-[2.4/1] rounded-3xl overflow-hidden shadow-2xl bg-black/40 border border-white/10 game-card-theme">
+          {game.cover_url ? (
+            <img
+              src={game.cover_url}
+              alt={game.title}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-zinc-900/60">
+              <Gamepad2 className="w-16 h-16 opacity-30" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex items-end p-6 sm:p-10">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  style={{ backgroundColor: accentColor }}
+                  className="text-white text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-md"
+                >
+                  {game.genre}
+                </span>
+                {game.is_verified && (
+                  <span className="bg-sky-500/90 text-white text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-md flex items-center gap-1.5 backdrop-blur-md">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    mich.io Verified
+                  </span>
+                )}
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black text-white drop-shadow-md game-title-custom mt-2">
+                {game.title}
+              </h1>
+              {game.tagline && (
+                <p className="text-zinc-200 text-sm sm:text-base mt-1 drop-shadow font-medium max-w-2xl">
+                  {game.tagline}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. COMMAND & CREATOR BAR */}
+      <div className="game-card-theme bg-[#13131f]/85 backdrop-blur-xl border border-white/12 rounded-3xl p-5 sm:px-7 flex flex-wrap items-center justify-between gap-4 shadow-2xl">
+        {/* Left: Creator & Badges */}
+        <div className="flex flex-wrap items-center gap-4">
+          <Link
+            href={`/creator/${game.creator?.username || ''}`}
+            className="flex items-center gap-3 hover:opacity-85 transition-opacity group"
+          >
+            <div
+              className={`w-10 h-10 rounded-full bg-white/10 flex items-center justify-center font-bold overflow-hidden group-hover:scale-105 transition-transform ${
+                creatorFrame?.frameClass || 'border border-white/15'
+              }`}
+            >
+              {game.creator?.avatar_url ? (
+                <img
+                  src={game.creator.avatar_url}
+                  alt={game.creator.username}
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <User className="w-5 h-5 opacity-80" />
+              )}
+            </div>
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider font-bold opacity-60">
+                Entwickler
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-sm text-white group-hover:underline">
+                  {game.creator?.display_name || game.creator?.username || 'Indie Dev'}
+                </span>
+                {creatorTitle && (
+                  <span
+                    style={{
+                      color: creatorTitle.badgeColor || '#fbbf24',
+                      borderColor: `${creatorTitle.badgeColor || '#fbbf24'}45`,
+                      backgroundColor: `${creatorTitle.badgeColor || '#fbbf24'}15`,
+                    }}
+                    className="text-[10px] font-extrabold px-2 py-0.5 rounded-full border hidden sm:inline-flex items-center gap-1"
+                  >
+                    <span>{creatorTitle.icon}</span>
+                    <span>{creatorTitle.name}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </Link>
+
+          <div className="hidden sm:block h-7 w-px bg-white/10" />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              style={{ backgroundColor: `${accentColor}25`, borderColor: `${accentColor}50`, color: accentColor }}
+              className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg border"
+            >
+              {game.genre}
+            </span>
+            {game.is_verified && (
+              <span className="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Verified
+              </span>
+            )}
+            <span
+              className={`text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${statusConfig.badgeClass}`}
+            >
+              <span>{statusConfig.icon}</span>
+              <span>{statusConfig.label}</span>
+            </span>
+            <span className="text-xs text-zinc-400 flex items-center gap-1.5 bg-white/5 px-2.5 py-1 rounded-lg border border-white/10">
+              <Calendar className="w-3.5 h-3.5" />
+              {new Date(game.created_at).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Quick Action Buttons */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-zinc-200 font-bold text-xs border border-white/10 transition-all cursor-pointer"
+          >
+            {copiedShare ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-emerald-300">Link kopiert!</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Teilen</span>
+              </>
+            )}
+          </button>
+
+          {isOwner && (
+            <Link
+              href={`/dashboard/edit/${game.id}`}
+              style={{ backgroundColor: accentColor }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-bold text-xs shadow-lg hover:brightness-110 transition-all hover:scale-105"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Spiel bearbeiten & updaten</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* 4. INTERACTIVE HUB NAVIGATION MENU (TABS) */}
+      <div className="bg-[#13131f]/80 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 inline-flex items-center gap-1.5 overflow-x-auto max-w-full scrollbar-none">
+        {[
+          {
+            id: 'overview' as HubTab,
+            label: 'Übersicht & Info',
+            icon: LayoutGrid,
+          },
+          {
+            id: 'achievements' as HubTab,
+            label: 'Trophäen & Erfolge',
+            icon: Trophy,
+          },
+          {
+            id: 'devlogs' as HubTab,
+            label: 'Devlogs & Updates',
+            icon: Newspaper,
+            count: devlogs.length,
+          },
+          {
+            id: 'downloads' as HubTab,
+            label: 'Downloads & Builds',
+            icon: Package,
+            count: downloadableFiles.length,
+          },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              style={
+                isActive
+                  ? {
+                      backgroundColor: accentColor,
+                      borderColor: accentColor,
+                      boxShadow: `0 4px 20px ${accentColor}35`,
+                    }
+                  : undefined
+              }
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? 'text-white'
+                  : 'bg-transparent hover:bg-white/10 text-zinc-300 border-transparent hover:text-white'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+              {typeof tab.count === 'number' && tab.count > 0 && (
+                <span
+                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
+                    isActive ? 'bg-black/25 text-white' : 'bg-white/10 text-zinc-300'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 5. TAB CONTENT AREA */}
+      {activeTab === 'overview' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 animate-in fade-in duration-200">
+          {/* Left 2 Columns: Media Showcase, Description, Tags, Achievements & Latest Devlogs */}
+          <div className="lg:col-span-2 space-y-6 sm:space-y-8">
+            {/* PRO FEATURE: Trailer & Screenshot Gallery */}
+            {(embedTrailerUrl || mediaShowcase.screenshots.length > 0) && (
+              <div className="game-card-theme bg-black/30 backdrop-blur-md border border-amber-400/25 rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <h2 className="text-xl font-bold flex items-center gap-2 text-white">
+                    <Film className="w-5 h-5 text-amber-400" />
+                    <span>Trailer & Screenshots</span>
+                  </h2>
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+                    👑 PRO Showcase
+                  </span>
+                </div>
+
+                {embedTrailerUrl && (
+                  <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-white/10 shadow-lg bg-black">
+                    <iframe
+                      src={embedTrailerUrl}
+                      title={`${game.title} Trailer`}
+                      className="w-full h-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
+
+                {mediaShowcase.screenshots.length > 0 && (
+                  <div className="grid grid-cols-2 gap-3">
+                    {mediaShowcase.screenshots.map((shotUrl, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setLightboxUrl(shotUrl)}
+                        className="group relative aspect-video rounded-xl overflow-hidden border border-white/10 bg-black/40 cursor-pointer"
+                      >
+                        <img
+                          src={shotUrl}
+                          alt={`${game.title} Screenshot ${idx + 1}`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                          <span className="opacity-0 group-hover:opacity-100 text-[11px] font-bold bg-black/70 text-white px-2.5 py-1 rounded-lg border border-white/20 transition-opacity">
+                            Vergrößern
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* About the Game */}
+            <div className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-white/12 rounded-3xl p-6 sm:p-8 shadow-xl">
+              <h2 className="text-xl font-bold mb-4 pb-3 border-b border-white/10 flex items-center gap-2">
+                <Info className="w-5 h-5" style={{ color: accentColor }} />
+                <span>Über das Spiel</span>
+              </h2>
+              <div className="prose prose-invert max-w-none text-sm leading-relaxed whitespace-pre-wrap opacity-90">
+                {game.description || 'Der Entwickler hat noch keine ausführliche Beschreibung hinzugefügt.'}
+              </div>
+
+              {/* Tags */}
+              {game.tags && game.tags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 mt-6 pt-5 border-t border-white/10">
+                  <span className="text-xs font-semibold opacity-60 flex items-center gap-1 mr-1">
+                    <Tag className="w-3.5 h-3.5" />
+                    Tags:
+                  </span>
+                  {game.tags.map((t) => (
+                    <Link
+                      key={t}
+                      href={`/?tag=${encodeURIComponent(t)}`}
+                      className="text-xs bg-white/10 hover:bg-white/20 transition-colors px-3 py-1 rounded-full border border-white/10 font-medium"
+                    >
+                      #{t}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Achievements Showcase directly in Overview */}
+            <GameAchievements
+              gameId={game.id}
+              gameSlug={game.slug}
+              gameTitle={game.title}
+              accentColor={accentColor}
+              isOwner={isOwner}
+            />
+
+            {/* Devlogs directly in Overview */}
+            <DevlogSection
+              gameId={game.id}
+              creatorId={game.creator_id}
+              initialDevlogs={devlogs}
+              accentColor={accentColor}
+            />
+          </div>
+
+          {/* Right Sidebar (1 Column): Downloads, Pricing & Game Specs */}
+          <div className="space-y-6 lg:sticky lg:top-20 self-start">
+            {/* Purchase / Download Card */}
+            <div className="game-card-theme bg-[#13131f]/85 backdrop-blur-xl border border-white/15 rounded-3xl p-6 shadow-2xl space-y-5">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <span className="text-[11px] uppercase font-bold tracking-wider opacity-60 block">
+                    Preis
+                  </span>
+                  <div className="text-2xl font-black mt-0.5 text-white flex items-center gap-2 flex-wrap">
+                    {game.pricing_type === 'free' ? (
+                      'Kostenlos'
+                    ) : game.pricing_type === 'pwyw' ? (
+                      'Zahl was du willst'
+                    ) : hasDiscount ? (
+                      <>
+                        <span className="text-emerald-300">
+                          {finalPriceEur.toFixed(2).replace('.', ',')} €
+                        </span>
+                        <span className="text-sm line-through text-zinc-400 font-semibold">
+                          {basePriceEur.toFixed(2).replace('.', ',')} €
+                        </span>
+                        <span className="text-xs font-black px-2 py-0.5 rounded-full bg-rose-500 text-white">
+                          🔥 -{discountPercent}%
+                        </span>
+                      </>
+                    ) : (
+                      `${basePriceEur.toFixed(2).replace('.', ',')} €`
+                    )}
+                  </div>
+                </div>
+                <span
+                  style={{ backgroundColor: `${accentColor}20`, color: accentColor }}
+                  className="px-3 py-1 rounded-full text-xs font-extrabold border border-white/10"
+                >
+                  {game.pricing_type === 'free' ? 'FREE' : 'INDIE'}
+                </span>
+              </div>
+
+              {/* Downloadable Builds / Purchase */}
+              <div className="space-y-3">
+                {game.pricing_type === 'pwyw' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPwywModal(true)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-pink-500 to-[#fa5c5c] hover:brightness-110 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all hover:scale-[1.02]"
+                  >
+                    <Heart className="w-4 h-4 fill-white" />
+                    <span>Entwickler unterstützen (PWYW)</span>
+                  </button>
+                )}
+
+                {hasPurchased && game.pricing_type === 'paid' && (
+                  <div className="space-y-2">
+                    <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
+                      <Check className="w-4 h-4" />
+                      <span>Vollversion gekauft ✓</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleResellGame}
+                      className="w-full py-2 px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <span>💸 Spiel weiterverkaufen (+{resaleCoinsValue} 🪙)</span>
+                    </button>
+                  </div>
+                )}
+
+                <span className="text-xs font-bold uppercase tracking-wider opacity-60 block">
+                  Builds & Downloads ({downloadableFiles.length})
+                </span>
+
+                {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (
+                  <div className="space-y-2 pb-2 border-b border-white/10">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300 block">
+                      🎮 Kostenlose Demo-Downloads ({demoFiles.length})
+                    </span>
+                    {demoFiles.map((file) => {
+                      const PlatformIcon = getPlatformIcon(file.platform);
+                      return (
+                        <a
+                          key={file.id}
+                          href={file.file_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          download
+                          className="group flex items-center justify-between p-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 transition-all hover:scale-[1.01]"
+                        >
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <div className="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                              <PlatformIcon className="w-5 h-5" />
+                            </div>
+                            <div className="overflow-hidden">
+                              <span className="block text-xs font-bold truncate text-white">
+                                {file.display_name.replace(/^\[DEMO\]\s*/i, '')}
+                              </span>
+                              <span className="text-[11px] text-emerald-300/80 block">
+                                DEMO • {file.version ? `v${file.version} • ` : ''}
+                                {file.file_size > 0 ? formatBytes(file.file_size) : 'Gratis'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500 text-black flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-md">
+                            <Download className="w-4 h-4" />
+                          </div>
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {isDownloadsLockedBySchedule ? (
+                  <p className="text-xs text-indigo-300 bg-indigo-500/10 border border-indigo-400/30 rounded-xl p-3 flex items-center gap-2">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Coming Soon! Vollversion-Downloads werden in {countdown.shortLabel} freigeschaltet.
+                    </span>
+                  </p>
+                ) : requiresPurchaseHeroGate ? (
+                  <button
+                    type="button"
+                    onClick={() => handleStartGameCheckout()}
+                    disabled={buyingGame}
+                    className="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>
+                      Vollversion kaufen ({finalPriceEur.toFixed(2).replace('.', ',')} €)
+                      {hasDiscount ? ` · -${discountPercent}%` : ''}
+                    </span>
+                  </button>
+                ) : requiresBetaKey ? (
+                  <p className="text-xs text-amber-300/90 bg-amber-400/10 border border-amber-400/25 rounded-xl p-3 flex items-center gap-2">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span>Downloads sind bis zur Beta-Key-Freischaltung gesperrt.</span>
+                  </p>
+                ) : fullFiles.length === 0 && demoFiles.length === 0 ? (
+                  <p className="text-xs opacity-60">Noch keine Dateien hochgeladen.</p>
+                ) : (
+                  fullFiles.map((file) => {
+                    const PlatformIcon = getPlatformIcon(file.platform);
+                    return (
+                      <a
+                        key={file.id}
+                        href={file.file_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        download
+                        style={{ borderColor: `${accentColor}40` }}
+                        className="group flex items-center justify-between p-3.5 rounded-xl bg-white/5 hover:bg-white/15 border transition-all hover:scale-[1.01]"
+                      >
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div
+                            style={{ backgroundColor: `${accentColor}25`, color: accentColor }}
+                            className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                          >
+                            <PlatformIcon className="w-5 h-5" />
+                          </div>
+                          <div className="overflow-hidden">
+                            <span className="block text-xs font-bold truncate group-hover:text-white">
+                              {file.display_name}
+                            </span>
+                            <span className="text-[11px] opacity-60 block">
+                              {file.version ? `v${file.version} • ` : ''}
+                              {file.file_size > 0 ? formatBytes(file.file_size) : 'Direkt-Link'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div
+                          style={{ backgroundColor: accentColor }}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0 group-hover:scale-110 transition-transform shadow-md"
+                        >
+                          <Download className="w-4 h-4" />
+                        </div>
+                      </a>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Game Information & Specs Card */}
+            <div className="game-card-theme bg-black/25 border border-white/10 rounded-2xl p-5 text-xs space-y-3 opacity-90">
+              <div className="font-bold text-sm text-white pb-2 border-b border-white/10 flex items-center gap-2">
+                <Sparkles className="w-4 h-4" style={{ color: accentColor }} />
+                <span>Spiel-Details</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="opacity-65">Status</span>
+                <span className={`font-bold flex items-center gap-1 ${game.is_downtime ? 'text-amber-400' : statusConfig.textColor}`}>
+                  {game.is_downtime ? '🛠️ Wartungsmodus' : `${statusConfig.icon} ${statusConfig.label}`}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="opacity-65">Plattformen</span>
+                <span className="font-semibold capitalize">
+                  {Array.from(new Set(downloadableFiles.map((f) => f.platform))).join(', ') || 'Web'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="opacity-65">Genre</span>
+                <span className="font-semibold">{game.genre}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="opacity-65">Letztes Update</span>
+                <span className="font-semibold">
+                  {new Date(game.updated_at || game.created_at).toLocaleDateString()}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'achievements' && (
+        <div className="animate-in fade-in duration-200">
+          <GameAchievements
+            gameId={game.id}
+            gameSlug={game.slug}
+            gameTitle={game.title}
+            accentColor={accentColor}
+            isOwner={isOwner}
+          />
+        </div>
+      )}
+
+      {activeTab === 'devlogs' && (
+        <div className="animate-in fade-in duration-200">
+          <DevlogSection
+            gameId={game.id}
+            creatorId={game.creator_id}
+            initialDevlogs={devlogs}
+            accentColor={accentColor}
+          />
+        </div>
+      )}
+
+      {activeTab === 'downloads' && (
+        <div className="game-card-theme bg-black/30 backdrop-blur-md border border-white/10 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xl animate-in fade-in duration-200">
+          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+            <div>
+              <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <Package className="w-5 h-5" style={{ color: accentColor }} />
+                <span>Alle Builds & Downloads</span>
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Lade dir eine Version für dein Betriebssystem herunter oder starte die Web-Version oben.
+              </p>
+            </div>
+            <span className="text-xs font-bold bg-white/10 px-3 py-1 rounded-full text-zinc-300">
+              {downloadableFiles.length} Dateien
+            </span>
+          </div>
+
+          {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (
+            <div className="mb-6 space-y-3">
+              <div className="text-xs font-black uppercase tracking-wider text-emerald-300">
+                🎮 Kostenlose Demo-Builds ({demoFiles.length})
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {demoFiles.map((file) => {
+                  const PlatformIcon = getPlatformIcon(file.platform);
+                  return (
+                    <a
+                      key={file.id}
+                      href={file.file_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      download
+                      className="group flex items-center justify-between p-4 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 transition-all hover:scale-[1.01]"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                          <PlatformIcon className="w-6 h-6" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm text-white truncate">
+                              {file.display_name.replace(/^\[DEMO\]\s*/i, '')}
+                            </span>
+                            <span className="text-[10px] font-black bg-emerald-500/25 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30">
+                              DEMO
+                            </span>
+                          </div>
+                          <span className="text-xs text-zinc-400 block mt-0.5">
+                            Plattform: <strong className="capitalize">{file.platform}</strong>
+                            {file.version ? ` • v${file.version}` : ''}
+                            {file.file_size > 0 ? ` • ${formatBytes(file.file_size)}` : ''}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="px-4 py-2 rounded-xl bg-emerald-500 text-black font-black text-xs flex items-center gap-1.5 shadow-md group-hover:scale-105 transition-transform shrink-0">
+                        <Download className="w-4 h-4" />
+                        <span>Demo</span>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {isDownloadsLockedBySchedule ? (
+            <div className="text-center py-10 text-indigo-300 text-sm font-bold">
+              ⏳ Vollversion-Downloads werden in {countdown.shortLabel} freigeschaltet.
+            </div>
+          ) : requiresPurchase ? (
+            <div className="text-center py-12 space-y-4">
+              <p className="text-sm text-zinc-300">
+                Kaufe dieses Spiel für{' '}
+                <strong className="text-emerald-300">
+                  {Number(game.min_price).toFixed(2).replace('.', ',')} €
+                </strong>
+                , um alle Downloads freizuschalten.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleStartGameCheckout()}
+                disabled={buyingGame}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs shadow-lg cursor-pointer"
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>Jetzt kaufen ({Number(game.min_price).toFixed(2).replace('.', ',')} €)</span>
+              </button>
+            </div>
+          ) : requiresBetaKey ? (
+            <div className="text-center py-12 text-amber-300 text-sm font-bold">
+              🔒 Downloads sind bis zur Beta-Key-Freischaltung oben gesperrt.
+            </div>
+          ) : fullFiles.length === 0 && demoFiles.length === 0 ? (
+            <div className="text-center py-12 text-zinc-400 text-sm">
+              Es wurden noch keine Download-Dateien hochgeladen.
+            </div>
+          ) : fullFiles.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {fullFiles.map((file) => {
+                const PlatformIcon = getPlatformIcon(file.platform);
+                return (
+                  <a
+                    key={file.id}
+                    href={file.file_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    download
+                    className="group flex items-center justify-between p-4 rounded-2xl bg-black/40 hover:bg-white/10 border border-white/10 transition-all hover:scale-[1.01]"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        style={{ backgroundColor: `${accentColor}25`, color: accentColor }}
+                        className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                      >
+                        <PlatformIcon className="w-6 h-6" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-white truncate">
+                            {file.display_name}
+                          </span>
+                          {file.is_web_playable && (
+                            <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                              Web-Build
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-zinc-400 block mt-0.5">
+                          Plattform: <strong className="capitalize">{file.platform}</strong>
+                          {file.version ? ` • v${file.version}` : ''}
+                          {file.file_size > 0 ? ` • ${formatBytes(file.file_size)}` : ''}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{ backgroundColor: accentColor }}
+                      className="px-4 py-2 rounded-xl text-white font-bold text-xs flex items-center gap-1.5 shadow-md group-hover:scale-105 transition-transform shrink-0"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download</span>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* itch.io-style Pay What You Want (PWYW) Modal */}
+      {showPwywModal && (
+        <div
+          onClick={() => setShowPwywModal(false)}
+          className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md p-4 flex items-center justify-center animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#161622] border border-white/15 rounded-3xl p-6 sm:p-8 text-white shadow-2xl space-y-5"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-pink-500/20 border border-pink-500/40 flex items-center justify-center text-pink-400">
+                  <Heart className="w-4 h-4 fill-pink-400" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base">Zahl was du willst</h3>
+                  <p className="text-[11px] text-zinc-400">{game.title} unterstützen</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPwywModal(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Dieses Spiel ist kostenlos spielbar! Wenn es dir gefällt, kannst du den Entwickler freiwillig über Stripe unterstützen:
+            </p>
+
+            {/* Quick Amount Buttons */}
+            <div className="grid grid-cols-3 gap-2.5">
+              {['2.00', '5.00', '10.00'].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={() => setPwywAmount(amt)}
+                  className={`py-2.5 rounded-xl font-black text-xs border transition-all cursor-pointer ${
+                    Number(pwywAmount) === Number(amt)
+                      ? 'bg-[#fa5c5c] border-[#fa5c5c] text-white shadow-md'
+                      : 'bg-black/40 border-white/10 text-zinc-300 hover:border-white/25'
+                  }`}
+                >
+                  {amt.replace('.', ',')} €
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                Eigener Betrag in Euro (min. 1,00 €)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  step="0.50"
+                  value={pwywAmount}
+                  onChange={(e) => setPwywAmount(e.target.value)}
+                  className="flex-1 bg-black/50 border border-[#2d2d3f] rounded-xl px-4 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-[#fa5c5c]"
+                />
+                <span className="text-sm font-black text-zinc-400">€</span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => handleStartGameCheckout(Number(pwywAmount))}
+                disabled={buyingGame || Number(pwywAmount) < 1}
+                className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
+              >
+                {buyingGame ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Leite zu Stripe weiter...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>
+                      Mit Stripe unterstützen ({Number(pwywAmount || 0).toFixed(2).replace('.', ',')} €)
+                    </span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowPwywModal(false)}
+                className="w-full py-2 text-xs font-semibold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Nein danke, einfach kostenlos weiterspielen →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Demo-to-Full-Version Upgrade Modal */}
+      {showDemoUpgradeModal && (
+        <div
+          onClick={() => setShowDemoUpgradeModal(false)}
+          className="fixed inset-0 z-[9998] bg-black/80 backdrop-blur-md p-4 flex items-center justify-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#161624] border border-emerald-400/40 p-6 sm:p-8 space-y-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                🔓 Vollversion freischalten
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowDemoUpgradeModal(false)}
+                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-2xl font-black text-white">{game.title}</h3>
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                Dir gefällt die Demo? Schalte jetzt die komplette Vollversion inklusive aller Level & Downloads sicher über Stripe frei!
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-4 flex items-center justify-between">
+              <span className="text-xs font-bold text-zinc-400">Preis der Vollversion</span>
+              <div className="flex items-center gap-2">
+                {hasDiscount && (
+                  <span className="text-xs line-through text-zinc-500">
+                    {basePriceEur.toFixed(2).replace('.', ',')} €
+                  </span>
+                )}
+                <span className="text-xl font-black text-emerald-300">
+                  {finalPriceEur.toFixed(2).replace('.', ',')} €
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => handleStartGameCheckout(undefined, false)}
+                disabled={buyingGame}
+                className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl cursor-pointer disabled:opacity-50"
+              >
+                {buyingGame ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Leite zu Stripe weiter...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>Jetzt freischalten ({finalPriceEur.toFixed(2).replace('.', ',')} €)</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowDemoUpgradeModal(false)}
+                className="w-full py-2 text-xs font-semibold text-zinc-400 hover:text-white cursor-pointer"
+              >
+                Zurück zur Demo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Modal for Screenshots */}
+      {lightboxUrl && (
+        <div
+          onClick={() => setLightboxUrl(null)}
+          className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md p-4 sm:p-8 flex items-center justify-center animate-in fade-in duration-150"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-5 right-5 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Screenshot Zoom"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[88vh] rounded-2xl border border-white/15 shadow-2xl object-contain"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

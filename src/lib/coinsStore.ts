@@ -1,0 +1,670 @@
+'use client';
+
+import { TrophyRarity } from './achievements';
+import { getUnlockedAchievements, getAllAchievements } from './achievementsStore';
+import { createClient } from './supabase/client';
+
+export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
+  bronze: 10,
+  silver: 25,
+  gold: 50,
+  platinum: 125,
+};
+
+export interface ShopItem {
+  id: string;
+  type: 'frame' | 'title' | 'boost' | 'name_glow' | 'gadget';
+  name: string;
+  description: string;
+  icon: string;
+  price: number;
+  originalPrice?: number;
+  discountBadge?: string;
+  realMoneyOnly?: boolean;
+  rarity: TrophyRarity;
+  frameClass?: string;
+  badgeColor?: string;
+  glowClass?: string;
+}
+
+export const SHOP_ITEMS: ShopItem[] = [
+  // --- AVATAR FRAMES ---
+  {
+    id: 'frame-fire',
+    type: 'frame',
+    name: 'Inferno-Flamme',
+    description: 'Glühender animierter Feuer-Rahmen für dein Profilbild.',
+    icon: '🔥',
+    price: 150,
+    rarity: 'silver',
+    frameClass: 'ring-2 ring-orange-500 shadow-[0_0_18px_rgba(249,115,22,0.85)]',
+  },
+  {
+    id: 'frame-cyber',
+    type: 'frame',
+    name: 'Cyber-Neon',
+    description: 'Elektrisierender Cyan-Neon-Rahmen im Cyberpunk-Stil.',
+    icon: '⚡',
+    price: 200,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.85)]',
+  },
+  {
+    id: 'frame-pixel-gold',
+    type: 'frame',
+    name: 'Retro Pixel-Gold',
+    description: 'Edelster 24-Karat Gold-Rahmen für echte Arcade-Champions.',
+    icon: '👾',
+    price: 180,
+    originalPrice: 300,
+    discountBadge: '🔥 DEAL -40%',
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-amber-400 shadow-[0_0_22px_rgba(251,191,36,0.8)]',
+  },
+  {
+    id: 'frame-galaxy',
+    type: 'frame',
+    name: 'Galaxie-Aura',
+    description: 'Kosmischer Violett-Schimmer aus den Tiefen des Alls.',
+    icon: '🌌',
+    price: 400,
+    rarity: 'platinum',
+    frameClass: 'ring-2 ring-purple-500 shadow-[0_0_25px_rgba(168,85,247,0.9)]',
+  },
+  {
+    id: 'frame-crown',
+    type: 'frame',
+    name: 'Königliche Krone',
+    description: 'Der ultimative VIP-Rahmen mit Platin-Glanz.',
+    icon: '👑',
+    price: 500,
+    rarity: 'platinum',
+    frameClass: 'ring-2 ring-yellow-300 shadow-[0_0_28px_rgba(253,224,71,0.95)]',
+  },
+  {
+    id: 'frame-diamond-mythic',
+    type: 'frame',
+    name: 'Diamant-Mythic-Rahmen',
+    description: 'Exklusiver Echtgeld-Rahmen mit eisblauem Diamant-Schimmer.',
+    icon: '💎',
+    price: 0,
+    realMoneyOnly: true,
+    rarity: 'platinum',
+    frameClass: 'ring-2 ring-cyan-300 shadow-[0_0_30px_rgba(34,211,238,0.95)]',
+  },
+  {
+    id: 'frame-santa',
+    type: 'frame',
+    name: 'Nikolaus-Festglanz',
+    description: 'Limitierter Weihnachts-Rahmen in festlichem Rot & Gold.',
+    icon: '🎅',
+    price: 180,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-red-400 shadow-[0_0_24px_rgba(248,113,113,0.9)]',
+  },
+  {
+    id: 'frame-snowman',
+    type: 'frame',
+    name: 'Eis-Kristall-Rahmen',
+    description: 'Frostiger Winter-Rahmen mit funkelndem Schneeflocken-Schimmer.',
+    icon: '⛄',
+    price: 220,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-sky-300 shadow-[0_0_24px_rgba(125,211,252,0.9)]',
+  },
+
+  // --- GAMER TITLES ---
+  {
+    id: 'title-arcade',
+    type: 'title',
+    name: 'Arcade-Pionier',
+    description: 'Zeige allen, dass du ein echter Retro-Zocker bist.',
+    icon: '🕹️',
+    price: 75,
+    rarity: 'bronze',
+    badgeColor: '#cd7f32',
+  },
+  {
+    id: 'title-hunter',
+    type: 'title',
+    name: 'Trophäen-Jäger',
+    description: 'Für engagierte Sammler seltener Erfolge.',
+    icon: '🏆',
+    price: 120,
+    rarity: 'silver',
+    badgeColor: '#c0c0c0',
+  },
+  {
+    id: 'title-bug',
+    type: 'title',
+    name: 'Bug-Flüsterer',
+    description: 'Findet jeden Glitch, bevor der Entwickler es tut.',
+    icon: '🐛',
+    price: 150,
+    rarity: 'silver',
+    badgeColor: '#34d399',
+  },
+  {
+    id: 'title-speedrun',
+    type: 'title',
+    name: 'Speedrun-Gott',
+    description: 'Jede Millisekunde zählt auf der Jagd nach dem Rekord.',
+    icon: '⚡',
+    price: 160,
+    originalPrice: 250,
+    discountBadge: '🔥 DEAL -35%',
+    rarity: 'gold',
+    badgeColor: '#ffd700',
+  },
+  {
+    id: 'title-legend',
+    type: 'title',
+    name: 'Indie-Legende',
+    description: 'Der prestigeträchtigste Titel auf mich.io.',
+    icon: '💎',
+    price: 400,
+    rarity: 'platinum',
+    badgeColor: '#00e5ff',
+  },
+  {
+    id: 'title-advent',
+    type: 'title',
+    name: '1. Advent Pionier',
+    description: 'Limitierter Weihnachts-Titel zum 1. Advent.',
+    icon: '🕯️',
+    price: 120,
+    rarity: 'silver',
+    badgeColor: '#fbbf24',
+  },
+
+  // --- GLOWING NAMES ---
+  {
+    id: 'glow-cyber',
+    type: 'name_glow',
+    name: 'Cyber-Gradient Name',
+    description: 'Dein Name leuchtet in einem schimmernden Pink-Cyan Farbverlauf.',
+    icon: '🌈',
+    price: 250,
+    rarity: 'gold',
+    glowClass: 'bg-gradient-to-r from-pink-400 via-purple-300 to-cyan-400 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'glow-gold',
+    type: 'name_glow',
+    name: '24K Gold-Glanz Name',
+    description: 'Luxuriöser goldener Schimmer über deinem Benutzernamen.',
+    icon: '✨',
+    price: 350,
+    rarity: 'platinum',
+    glowClass: 'bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-400 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'glow-xmas',
+    type: 'name_glow',
+    name: 'Weihnachts-Stern Name',
+    description: 'Festlicher Weihnachts-Glow für deinen Benutzernamen.',
+    icon: '🎄',
+    price: 250,
+    rarity: 'gold',
+    glowClass:
+      'bg-gradient-to-r from-red-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'glow-matrix',
+    type: 'name_glow',
+    name: 'Matrix-Neon Name',
+    description: 'Giftgrünes Hacker-Leuchten für deinen Nickname.',
+    icon: '💻',
+    price: 140,
+    originalPrice: 200,
+    discountBadge: '🔥 DEAL -30%',
+    rarity: 'silver',
+    glowClass: 'bg-gradient-to-r from-emerald-300 via-green-400 to-lime-300 bg-clip-text text-transparent font-black',
+  },
+
+  // --- PLAYER & XP GADGETS ---
+  {
+    id: 'gadget-crt',
+    type: 'gadget',
+    name: 'Retro CRT-Filter (Player)',
+    description: 'Schaltet im Web-Game-Player einen echten 90er-Röhrenmonitor-Button frei!',
+    icon: '📺',
+    price: 180,
+    rarity: 'gold',
+  },
+  {
+    id: 'gadget-2xp',
+    type: 'gadget',
+    name: '2x XP-Booster (24h)',
+    description: 'Verdoppelt alle Gamer-XP bei Trophäen für die nächsten 24 Stunden!',
+    icon: '⚡',
+    price: 120,
+    rarity: 'silver',
+  },
+
+  // --- GAME BOOSTS ---
+  {
+    id: 'boost-24h',
+    type: 'boost',
+    name: 'Spiel-Boost (Startseite)',
+    description: 'Verleiht einem Spiel deiner Wahl ein leuchtendes 🚀 BOOSTED-Abzeichen und pusht es nach oben!',
+    icon: '🚀',
+    price: 200,
+    rarity: 'gold',
+  },
+];
+
+const BALANCE_KEY = 'mich_coins_balance_v1';
+const INVENTORY_KEY = 'mich_shop_inventory_v1';
+const EQUIPPED_KEY = 'mich_shop_equipped_v1';
+const DAILY_CLAIM_KEY = 'mich_daily_claim_v1';
+const BOOSTED_GAMES_KEY = 'mich_boosted_games_v1';
+
+// Retro 2-note coin chime (like B5 -> E6)
+export function playCoinSound() {
+  if (typeof window === 'undefined') return;
+  try {
+    const rawSettings = localStorage.getItem('mich_user_settings_v1');
+    if (rawSettings && JSON.parse(rawSettings)?.soundEffectsEnabled === false) {
+      return;
+    }
+    const AudioContextClass =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+
+    const notes = [987.77, 1318.51]; // B5 -> E6
+    const startTime = ctx.currentTime;
+
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      const offset = idx === 0 ? 0 : 0.08;
+      const duration = idx === 0 ? 0.08 : 0.3;
+
+      osc.frequency.setValueAtTime(freq, startTime + offset);
+      gain.gain.setValueAtTime(0.08, startTime + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + offset + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime + offset);
+      osc.stop(startTime + offset + duration + 0.02);
+    });
+  } catch {
+    // Ignore audio context block
+  }
+}
+
+function dispatchCoinsUpdate() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('mich-coins-updated'));
+}
+
+export function getCoinsBalance(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(BALANCE_KEY);
+    if (raw === null) {
+      // First-time init: 50 Starter Coins (throttled) + retroactive coins for already unlocked achievements!
+      let starter = 50;
+      const unlocked = getUnlockedAchievements();
+      const all = getAllAchievements();
+      unlocked.forEach((u) => {
+        const ach = all.find((a) => a.id === u.id);
+        if (ach) {
+          starter += COIN_REWARDS_BY_RARITY[ach.rarity] || 25;
+        }
+      });
+      localStorage.setItem(BALANCE_KEY, String(starter));
+      return starter;
+    }
+    return Math.max(0, parseInt(raw, 10) || 0);
+  } catch {
+    return 100;
+  }
+}
+
+export function addCoins(amount: number): number {
+  if (typeof window === 'undefined') return 0;
+  const current = getCoinsBalance();
+  const next = current + Math.max(0, amount);
+  localStorage.setItem(BALANCE_KEY, String(next));
+  dispatchCoinsUpdate();
+  return next;
+}
+
+export function getOwnedItemIds(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(INVENTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getEquippedCosmetics(): {
+  frameId: string | null;
+  titleId: string | null;
+  nameGlowId?: string | null;
+} {
+  if (typeof window === 'undefined') return { frameId: null, titleId: null, nameGlowId: null };
+  try {
+    const raw = localStorage.getItem(EQUIPPED_KEY);
+    return raw ? JSON.parse(raw) : { frameId: null, titleId: null, nameGlowId: null };
+  } catch {
+    return { frameId: null, titleId: null, nameGlowId: null };
+  }
+}
+
+export function getEquippedFrameItem(): ShopItem | null {
+  const eq = getEquippedCosmetics();
+  if (!eq.frameId) return null;
+  return SHOP_ITEMS.find((i) => i.id === eq.frameId) || null;
+}
+
+export function getEquippedTitleItem(): ShopItem | null {
+  const eq = getEquippedCosmetics();
+  if (!eq.titleId) return null;
+  return SHOP_ITEMS.find((i) => i.id === eq.titleId) || null;
+}
+
+export function getEquippedNameGlowItem(): ShopItem | null {
+  const eq = getEquippedCosmetics();
+  if (!eq.nameGlowId) return null;
+  return SHOP_ITEMS.find((i) => i.id === eq.nameGlowId) || null;
+}
+
+export function hasCrtFilterUnlocked(): boolean {
+  return getOwnedItemIds().includes('gadget-crt');
+}
+
+export function isXpBoostActive(): boolean {
+  if (typeof window === 'undefined') return false;
+  const until = Number(localStorage.getItem('mich_2xp_until_v1') || '0');
+  return until > Date.now();
+}
+
+export function buyShopItem(itemId: string): { success: boolean; error?: string } {
+  if (typeof window === 'undefined') return { success: false, error: 'Nur im Browser verfügbar' };
+  const item = SHOP_ITEMS.find((i) => i.id === itemId);
+  if (!item) return { success: false, error: 'Item nicht gefunden' };
+
+  const owned = getOwnedItemIds();
+  if (item.type !== 'boost' && owned.includes(itemId)) {
+    return { success: false, error: 'Du besitzt dieses Item bereits!' };
+  }
+
+  const balance = getCoinsBalance();
+  if (balance < item.price) {
+    return {
+      success: false,
+      error: `Nicht genug MichCoins! Du brauchst ${item.price} 🪙 (aktuell: ${balance} 🪙).`,
+    };
+  }
+
+  // Deduct coins
+  const newBalance = balance - item.price;
+  localStorage.setItem(BALANCE_KEY, String(newBalance));
+
+  if (item.id === 'gadget-2xp') {
+    const until = Date.now() + 24 * 60 * 60 * 1000;
+    localStorage.setItem('mich_2xp_until_v1', String(until));
+  } else if (item.type !== 'boost') {
+    const updatedOwned = [...owned, itemId];
+    localStorage.setItem(INVENTORY_KEY, JSON.stringify(updatedOwned));
+    // Auto-equip newly purchased cosmetic
+    equipShopItem(itemId);
+  }
+
+  playCoinSound();
+  dispatchCoinsUpdate();
+  return { success: true };
+}
+
+export function getShopItemById(id: string | null | undefined): ShopItem | null {
+  if (!id) return null;
+  return SHOP_ITEMS.find((i) => i.id === id) || null;
+}
+
+export async function syncCosmeticsToProfile(frameId: string | null, titleId: string | null) {
+  if (typeof window === 'undefined') return;
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getUser();
+    const userId = data?.user?.id;
+    if (!userId) return;
+
+    // Save local per-user cache
+    localStorage.setItem(
+      `mich_profile_cosmetics_${userId}`,
+      JSON.stringify({ frameId, titleId })
+    );
+
+    // Sync to Supabase profiles table (ignores gracefully if columns not yet migrated)
+    await supabase
+      .from('profiles')
+      .update({
+        equipped_frame: frameId,
+        equipped_title: titleId,
+      })
+      .eq('id', userId);
+  } catch {
+    // Ignore errors
+  }
+}
+
+export function equipShopItem(itemId: string) {
+  if (typeof window === 'undefined') return;
+  const item = SHOP_ITEMS.find((i) => i.id === itemId);
+  if (!item) return;
+
+  const eq = getEquippedCosmetics();
+  if (item.type === 'frame') {
+    eq.frameId = eq.frameId === itemId ? null : itemId;
+  } else if (item.type === 'title') {
+    eq.titleId = eq.titleId === itemId ? null : itemId;
+  } else if (item.type === 'name_glow') {
+    eq.nameGlowId = eq.nameGlowId === itemId ? null : itemId;
+  }
+  localStorage.setItem(EQUIPPED_KEY, JSON.stringify(eq));
+  syncCosmeticsToProfile(eq.frameId, eq.titleId);
+  dispatchCoinsUpdate();
+}
+
+export function openMysteryBox(): {
+  success: boolean;
+  error?: string;
+  rewardTitle?: string;
+  rewardIcon?: string;
+  coinsWon?: number;
+  unlockedItem?: ShopItem | null;
+} {
+  if (typeof window === 'undefined') return { success: false, error: 'Browser erforderlich' };
+  const BOX_PRICE = 100;
+  const balance = getCoinsBalance();
+  if (balance < BOX_PRICE) {
+    return {
+      success: false,
+      error: `Du brauchst ${BOX_PRICE} 🪙 für die Glücks-Truhe (aktuell: ${balance} 🪙).`,
+    };
+  }
+
+  let newBalance = balance - BOX_PRICE;
+  const owned = getOwnedItemIds();
+  const unownedCosmetics = SHOP_ITEMS.filter(
+    (i) => (i.type === 'frame' || i.type === 'title' || i.type === 'name_glow') && !owned.includes(i.id)
+  );
+
+  const roll = Math.random();
+  let rewardTitle = '';
+  let rewardIcon = '🪙';
+  let coinsWon = 0;
+  let unlockedItem: ShopItem | null = null;
+
+  if (roll < 0.06) {
+    // 6% Jackpot
+    coinsWon = 500;
+    rewardTitle = '🎰 MEGA-JACKPOT! +500 MichCoins!';
+    rewardIcon = '👑';
+  } else if (roll < 0.25 && unownedCosmetics.length > 0) {
+    // 19% Free random cosmetic
+    unlockedItem = unownedCosmetics[Math.floor(Math.random() * unownedCosmetics.length)];
+    localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned, unlockedItem.id]));
+    equipShopItem(unlockedItem.id);
+    rewardTitle = `✨ Seltenes Item gezogen: ${unlockedItem.name}!`;
+    rewardIcon = unlockedItem.icon;
+  } else if (roll < 0.45) {
+    coinsWon = 200;
+    rewardTitle = '💰 Gold-Schatz! +200 MichCoins!';
+    rewardIcon = '💰';
+  } else if (roll < 0.72) {
+    coinsWon = 125;
+    rewardTitle = '✨ Kleiner Gewinn! +125 MichCoins!';
+    rewardIcon = '🪙';
+  } else {
+    coinsWon = 60;
+    rewardTitle = '🎁 Trostpreis! +60 MichCoins zurück!';
+    rewardIcon = '🎁';
+  }
+
+  newBalance += coinsWon;
+  localStorage.setItem(BALANCE_KEY, String(newBalance));
+  playCoinSound();
+  dispatchCoinsUpdate();
+
+  return {
+    success: true,
+    rewardTitle,
+    rewardIcon,
+    coinsWon,
+    unlockedItem,
+  };
+}
+
+export function canClaimDailyCoins(): boolean {
+  if (typeof window === 'undefined') return false;
+  const today = new Date().toISOString().slice(0, 10);
+  const lastClaim = localStorage.getItem(DAILY_CLAIM_KEY);
+  return lastClaim !== today;
+}
+
+export function claimDailyCoins(): { success: boolean; amount: number } {
+  if (typeof window === 'undefined') return { success: false, amount: 0 };
+  if (!canClaimDailyCoins()) return { success: false, amount: 0 };
+
+  let isPro = false;
+  try {
+    const premRaw = localStorage.getItem('mich_premium_status_v1');
+    isPro = Boolean(premRaw && JSON.parse(premRaw)?.isPremium);
+  } catch {}
+
+  const today = new Date().toISOString().slice(0, 10);
+  localStorage.setItem(DAILY_CLAIM_KEY, today);
+  const reward = isPro ? 50 : 10;
+  addCoins(reward);
+  playCoinSound();
+  return { success: true, amount: reward };
+}
+
+const EXTRA_SLOTS_KEY = 'mich_extra_game_slots_v1';
+
+export function getExtraGameSlots(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(EXTRA_SLOTS_KEY) || '0', 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+export function addExtraGameSlots(count = 1): number {
+  if (typeof window === 'undefined') return 0;
+  const next = getExtraGameSlots() + Math.max(1, count);
+  localStorage.setItem(EXTRA_SLOTS_KEY, String(next));
+  dispatchCoinsUpdate();
+  return next;
+}
+
+export function grantVipBoxReward(): { rewardText: string } {
+  if (typeof window === 'undefined') return { rewardText: '+250 MichCoins' };
+  const owned = getOwnedItemIds();
+  const rareUnowned = SHOP_ITEMS.filter(
+    (i) =>
+      !i.realMoneyOnly &&
+      (i.type === 'frame' || i.type === 'title' || i.type === 'name_glow') &&
+      (i.rarity === 'gold' || i.rarity === 'platinum' || i.rarity === 'silver') &&
+      !owned.includes(i.id)
+  );
+  addCoins(250);
+  if (rareUnowned.length > 0) {
+    const picked = rareUnowned[Math.floor(Math.random() * rareUnowned.length)];
+    localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned, picked.id]));
+    equipShopItem(picked.id);
+    playCoinSound();
+    return { rewardText: `${picked.icon} ${picked.name} + 250 🪙` };
+  }
+  addCoins(150); // Extra compensation if all items already owned
+  playCoinSound();
+  return { rewardText: '400 🪙 VIP-Bonus (alle Cosmetics bereits im Besitz)' };
+}
+
+export function grantMythicFrameReward(): void {
+  if (typeof window === 'undefined') return;
+  const owned = getOwnedItemIds();
+  if (!owned.includes('frame-diamond-mythic')) {
+    localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned, 'frame-diamond-mythic']));
+  }
+  equipShopItem('frame-diamond-mythic');
+  addCoins(150);
+  playCoinSound();
+}
+
+export function grantSpotlightBoostPaid(gameSlug: string): void {
+  if (typeof window === 'undefined' || !gameSlug) return;
+  const boosted = getBoostedGameSlugs();
+  if (!boosted.includes(gameSlug)) {
+    localStorage.setItem(BOOSTED_GAMES_KEY, JSON.stringify([...boosted, gameSlug]));
+  }
+  playCoinSound();
+  dispatchCoinsUpdate();
+}
+
+export function getBoostedGameSlugs(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(BOOSTED_GAMES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isGameBoosted(slug: string): boolean {
+  return getBoostedGameSlugs().includes(slug);
+}
+
+export function boostGame(gameSlug: string): { success: boolean; error?: string } {
+  if (typeof window === 'undefined') return { success: false, error: 'Browser erforderlich' };
+  const boostItem = SHOP_ITEMS.find((i) => i.id === 'boost-24h')!;
+  const balance = getCoinsBalance();
+  if (balance < boostItem.price) {
+    return {
+      success: false,
+      error: `Du brauchst ${boostItem.price} 🪙 für einen Game-Boost (aktuell: ${balance} 🪙).`,
+    };
+  }
+
+  const boosted = getBoostedGameSlugs();
+  if (boosted.includes(gameSlug)) {
+    return { success: false, error: 'Dieses Spiel ist bereits geboostet!' };
+  }
+
+  localStorage.setItem(BALANCE_KEY, String(balance - boostItem.price));
+  localStorage.setItem(BOOSTED_GAMES_KEY, JSON.stringify([...boosted, gameSlug]));
+  playCoinSound();
+  dispatchCoinsUpdate();
+  return { success: true };
+}

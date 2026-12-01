@@ -1,0 +1,292 @@
+import Link from 'next/link';
+import { readSiteConfig } from '@/lib/siteConfigStore';
+import {
+  Newspaper,
+  Crown,
+  ShoppingBag,
+  UploadCloud,
+  Sparkles,
+  Coins,
+  CreditCard,
+  ArrowRight,
+  Lock,
+  Tv,
+  CalendarClock,
+  PackagePlus,
+} from 'lucide-react';
+
+export const dynamic = 'force-dynamic';
+
+interface NewsPost {
+  id: string;
+  date: string;
+  badge: string;
+  badgeColor: string;
+  title: string;
+  summary: string;
+  highlights: string[];
+  ctaLabel: string;
+  ctaHref: string;
+  icon: 'slots' | 'shop' | 'redesign';
+}
+
+const NEWS_POSTS: NewsPost[] = [
+  {
+    id: 'advent-2026',
+    date: '30. November 2026',
+    badge: '🕯️ 1. ADVENT SPECIAL',
+    badgeColor: 'bg-red-500/20 text-red-200 border-red-400/40',
+    title: 'Frohen 1. Advent! Der mich.io Adventskalender & Winter-Zauber sind live',
+    summary:
+      'mich.io erstrahlt ab sofort im festlichen Winter-Look mit sanftem Schneefall, neuem Adventskalender und exklusiven Weihnachts-Cosmetics!',
+    highlights: [
+      '🎄 24-Türchen Adventskalender (/advent): Jeden Tag Gratis-MichCoins, 2x XP-Booster & Weihnachts-Items – Türchen 1 ist zum 1. Advent sofort offen!',
+      '❄️ Winter-Atmosphäre: Sanfter Schneefall auf der gesamten Website (unten links jederzeit an-/ausschaltbar).',
+      '🎅 Neue Weihnachts-Items im Shop: Nikolaus-Rahmen, Eis-Kristall-Rahmen, Weihnachts-Stern Leucht-Name & „1. Advent Pionier“ Titel.',
+    ],
+    ctaLabel: 'Jetzt Türchen 1 öffnen',
+    ctaHref: '/advent',
+    icon: 'redesign',
+  },
+  {
+    id: 'game-slots-2026',
+    date: '29. November 2026',
+    badge: 'ENTWICKLER-UPDATE',
+    badgeColor: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30',
+    title: 'Neu: Entwickler Game-Slots & Upload-Limits',
+    summary:
+      'Um Spam-Uploads zu verhindern und mich.io nachhaltig zu finanzieren, führen wir ab sofort Game-Slots für Entwickler ein.',
+    highlights: [
+      'Jeder Account erhält weiterhin 2 kostenlose Game-Slots für den Start.',
+      'Weitere Slots lassen sich jederzeit einmalig für 2,99 € per Stripe dazukaufen (+1 Game-Slot).',
+      'Mit mich.io PRO lädst du dauerhaft unbegrenzt viele Spiele ohne Slot-Limit hoch.',
+    ],
+    ctaLabel: 'Zum Entwickler-Studio',
+    ctaHref: '/dashboard/upload',
+    icon: 'slots',
+  },
+  {
+    id: 'real-money-shop-2026',
+    date: '29. November 2026',
+    badge: 'SHOP & WIRTSCHAFT',
+    badgeColor: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
+    title: 'Exklusive Echtgeld-Items im Shop & neue Gratis-Coin-Raten',
+    summary:
+      'Der MichCoins-Shop bekommt exklusive Echtgeld-Highlights via Stripe – gleichzeitig werden die kostenlosen Coin-Quellen angepasst.',
+    highlights: [
+      'Täglicher Gratis-Bonus für Free-Accounts angepasst auf +10 🪙/Tag (mich.io PRO-Mitglieder erhalten weiterhin +50 🪙/Tag).',
+      'Trophäen-Belohnungen für Free-User auf 10 / 25 / 50 / 125 🪙 angepasst (2x für PRO).',
+      'Neue Echtgeld-Items im Shop: 👑 VIP-Glücks-Truhe (2,99 €), 💎 Diamant-Mythic-Rahmen (3,99 €), 🎮 +1 Game-Slot (2,99 €) & 🚀 Startseiten-Spotlight (4,99 €).',
+    ],
+    ctaLabel: 'Zum MichCoins-Shop',
+    ctaHref: '/shop',
+    icon: 'shop',
+  },
+  {
+    id: 'redesign-2026',
+    date: '25. November 2026',
+    badge: 'PLATTFORM-UPDATE',
+    badgeColor: 'bg-[#fa5c5c]/15 text-[#fa5c5c] border-[#fa5c5c]/30',
+    title: 'Neues Dark-Glass-Design, Glücks-Truhe & Retro CRT-Filter',
+    summary:
+      'mich.io hat ein komplettes Redesign erhalten – mit Featured Spotlight auf der Startseite, funktionierender Live-Suche und neuen Player-Gadgets.',
+    highlights: [
+      'Neuer Featured Game Spotlight Hero + Quick-Filter für Browser-Spiele & Spiele in Entwicklung.',
+      'Leuchtende Usernamen in der Navbar und auf Creator-Profilen.',
+      'Retro CRT-Filter für den HTML5-Web-Player & 2x XP-Booster im Shop.',
+    ],
+    ctaLabel: 'Startseite entdecken',
+    ctaHref: '/',
+    icon: 'redesign',
+  },
+];
+
+export default function NewsPage() {
+  const siteConfig = readSiteConfig();
+  const adminPosts: NewsPost[] = (siteConfig.customNews || []).map((n) => ({
+    id: n.id,
+    date: n.date,
+    badge: n.badge || 'ADMIN NEWS',
+    badgeColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+    title: n.title,
+    summary: n.summary,
+    highlights: n.highlights || [],
+    ctaLabel: n.ctaLabel || 'Entdecken',
+    ctaHref: n.ctaHref || '/',
+    icon: 'redesign',
+  }));
+  const allPosts = [...adminPosts, ...NEWS_POSTS];
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 space-y-8">
+      {/* Header */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1630] via-[#151524] to-[#101018] border border-white/15 p-8 sm:p-10 shadow-2xl">
+        <div className="absolute -right-12 -top-12 w-56 h-56 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10 space-y-3 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#fa5c5c] text-xs font-black uppercase tracking-wider">
+            <Newspaper className="w-3.5 h-3.5" />
+            <span>mich.io Plattform-News</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            Neuigkeiten, Updates & Änderungen
+          </h1>
+          <p className="text-sm text-zinc-300 leading-relaxed">
+            Alle wichtigen Änderungen zu Shop-Preisen, Echtgeld-Upgrades, Entwickler Game-Slots und neuen Features auf einen Blick.
+          </p>
+        </div>
+      </div>
+
+      {/* Geplante Features / Roadmap */}
+      <div className="rounded-3xl bg-gradient-to-br from-[#131b2e] via-[#141422] to-[#1d1326] border border-indigo-400/25 p-6 sm:p-8 shadow-xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[11px] font-black uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
+              <span>Roadmap · Geplant</span>
+            </span>
+            <h2 className="text-lg sm:text-xl font-black text-white">
+              Bald auf mich.io
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-zinc-400">
+            In Planung für kommende Updates
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-2xl bg-black/35 border border-white/10 p-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-black text-white">
+                <CalendarClock className="w-4 h-4 text-sky-400" />
+                <span>Free-Weekend-Modus</span>
+              </span>
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                Geplant
+              </span>
+            </div>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Entwickler können für kostenpflichtige Spiele automatisch ein{' '}
+              <strong className="text-white">kostenloses Wochenende (z. B. Fr–So)</strong>{' '}
+              freischalten. Danach aktiviert sich die Paywall wieder von selbst.
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-black/35 border border-white/10 p-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-black text-white">
+                <PackagePlus className="w-4 h-4 text-amber-400" />
+                <span>DLCs & In-Game-Pässe</span>
+              </span>
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                Geplant
+              </span>
+            </div>
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Neben dem Hauptspiel können Entwickler eigene{' '}
+              <strong className="text-white">DLCs, Soundtracks oder Season-Pässe</strong>{' '}
+              direkt auf ihrer Spieleseite anbieten.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* News Feed */}
+      <div className="space-y-6">
+        {allPosts.map((post) => (
+          <article
+            key={post.id}
+            className="rounded-3xl bg-[#141420]/95 border border-white/10 hover:border-white/20 p-6 sm:p-8 shadow-xl space-y-5 transition-all"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span
+                className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${post.badgeColor}`}
+              >
+                {post.icon === 'slots' && <Lock className="w-3.5 h-3.5" />}
+                {post.icon === 'shop' && <Coins className="w-3.5 h-3.5" />}
+                {post.icon === 'redesign' && <Sparkles className="w-3.5 h-3.5" />}
+                <span>{post.badge}</span>
+              </span>
+              <span className="text-xs font-semibold text-zinc-500">{post.date}</span>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-xl sm:text-2xl font-black text-white">{post.title}</h2>
+              <p className="text-sm text-zinc-300 leading-relaxed">{post.summary}</p>
+            </div>
+
+            <ul className="space-y-2 bg-black/35 border border-white/5 rounded-2xl p-4 sm:p-5">
+              {post.highlights.map((point, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-zinc-200">
+                  <span className="text-[#fa5c5c] font-black mt-0.5">•</span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href={post.ctaHref}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e04848] text-white font-bold text-xs shadow-lg shadow-[#fa5c5c]/20 transition-all"
+              >
+                <span>{post.ctaLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+
+              {post.icon === 'slots' && (
+                <Link
+                  href="/premium"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-bold text-xs transition-all"
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  <span>mich.io PRO ansehen</span>
+                </Link>
+              )}
+
+              {post.icon === 'shop' && (
+                <Link
+                  href="/shop"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 font-bold text-xs transition-all"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  <span>Echtgeld-Items ansehen</span>
+                </Link>
+              )}
+
+              {post.icon === 'redesign' && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400 px-2">
+                  <Tv className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>CRT-Filter & Shop-Upgrades live</span>
+                </span>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {/* Bottom Quick Links */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+        <Link
+          href="/shop"
+          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-amber-400/40 p-5 flex items-center gap-3.5 transition-all"
+        >
+          <ShoppingBag className="w-5 h-5 text-amber-300 shrink-0" />
+          <div>
+            <div className="text-sm font-extrabold text-white">MichCoins & Echtgeld-Shop</div>
+            <div className="text-xs text-zinc-400">VIP-Truhe, Diamant-Rahmen & Spotlight</div>
+          </div>
+        </Link>
+
+        <Link
+          href="/dashboard/upload"
+          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-cyan-400/40 p-5 flex items-center gap-3.5 transition-all"
+        >
+          <UploadCloud className="w-5 h-5 text-cyan-300 shrink-0" />
+          <div>
+            <div className="text-sm font-extrabold text-white">Entwickler-Studio & Game-Slots</div>
+            <div className="text-xs text-zinc-400">2 Spiele gratis hochladen oder Slot erweitern</div>
+          </div>
+        </Link>
+      </div>
+    </div>
+  );
+}

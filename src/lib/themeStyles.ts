@@ -1,0 +1,344 @@
+import React from 'react';
+
+export interface ThemeFont {
+  id: string;
+  label: string;
+  category: string;
+  fontFamily: string;
+  headingClass: string;
+  previewSample: string;
+}
+
+export const THEME_FONTS: ThemeFont[] = [
+  {
+    id: 'inter',
+    label: 'Modern Clean',
+    category: 'Standard',
+    fontFamily: 'var(--font-geist-sans), system-ui, -apple-system, sans-serif',
+    headingClass: 'font-black tracking-tight',
+    previewSample: 'Pixel Quest 2026',
+  },
+  {
+    id: 'press-start-2p',
+    label: '8-Bit Retro Pixel',
+    category: 'Arcade',
+    fontFamily: "'Press Start 2P', monospace",
+    headingClass: 'font-normal tracking-wider uppercase',
+    previewSample: 'GAME OVER 1984',
+  },
+  {
+    id: 'vt323',
+    label: 'Terminal / DOS',
+    category: 'Retro PC',
+    fontFamily: "'VT323', monospace",
+    headingClass: 'font-normal tracking-wide',
+    previewSample: 'C:\\> START_GAME.EXE',
+  },
+  {
+    id: 'cinzel',
+    label: 'Dark Fantasy / RPG',
+    category: 'Fantasy',
+    fontFamily: "'Cinzel', Georgia, serif",
+    headingClass: 'font-black tracking-widest uppercase',
+    previewSample: 'LEGEND OF THE DRAGON',
+  },
+  {
+    id: 'orbitron',
+    label: 'Sci-Fi / Cyberpunk',
+    category: 'Future',
+    fontFamily: "'Orbitron', sans-serif",
+    headingClass: 'font-black tracking-widest uppercase',
+    previewSample: 'NEON PROTOCOL // 2099',
+  },
+  {
+    id: 'creepster',
+    label: 'Horror & Creepy',
+    category: 'Horror',
+    fontFamily: "'Creepster', cursive",
+    headingClass: 'font-normal tracking-wider',
+    previewSample: 'NIGHTMARE ESCAPE',
+  },
+  {
+    id: 'fredoka',
+    label: 'Cozy / Playful',
+    category: 'Casual',
+    fontFamily: "'Fredoka', sans-serif",
+    headingClass: 'font-extrabold tracking-normal',
+    previewSample: 'Slime Bakery Adventure',
+  },
+  {
+    id: 'bungee',
+    label: 'Arcade Block Action',
+    category: 'Action',
+    fontFamily: "'Bungee', sans-serif",
+    headingClass: 'font-normal uppercase tracking-wide',
+    previewSample: 'TURBO RACER 3000',
+  },
+];
+
+export interface ThemePattern {
+  id: string;
+  label: string;
+  icon: string;
+  description: string;
+}
+
+export const THEME_PATTERNS: ThemePattern[] = [
+  {
+    id: 'none',
+    label: 'Kein Muster',
+    icon: '⬛',
+    description: 'Minimaler, sauberer Farbverlauf ohne Textur',
+  },
+  {
+    id: 'stars',
+    label: 'Deep Space Stars',
+    icon: '✨',
+    description: 'Sternenfeld-Hintergrund für Weltraum- und Nacht-Games',
+  },
+  {
+    id: 'cyber-grid',
+    label: 'Synthwave Grid',
+    icon: '🟩',
+    description: 'Neon-Gitterlinien im 80er Sci-Fi / Matrix-Stil',
+  },
+  {
+    id: 'scanlines',
+    label: 'CRT Scanlines',
+    icon: '📺',
+    description: 'Retro Röhrenmonitor-Scanlines für Arcade-Klassiker',
+  },
+  {
+    id: 'dots',
+    label: 'Halftone Dots',
+    icon: '🌊',
+    description: 'Dezentes Punktraster wie im Comic-Druck',
+  },
+  {
+    id: 'pixel-tiles',
+    label: 'Pixel-Karos',
+    icon: '👾',
+    description: 'Retro-Schachbrett-Kacheln für 2D-Platformer',
+  },
+  {
+    id: 'bricks',
+    label: 'Dungeon Bricks',
+    icon: '🧱',
+    description: 'Steinwand-Muster für Roguelikes & Fantasy-Dungeons',
+  },
+];
+
+export interface ThemeBorderStyle {
+  id: string;
+  label: string;
+  icon: string;
+  description: string;
+  cardClass: string;
+  buttonClass: string;
+}
+
+export const THEME_BORDER_STYLES: ThemeBorderStyle[] = [
+  {
+    id: 'rounded',
+    label: 'Modern Smooth',
+    icon: '⭕',
+    description: 'Weiche, abgerundete Ecken mit dezentem Rand (Standard)',
+    cardClass: 'rounded-2xl border border-white/10 shadow-xl backdrop-blur-md',
+    buttonClass: 'rounded-xl',
+  },
+  {
+    id: 'sharp',
+    label: 'Retro Pixel / Sharp',
+    icon: '⏹️',
+    description: 'Scharfe 90-Grad-Kanten wie bei Windows 95 oder GameBoy',
+    cardClass: 'rounded-none border-2 border-white/30 shadow-none',
+    buttonClass: 'rounded-none border-2 border-black/40',
+  },
+  {
+    id: 'glow',
+    label: 'Cyber Neon Glow',
+    icon: '⚡',
+    description: 'Auffälliger leuchtender Rand in der gewählten Akzentfarbe',
+    cardClass: 'rounded-2xl border-2 backdrop-blur-md',
+    buttonClass: 'rounded-xl shadow-lg',
+  },
+  {
+    id: 'glass',
+    label: 'Frosted Glass',
+    icon: '💎',
+    description: 'Transparenter Glaseffekt mit hoher Tiefenschärfe',
+    cardClass: 'rounded-3xl border border-white/20 bg-white/5 backdrop-blur-xl shadow-2xl',
+    buttonClass: 'rounded-2xl backdrop-blur-md border border-white/20',
+  },
+];
+
+export interface QuickPreset {
+  id: string;
+  name: string;
+  icon: string;
+  bgColor: string;
+  textColor: string;
+  accentColor: string;
+  font: string;
+  pattern: string;
+  borderStyle: string;
+}
+
+export const QUICK_THEME_PRESETS: QuickPreset[] = [
+  {
+    id: 'retro-arcade',
+    name: 'Retro Arcade',
+    icon: '👾',
+    bgColor: '#080812',
+    textColor: '#ffffff',
+    accentColor: '#00ff88',
+    font: 'press-start-2p',
+    pattern: 'pixel-tiles',
+    borderStyle: 'sharp',
+  },
+  {
+    id: 'cyberpunk',
+    name: 'Cyberpunk 2099',
+    icon: '🚀',
+    bgColor: '#0c071d',
+    textColor: '#f1f5f9',
+    accentColor: '#ff007f',
+    font: 'orbitron',
+    pattern: 'cyber-grid',
+    borderStyle: 'glow',
+  },
+  {
+    id: 'dark-fantasy',
+    name: 'Dark Fantasy',
+    icon: '⚔️',
+    bgColor: '#120b0b',
+    textColor: '#fef3c7',
+    accentColor: '#eab308',
+    font: 'cinzel',
+    pattern: 'bricks',
+    borderStyle: 'glass',
+  },
+  {
+    id: 'terminal',
+    name: 'Hacker Terminal',
+    icon: '📟',
+    bgColor: '#050a06',
+    textColor: '#4ade80',
+    accentColor: '#22c55e',
+    font: 'vt323',
+    pattern: 'scanlines',
+    borderStyle: 'sharp',
+  },
+  {
+    id: 'spooky',
+    name: 'Haunted Horror',
+    icon: '🎃',
+    bgColor: '#0a0505',
+    textColor: '#e2e8f0',
+    accentColor: '#ef4444',
+    font: 'creepster',
+    pattern: 'stars',
+    borderStyle: 'sharp',
+  },
+  {
+    id: 'cozy',
+    name: 'Cozy Indie',
+    icon: '🧸',
+    bgColor: '#171520',
+    textColor: '#fce7f3',
+    accentColor: '#f43f5e',
+    font: 'fredoka',
+    pattern: 'dots',
+    borderStyle: 'rounded',
+  },
+];
+
+// Returns the CSS background style properties for the selected pattern & wallpaper
+export function getPatternStyles(
+  pattern: string = 'none',
+  bgImage?: string | null,
+  bgDim: number = 0
+): { backgroundImage?: string; backgroundSize?: string; backgroundRepeat?: string; backgroundPosition?: string } {
+  const layers: string[] = [];
+  const sizes: string[] = [];
+
+  // 1. Dimmer overlay (if set)
+  if (bgDim > 0) {
+    const dimAlpha = Math.min(0.95, Math.max(0.1, bgDim / 100));
+    layers.push(`linear-gradient(rgba(0, 0, 0, ${dimAlpha}), rgba(0, 0, 0, ${dimAlpha}))`);
+    sizes.push('100% 100%');
+  }
+
+  // 2. Pattern Layer
+  switch (pattern) {
+    case 'stars':
+      layers.push(
+        'radial-gradient(1.5px 1.5px at 20px 30px, #ffffff, rgba(0,0,0,0))',
+        'radial-gradient(1px 1px at 50px 80px, #ffffff, rgba(0,0,0,0))',
+        'radial-gradient(1.5px 1.5px at 90px 40px, #ffffff, rgba(0,0,0,0))',
+        'radial-gradient(2px 2px at 150px 130px, #ffffff, rgba(0,0,0,0))'
+      );
+      sizes.push('200px 200px', '200px 200px', '200px 200px', '200px 200px');
+      break;
+
+    case 'cyber-grid':
+      layers.push(
+        'linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
+        'linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px)'
+      );
+      sizes.push('36px 36px', '36px 36px');
+      break;
+
+    case 'scanlines':
+      layers.push('linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.5) 50%)');
+      sizes.push('100% 4px');
+      break;
+
+    case 'dots':
+      layers.push('radial-gradient(rgba(255, 255, 255, 0.15) 1.5px, transparent 1.5px)');
+      sizes.push('22px 22px');
+      break;
+
+    case 'pixel-tiles':
+      layers.push(
+        'linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%)',
+        'linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%)',
+        'linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%)',
+        'linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%)'
+      );
+      sizes.push('28px 28px', '28px 28px', '28px 28px', '28px 28px');
+      break;
+
+    case 'bricks':
+      layers.push(
+        'linear-gradient(335deg, rgba(255, 255, 255, 0.04) 23px, transparent 23px)',
+        'linear-gradient(155deg, rgba(255, 255, 255, 0.04) 23px, transparent 23px)'
+      );
+      sizes.push('58px 58px', '58px 58px');
+      break;
+
+    default:
+      break;
+  }
+
+  // 3. Custom Wallpaper image (if provided)
+  if (bgImage && bgImage.trim().length > 0) {
+    layers.push(`url('${bgImage.trim()}')`);
+    sizes.push('cover');
+  }
+
+  if (layers.length === 0) {
+    return {};
+  }
+
+  return {
+    backgroundImage: layers.join(', '),
+    backgroundSize: sizes.join(', '),
+    backgroundRepeat: 'repeat',
+    backgroundPosition: 'top center',
+  };
+}
+
+// Google Fonts link tag to import all custom fonts cleanly
+export const GOOGLE_FONTS_LINK =
+  'https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@700;900&family=Creepster&family=Fredoka:wght@600;700&family=Orbitron:wght@700;900&family=Press+Start+2P&family=VT323&display=swap';
