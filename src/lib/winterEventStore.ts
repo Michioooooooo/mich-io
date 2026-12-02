@@ -11,8 +11,8 @@ export interface WinterEventState {
   frozenAt?: string;
 }
 
-const STORAGE_KEY = 'mich_winter_fracture_v2';
-export const OFFICIAL_WINTER_EVENT_TIME = '2026-12-02T22:30:00+01:00';
+const STORAGE_KEY = 'mich_winter_fracture_v3';
+export const OFFICIAL_WINTER_EVENT_TIME = '2026-12-02T22:21:00+01:00';
 
 function getDefaultTargetTime(): string {
   return OFFICIAL_WINTER_EVENT_TIME;

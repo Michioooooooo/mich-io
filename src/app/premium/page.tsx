@@ -45,10 +45,14 @@ export default function PremiumPage() {
     null
   );
   const [canClaimLoot, setCanClaimLoot] = useState(false);
+  const [hasPendingProCheckout, setHasPendingProCheckout] = useState(false);
 
   const refreshStatus = () => {
     setStatus(getPremiumStatus());
     setCanClaimLoot(canClaimMonthlyProLoot());
+    try {
+      setHasPendingProCheckout(Boolean(localStorage.getItem('mich_pending_stripe_pro')));
+    } catch {}
   };
 
   useEffect(() => {
@@ -322,6 +326,37 @@ export default function PremiumPage() {
             <AlertCircle className="w-5 h-5 shrink-0" />
           )}
           <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {hasPendingProCheckout && !status.isPremium && (
+        <div className="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="space-y-0.5">
+            <div className="text-sm font-black text-emerald-200">
+              ✅ Stripe-Zahlung abgeschlossen?
+            </div>
+            <div className="text-xs text-zinc-300">
+              Falls Stripe dich nicht automatisch zurückgeleitet hat, kannst du deinen PRO-Pass hier direkt aktivieren.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              activatePremium(`payment-link-manual-${Date.now()}`);
+              try {
+                localStorage.removeItem('mich_pending_stripe_pro');
+              } catch {}
+              playAchievementSound();
+              refreshStatus();
+              setFeedback({
+                type: 'success',
+                text: '👑 Willkommen bei mich.io PRO! Alle Premium-Funktionen sind ab sofort freigeschaltet!',
+              });
+            }}
+            className="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs cursor-pointer shrink-0"
+          >
+            👑 PRO jetzt aktivieren
+          </button>
         </div>
       )}
 

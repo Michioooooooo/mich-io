@@ -98,6 +98,12 @@ export default function MichShopPage() {
   const [isPro, setIsPro] = useState(false);
   const [canClaimProLoot, setCanClaimProLoot] = useState(false);
   const [isShopFrozen, setIsShopFrozen] = useState(false);
+  const [pendingPackClaim, setPendingPackClaim] = useState<{
+    packId: string;
+    name: string;
+    coins: number;
+    qty: number;
+  } | null>(null);
   const [extraSlots, setExtraSlots] = useState(0);
   const [stripeMissingKey, setStripeMissingKey] = useState(false);
   const [saleEvent, setSaleEvent] = useState<{
@@ -120,6 +126,18 @@ export default function MichShopPage() {
     setIsPro(isPremiumUser());
     setCanClaimProLoot(canClaimMonthlyProLoot());
     setExtraSlots(getExtraGameSlots());
+    try {
+      const pId = localStorage.getItem('mich_pending_pack_id');
+      const pQty = Math.max(1, Math.min(100, Number(localStorage.getItem('mich_pending_pack_qty') || '1')));
+      if (pId) {
+        const found = COIN_PACKS.find((p) => p.id === pId);
+        if (found) {
+          setPendingPackClaim({ packId: found.id, name: found.name, coins: found.coins * pQty, qty: pQty });
+        }
+      } else {
+        setPendingPackClaim(null);
+      }
+    } catch {}
   };
 
   useEffect(() => {
@@ -268,6 +286,7 @@ export default function MichShopPage() {
     const paymentLink = STRIPE_PAYMENT_LINKS.coinPacks[pack.id];
     if (paymentLink && paymentLink.startsWith('http')) {
       try {
+        localStorage.setItem('mich_pending_pack_id', pack.id);
         localStorage.setItem('mich_pending_pack_qty', String(qty));
       } catch {}
       window.location.href = paymentLink;
@@ -627,6 +646,36 @@ export default function MichShopPage() {
           </div>
         </div>
       </div>
+
+      {/* Pending Stripe Payment Claim Banner */}
+      {pendingPackClaim && (
+        <div className="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="space-y-0.5">
+            <div className="text-sm font-black text-emerald-200">
+              ✅ Stripe-Zahlung für {pendingPackClaim.qty}x {pendingPackClaim.name} abgeschlossen?
+            </div>
+            <div className="text-xs text-zinc-300">
+              Falls Stripe dich nicht automatisch zurückgeleitet hat, kannst du deine Coins hier direkt abholen.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              addCoins(pendingPackClaim.coins);
+              playCoinSound();
+              try {
+                localStorage.removeItem('mich_pending_pack_id');
+                localStorage.removeItem('mich_pending_pack_qty');
+              } catch {}
+              showToast('success', `🎉 +${pendingPackClaim.coins} 🪙 MichCoins gutgeschrieben!`);
+              refreshState();
+            }}
+            className="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs cursor-pointer shrink-0"
+          >
+            🪙 +{pendingPackClaim.coins} Coins abholen
+          </button>
+        </div>
+      )}
 
       {/* Feedback Banner */}
       {feedback && (
