@@ -211,7 +211,7 @@ export default function MichShopPage() {
   }, [supabase]);
 
   const handleBuyCoinPack = async (pack: CoinPack) => {
-    const qty = Math.max(1, Math.min(20, packQuantities[pack.id] || 1));
+    const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
     setBuyingPackId(pack.id);
     setStripeMissingKey(false);
 
@@ -612,7 +612,7 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
             const isBuying = buyingPackId === pack.id;
             const isMega = pack.id === 'pack-emperor';
             const isPopular = pack.id === 'pack-chest';
-            const qty = Math.max(1, Math.min(20, packQuantities[pack.id] || 1));
+            const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
             const eventActive = saleEvent.enabled && saleEvent.discountPercent > 0;
             const finalCents = eventActive
               ? Math.max(50, Math.round(pack.priceCents * (1 - saleEvent.discountPercent / 100)))
@@ -682,13 +682,26 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                     >
                       −
                     </button>
-                    <span className="text-xs font-black text-white">{qty}x Menge</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={qty}
+                      onChange={(e) => {
+                        const val = Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1)));
+                        setPackQuantities((prev) => ({
+                          ...prev,
+                          [pack.id]: val,
+                        }));
+                      }}
+                      className="w-16 bg-transparent text-center text-xs font-black text-white focus:outline-none"
+                    />
                     <button
                       type="button"
                       onClick={() =>
                         setPackQuantities((prev) => ({
                           ...prev,
-                          [pack.id]: Math.min(20, (prev[pack.id] || 1) + 1),
+                          [pack.id]: Math.min(100, (prev[pack.id] || 1) + 1),
                         }))
                       }
                       className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm flex items-center justify-center cursor-pointer"
