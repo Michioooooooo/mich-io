@@ -335,6 +335,19 @@ export function addCoins(amount: number): number {
   return next;
 }
 
+export function spendCoins(amount: number): { success: boolean; balance: number } {
+  if (typeof window === 'undefined') return { success: false, balance: 0 };
+  const cost = Math.max(0, Math.round(amount));
+  const current = getCoinsBalance();
+  if (current < cost) {
+    return { success: false, balance: current };
+  }
+  const next = current - cost;
+  localStorage.setItem(BALANCE_KEY, String(next));
+  dispatchCoinsUpdate();
+  return { success: true, balance: next };
+}
+
 export function getOwnedItemIds(): string[] {
   if (typeof window === 'undefined') return [];
   try {

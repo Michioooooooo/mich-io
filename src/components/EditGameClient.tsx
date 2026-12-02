@@ -99,6 +99,14 @@ import {
   deleteGameCustomAchievement,
   unlockAchievement,
 } from '@/lib/achievementsStore';
+import {
+  GameDlc,
+  DlcType,
+  DLC_TYPE_LABELS,
+  fetchGameDlcs,
+  createGameDlc,
+  removeGameDlc,
+} from '@/lib/dlcStore';
 
 const GENRES = [
   'Action',
@@ -204,6 +212,17 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [achXp, setAchXp] = useState(50);
   const [achIsSecret, setAchIsSecret] = useState(false);
   const [savingAchievement, setSavingAchievement] = useState(false);
+
+  // DLCs & Season Passes State
+  const [dlcs, setDlcs] = useState<GameDlc[]>([]);
+  const [showAddDlc, setShowAddDlc] = useState(false);
+  const [dlcTitle, setDlcTitle] = useState('');
+  const [dlcType, setDlcType] = useState<DlcType>('dlc');
+  const [dlcIcon, setDlcIcon] = useState('🎟️');
+  const [dlcPriceCoins, setDlcPriceCoins] = useState(100);
+  const [dlcDesc, setDlcDesc] = useState('');
+  const [dlcDownloadUrl, setDlcDownloadUrl] = useState('');
+  const [savingDlc, setSavingDlc] = useState(false);
 
   // Premium PRO Features State
   const [isPremium, setIsPremium] = useState(false);
@@ -342,6 +361,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         } catch (e) {
           console.warn('Could not load custom achievements:', e);
         }
+
+        // Fetch DLCs & Passes for this game
+        try {
+          const loadedDlcs = await fetchGameDlcs(supabase, g.id);
+          setDlcs(loadedDlcs);
+        } catch {}
       } catch (err: any) {
         console.error('Error loading game for edit:', err);
         setError(err.message || 'Fehler beim Laden des Spiels.');
@@ -2632,6 +2657,211 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               💡 <strong>Tipp:</strong> Funktioniert sofort mit Unity WebGL (<code className="text-zinc-400">Application.ExternalEval</code>), Godot Web (<code className="text-zinc-400">JavaScriptBridge.eval</code>), Construct 3, Phaser oder nativem JavaScript!
             </p>
           </div>
+        </div>
+
+        {/* SECTION 7B: DLCs, Season-Pässe & Zusatzpakete */}
+        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+            <div>
+              <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <span>🎟️</span>
+                <span>DLCs, Season-Pässe & Zusatzpakete</span>
+                {dlcs.length > 0 && (
+                  <span className="text-[11px] font-black bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+                    {dlcs.length} aktiv
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Biete Erweiterungen, Season-Pässe, Soundtracks oder Skin-Pakete für 🪙 MichCoins direkt auf deiner Spieleseite an.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAddDlc((prev) => !prev)}
+              className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-1.5 shadow cursor-pointer self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{showAddDlc ? 'Schließen' : '+ DLC / Pass erstellen'}</span>
+            </button>
+          </div>
+
+          {showAddDlc && (
+            <div className="bg-black/35 border border-amber-400/25 rounded-2xl p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Titel *
+                  </label>
+                  <input
+                    type="text"
+                    value={dlcTitle}
+                    onChange={(e) => setDlcTitle(e.target.value)}
+                    placeholder="z. B. Winter-DLC: Eis-Fabrik oder Season Pass 1"
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Typ
+                  </label>
+                  <select
+                    value={dlcType}
+                    onChange={(e) => setDlcType(e.target.value as DlcType)}
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="dlc">DLC-Erweiterung</option>
+                    <option value="season_pass">Season-Pass</option>
+                    <option value="soundtrack">Soundtrack</option>
+                    <option value="cosmetic_pack">Skin-Paket</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Icon
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['🎟️', '📦', '🎵', '✨', '⚔️', '👑'].map((ic) => (
+                      <button
+                        key={ic}
+                        type="button"
+                        onClick={() => setDlcIcon(ic)}
+                        className={`w-9 h-9 rounded-lg border text-base cursor-pointer ${
+                          dlcIcon === ic
+                            ? 'bg-amber-400/20 border-amber-400'
+                            : 'bg-[#141422] border-white/10'
+                        }`}
+                      >
+                        {ic}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Preis (🪙 MichCoins)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={5}
+                    value={dlcPriceCoins}
+                    onChange={(e) => setDlcPriceCoins(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Bonus-Download URL (optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={dlcDownloadUrl}
+                    onChange={(e) => setDlcDownloadUrl(e.target.value)}
+                    placeholder="https://... (z. B. Soundtrack ZIP)"
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Beschreibung
+                </label>
+                <textarea
+                  rows={2}
+                  value={dlcDesc}
+                  onChange={(e) => setDlcDesc(e.target.value)}
+                  placeholder="Was schaltet dieses Paket frei?"
+                  className="w-full bg-[#141422] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!game || !dlcTitle.trim()) return;
+                    setSavingDlc(true);
+                    try {
+                      const created = await createGameDlc(supabase, {
+                        game_id: game.id,
+                        title: dlcTitle.trim(),
+                        description: dlcDesc.trim(),
+                        type: dlcType,
+                        icon: dlcIcon,
+                        price_coins: dlcPriceCoins,
+                        download_url: dlcDownloadUrl.trim() || null,
+                      });
+                      setDlcs((prev) => [created, ...prev]);
+                      setDlcTitle('');
+                      setDlcDesc('');
+                      setDlcDownloadUrl('');
+                      setShowAddDlc(false);
+                    } finally {
+                      setSavingDlc(false);
+                    }
+                  }}
+                  disabled={savingDlc || !dlcTitle.trim()}
+                  className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs cursor-pointer disabled:opacity-50"
+                >
+                  {savingDlc ? 'Speichere...' : 'DLC / Pass veröffentlichen'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {dlcs.length === 0 ? (
+            <div className="text-center py-6 bg-black/20 rounded-2xl border border-white/5 text-xs text-zinc-400">
+              Noch keine DLCs oder Season-Pässe angelegt.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {dlcs.map((d) => {
+                const badge = DLC_TYPE_LABELS[d.type] || DLC_TYPE_LABELS.dlc;
+                return (
+                  <div
+                    key={d.id}
+                    className="rounded-2xl bg-black/30 border border-white/10 p-4 flex items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-lg">{d.icon}</span>
+                        <span className="font-bold text-sm text-white truncate">{d.title}</span>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.colorClass}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      {d.description && (
+                        <p className="text-xs text-zinc-400 line-clamp-2">{d.description}</p>
+                      )}
+                      <div className="text-xs font-black text-amber-300 pt-1">
+                        {d.price_coins} 🪙 MichCoins
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!game) return;
+                        await removeGameDlc(supabase, game.id, d.id);
+                        setDlcs((prev) => prev.filter((item) => item.id !== d.id));
+                      }}
+                      className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl cursor-pointer shrink-0"
+                      title="Entfernen"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* SECTION 8: PREMIUM FEATURE 1 - Pro Creator Analytics */}

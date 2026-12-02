@@ -67,6 +67,13 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { REPORT_REASONS, ReportReason, submitGameReport } from '@/lib/reportsStore';
 import {
+  GameDlc,
+  DLC_TYPE_LABELS,
+  fetchGameDlcs,
+  getOwnedDlcIds,
+  buyDlcWithCoins,
+} from '@/lib/dlcStore';
+import {
   getGameBetaConfig,
   hasBetaAccess,
   verifyAndUnlockBetaKey,
@@ -131,6 +138,9 @@ export default function GameHubClient({
   const [reportDetails, setReportDetails] = useState('');
   const [reporting, setReporting] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [dlcs, setDlcs] = useState<GameDlc[]>([]);
+  const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
+  const [dlcNotice, setDlcNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -227,9 +237,22 @@ export default function GameHubClient({
     syncDemo();
     window.addEventListener('mich-demo-updated', syncDemo);
     window.addEventListener('mich-release-updated', syncDemo);
+
+    const loadDlcs = async () => {
+      try {
+        const supabase = createClient();
+        const list = await fetchGameDlcs(supabase, game.id);
+        setDlcs(list);
+      } catch {}
+      setOwnedDlcIds(getOwnedDlcIds());
+    };
+    loadDlcs();
+    window.addEventListener('mich-dlc-updated', loadDlcs);
+
     return () => {
       window.removeEventListener('mich-demo-updated', syncDemo);
       window.removeEventListener('mich-release-updated', syncDemo);
+      window.removeEventListener('mich-dlc-updated', loadDlcs);
     };
   }, [game.id, game.screenshots, game.creator_id, game.creator, isOwner]);
 
@@ -1100,6 +1123,108 @@ export default function GameHubClient({
               accentColor={accentColor}
               isOwner={isOwner}
             />
+
+            {/* DLCs & Season Passes */}
+            {dlcs.length > 0 && (
+              <div className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-amber-400/25 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                  <h2 className="text-xl font-bold flex items-center gap-2 text-white">
+                    <span>🎟️</span>
+                    <span>DLCs & In-Game-Pässe</span>
+                  </h2>
+                  <span className="text-xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">
+                    {dlcs.length} {dlcs.length === 1 ? 'Paket' : 'Pakete'}
+                  </span>
+                </div>
+
+                {dlcNotice && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs font-bold ${
+                      dlcNotice.type === 'success'
+                        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                        : 'bg-red-500/15 border-red-400/35 text-red-300'
+                    }`}
+                  >
+                    {dlcNotice.text}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {dlcs.map((dlc) => {
+                    const owned = ownedDlcIds.includes(dlc.id) || isOwner;
+                    const badge = DLC_TYPE_LABELS[dlc.type] || DLC_TYPE_LABELS.dlc;
+                    return (
+                      <div
+                        key={dlc.id}
+                        className="rounded-2xl bg-black/35 border border-white/10 p-4 flex flex-col justify-between gap-4"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-2xl">{dlc.icon}</span>
+                            <span
+                              className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.colorClass}`}
+                            >
+                              {badge.label}
+                            </span>
+                          </div>
+                          <h3 className="text-sm font-black text-white">{dlc.title}</h3>
+                          {dlc.description && (
+                            <p className="text-xs text-zinc-300 leading-relaxed">
+                              {dlc.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+                          {owned ? (
+                            <>
+                              <span className="text-xs font-black text-emerald-300 flex items-center gap-1">
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Freigeschaltet</span>
+                              </span>
+                              {dlc.download_url && (
+                                <a
+                                  href={dlc.download_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  download
+                                  className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs inline-flex items-center gap-1"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>Download</span>
+                                </a>
+                              )}
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const res = buyDlcWithCoins(dlc);
+                                if (res.success) {
+                                  setOwnedDlcIds(getOwnedDlcIds());
+                                  setDlcNotice({
+                                    type: 'success',
+                                    text: `🎉 "${dlc.title}" freigeschaltet!`,
+                                  });
+                                } else {
+                                  setDlcNotice({
+                                    type: 'error',
+                                    text: res.error || 'Kauf fehlgeschlagen.',
+                                  });
+                                }
+                              }}
+                              className="w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <span>🪙 Mit {dlc.price_coins} MichCoins freischalten</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Devlogs directly in Overview */}
             <DevlogSection

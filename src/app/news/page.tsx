@@ -158,11 +158,11 @@ export default function NewsPage() {
           <div className="rounded-2xl bg-black/35 border border-white/10 p-5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-black text-white">
-                <PackagePlus className="w-4 h-4 text-amber-400" />
+                <PackagePlus className="w-4 h-4 text-emerald-400" />
                 <span>DLCs & In-Game-Pässe</span>
               </span>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                Geplant
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                ✓ Live
               </span>
             </div>
             <p className="text-xs text-zinc-300 leading-relaxed">
