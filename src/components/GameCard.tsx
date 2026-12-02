@@ -9,6 +9,7 @@ import { getDevStatusConfig } from '@/lib/devStatus';
 import { getGameBetaConfig } from '@/lib/betaKeysStore';
 import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
 import { getGameReleaseAt, getCountdownParts, getGameDemoOnlyComingSoon } from '@/lib/releaseScheduleStore';
+import { isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 
 interface GameCardProps {
   game: Game;
@@ -62,6 +63,7 @@ export default function GameCard({ game }: GameCardProps) {
 
   const platforms = Array.from(new Set(game.files?.map((f) => f.platform) || []));
   const hasWebPlay = game.files?.some((f) => f.is_web_playable);
+  const hasDemoBuild = game.files?.some((f) => isFileMarkedDemo(f, game.id));
 
   const basePrice = Number(game.min_price) || 0;
   const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
@@ -79,7 +81,7 @@ export default function GameCard({ game }: GameCardProps) {
   return (
     <Link
       href={`/games/${game.slug}`}
-      className="group flex flex-col bg-[#141420]/90 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/60 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-[#fa5c5c]/15"
+      className="group flex flex-col bg-[#141422]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/60 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-[#fa5c5c]/15"
     >
       {/* Cover Image */}
       <div className="relative aspect-[16/10] bg-[#0e0e16] overflow-hidden">
@@ -110,10 +112,15 @@ export default function GameCard({ game }: GameCardProps) {
               Wartung
             </span>
           ) : hasWebPlay ? (
-            <span className="bg-[#fa5c5c] text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow">
-              Play in Browser
+            <span className="bg-[#fa5c5c] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow">
+              Browser
             </span>
           ) : null}
+          {hasDemoBuild && (
+            <span className="bg-emerald-500/90 text-black text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow">
+              🎮 Demo
+            </span>
+          )}
           {game.is_verified && (
             <span className="bg-sky-500/90 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-sm">
               <CheckCircle2 className="w-3 h-3" />
@@ -157,6 +164,11 @@ export default function GameCard({ game }: GameCardProps) {
             </span>
           )}
         </div>
+
+        {/* Genre Pill Bottom Left */}
+        <span className="absolute bottom-2.5 left-2.5 bg-black/70 backdrop-blur-md text-zinc-200 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg border border-white/10">
+          {game.genre}
+        </span>
 
         {/* Price Tag */}
         <div
@@ -202,8 +214,16 @@ export default function GameCard({ game }: GameCardProps) {
 
         <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 h-5 rounded-full bg-white/10 text-[10px] font-black text-zinc-200 flex items-center justify-center shrink-0">
-              {(game.creator?.display_name || game.creator?.username || 'D').charAt(0).toUpperCase()}
+            <span className="w-6 h-6 rounded-full bg-white/10 overflow-hidden text-[10px] font-black text-zinc-200 flex items-center justify-center shrink-0 border border-white/10">
+              {game.creator?.avatar_url ? (
+                <img
+                  src={game.creator.avatar_url}
+                  alt={game.creator.username}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                (game.creator?.display_name || game.creator?.username || 'D').charAt(0).toUpperCase()
+              )}
             </span>
             <span className="font-semibold truncate max-w-[120px] text-zinc-300">
               {game.creator?.display_name || game.creator?.username || 'Unknown Developer'}

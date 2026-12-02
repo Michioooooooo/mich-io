@@ -13,6 +13,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  Ticket,
 } from 'lucide-react';
 import {
   encodeGiftCode,
@@ -130,144 +131,174 @@ export default function GiftPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-24 space-y-8">
-      <div className="flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Zurück zum Marktplatz</span>
-        </Link>
-      </div>
-
-      {/* Header */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#2d1222] via-[#171728] to-[#111c26] border border-pink-400/30 p-7 sm:p-10 shadow-2xl space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/35 text-pink-200 text-xs font-black uppercase tracking-wider">
-          <Gift className="w-3.5 h-3.5" />
-          <span>mich.io Geschenk-Center</span>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
+      {/* Bento Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2d152a] via-[#151424] to-[#11192a] border border-pink-400/25 p-6 sm:p-8 shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-white/[0.06] border border-white/10 px-3 py-1.5 rounded-xl"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Startseite</span>
+          </Link>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/35 text-pink-200 text-[11px] font-black uppercase tracking-wider">
+            <Gift className="w-3.5 h-3.5" />
+            <span>Geschenke &amp; Codes</span>
+          </span>
         </div>
+
         <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-          Spiele & PRO verschenken oder einlösen
+          Geschenk-Codes einlösen &amp; Freude teilen
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-          Schicke Freunden einen persönlichen Geschenk-Link per WhatsApp oder Discord – oder löse hier deinen erhaltenen Geschenk-Code ein.
+        <p className="text-xs sm:text-sm text-zinc-300 mt-2 max-w-2xl">
+          Löse hier deinen erhaltenen Gift-Code für Indie-Spiele oder mich.io PRO ein — oder verschenke ein Spiel direkt von dessen Store-Seite.
         </p>
       </div>
 
       {loadingSession && (
-        <div className="rounded-2xl bg-[#141422] border border-white/10 p-6 flex items-center justify-center gap-2 text-sm text-zinc-300">
-          <Loader2 className="w-5 h-5 animate-spin text-pink-400" />
-          <span>Erstelle deinen persönlichen Geschenk-Link...</span>
+        <div className="p-6 rounded-3xl bg-[#141422] border border-white/10 flex items-center justify-center gap-2 text-sm text-zinc-300">
+          <Loader2 className="w-4 h-4 animate-spin text-pink-400" />
+          <span>Erstelle deinen Geschenk-Link...</span>
         </div>
       )}
 
-      {/* Newly Purchased Gift Link Box */}
       {createdGiftCode && (
-        <div className="rounded-3xl bg-[#141422] border-2 border-emerald-400/45 p-6 sm:p-8 space-y-4 shadow-2xl">
-          <div className="flex items-center gap-2 text-emerald-300 font-black text-lg">
-            <Sparkles className="w-5 h-5" />
+        <div className="rounded-3xl bg-gradient-to-br from-pink-500/15 to-[#141422] border border-pink-400/40 p-6 sm:p-8 space-y-4 shadow-xl">
+          <div className="flex items-center gap-2 text-pink-200 text-xs font-black uppercase tracking-wider">
+            <Sparkles className="w-4 h-4" />
             <span>Dein Geschenk ist bereit: {createdGiftTitle}</span>
           </div>
-          <p className="text-xs sm:text-sm text-zinc-300">
-            Kopiere diesen Geschenk-Link und schicke ihn einfach an deinen Freund. Sobald er ihn öffnet, kann er das Geschenk einlösen!
-          </p>
 
-          <div className="bg-black/50 border border-white/15 rounded-xl p-3 font-mono text-xs text-amber-200 break-all">
-            {giftShareUrl}
-          </div>
-
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              readOnly
+              value={giftShareUrl}
+              className="flex-1 bg-black/45 border border-white/15 rounded-xl px-4 py-2.5 text-xs text-zinc-200 font-mono"
+            />
             <button
               type="button"
               onClick={handleCopyGiftLink}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedLink ? 'Geschenk-Link kopiert ✓' : 'Geschenk-Link kopieren'}</span>
+              <span>{copiedLink ? 'Kopiert!' : 'Link kopieren'}</span>
             </button>
           </div>
         </div>
       )}
 
-      {error && (
-        <div className="p-4 rounded-2xl bg-red-500/15 border border-red-500/35 text-red-300 text-sm font-bold flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Code Redeem Terminal */}
+        <div className="lg:col-span-7 rounded-3xl bg-[#141422]/95 border border-white/10 p-6 sm:p-8 space-y-5 shadow-xl">
+          <h2 className="text-lg font-black text-white flex items-center gap-2">
+            <Ticket className="w-5 h-5 text-pink-400" />
+            <span>Code einlösen</span>
+          </h2>
 
-      {redeemedSuccess && (
-        <div className="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-sm font-black space-y-3">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-            <span>{redeemedSuccess}</span>
-          </div>
-          {decodedGift?.gameSlug && (
-            <Link
-              href={`/games/${decodedGift.gameSlug}`}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-400 text-black text-xs font-black"
-            >
-              Jetzt spielen →
-            </Link>
+          {error && (
+            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-xs font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {redeemedSuccess && (
+            <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{redeemedSuccess}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleCheckCode} className="space-y-3">
+            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+              Geschenk-Code oder Link einfügen
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value)}
+                placeholder="MICH-GIFT-..."
+                className="flex-1 bg-[#0e0e18] border border-white/10 rounded-xl px-4 py-3 text-sm text-white font-mono focus:outline-none focus:border-pink-400"
+              />
+              <button
+                type="submit"
+                className="px-5 py-3 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs cursor-pointer"
+              >
+                Code prüfen
+              </button>
+            </div>
+          </form>
+
+          {decodedGift && (
+            <div className="rounded-2xl bg-black/40 border border-pink-400/35 p-5 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-pink-500/20 text-pink-300 flex items-center justify-center">
+                  {decodedGift.giftType === 'pro' ? (
+                    <Crown className="w-6 h-6" />
+                  ) : (
+                    <Gamepad2 className="w-6 h-6" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-[11px] font-black uppercase text-pink-300">
+                    Gültiges Geschenk erkannt
+                  </div>
+                  <div className="text-base font-black text-white">
+                    {decodedGift.giftType === 'pro'
+                      ? '1 Monat mich.io PRO'
+                      : decodedGift.gameTitle || 'Indie-Spiel'}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRedeem}
+                className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm cursor-pointer"
+              >
+                🎁 Jetzt kostenlos einlösen
+              </button>
+            </div>
           )}
         </div>
-      )}
 
-      {/* Redeem Form */}
-      <div className="rounded-3xl bg-[#141422] border border-white/10 p-6 sm:p-8 space-y-5 shadow-xl">
-        <h2 className="text-lg font-black text-white flex items-center gap-2">
-          <Gift className="w-5 h-5 text-pink-400" />
-          <span>Geschenk-Code einlösen</span>
-        </h2>
-
-        <form onSubmit={handleCheckCode} className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            value={codeInput}
-            onChange={(e) => setCodeInput(e.target.value)}
-            placeholder="MICHGIFT-..."
-            className="flex-1 bg-black/50 border border-white/15 rounded-xl px-4 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-pink-400"
-          />
-          <button
-            type="submit"
-            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold text-white cursor-pointer"
-          >
-            Code prüfen
-          </button>
-        </form>
-
-        {decodedGift && !redeemedSuccess && (
-          <div className="rounded-2xl bg-gradient-to-r from-pink-500/15 to-amber-500/15 border border-pink-400/35 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-pink-500/20 text-pink-300 flex items-center justify-center shrink-0">
-                {decodedGift.giftType === 'pro' ? (
-                  <Crown className="w-6 h-6" />
-                ) : (
-                  <Gamepad2 className="w-6 h-6" />
-                )}
-              </div>
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-pink-300">
-                  Gültiges Geschenk gefunden!
-                </div>
-                <div className="text-base font-black text-white">
-                  {decodedGift.giftType === 'pro'
-                    ? '1 Monat mich.io PRO Mitgliedschaft'
-                    : decodedGift.gameTitle || 'Indie-Spiel Vollversion'}
-                </div>
-              </div>
+        {/* Right: Quick Gift Options */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="rounded-3xl bg-[#141422]/90 border border-white/10 p-6 space-y-3 shadow-xl">
+            <div className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+              <Crown className="w-4 h-4" />
+              <span>PRO verschenken</span>
             </div>
-
-            <button
-              type="button"
-              onClick={handleRedeem}
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:brightness-110 text-white font-black text-xs shadow-lg cursor-pointer"
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Schenke Freunden 1 Monat mich.io PRO mit +50 🪙 Daily Bonus, 2x Trophäen-Coins &amp; unbegrenzten Game-Slots.
+            </p>
+            <Link
+              href="/premium"
+              className="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 font-black text-xs"
             >
-              🎁 Geschenk jetzt einlösen
-            </button>
+              Zu mich.io PRO →
+            </Link>
           </div>
-        )}
+
+          <div className="rounded-3xl bg-[#141422]/90 border border-white/10 p-6 space-y-3 shadow-xl">
+            <div className="text-xs font-black uppercase tracking-wider text-[#fa5c5c] flex items-center gap-1.5">
+              <Gamepad2 className="w-4 h-4" />
+              <span>Indie-Spiel verschenken</span>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Auf jeder Bezahlspiel-Seite findest du direkt unter „Jetzt kaufen“ den Button „🎁 Als Geschenk kaufen“.
+            </p>
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-white font-bold text-xs"
+            >
+              Spiele entdecken →
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );

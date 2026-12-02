@@ -31,7 +31,7 @@ export default function TrophyModal({ isOpen, onClose }: TrophyModalProps) {
   const [mounted, setMounted] = useState(false);
   const [stats, setStats] = useState(getUserAchievementStats());
   const [unlockedList, setUnlockedList] = useState(getUnlockedAchievements());
-  const [filter, setFilter] = useState<'all' | 'platform' | 'games'>('all');
+  const [filter, setFilter] = useState<'all' | 'platform' | 'games' | 'unlocked' | 'locked'>('all');
 
   useEffect(() => {
     setMounted(true);
@@ -56,8 +56,11 @@ export default function TrophyModal({ isOpen, onClose }: TrophyModalProps) {
   const allAchievementsList = getAllAchievements();
 
   const filteredAchievements = allAchievementsList.filter((ach) => {
+    const isUnlocked = unlockedList.some((u) => u.id === ach.id);
     if (filter === 'platform') return !ach.gameSlug;
     if (filter === 'games') return !!ach.gameSlug;
+    if (filter === 'unlocked') return isUnlocked;
+    if (filter === 'locked') return !isUnlocked;
     return true;
   });
 
@@ -219,6 +222,26 @@ export default function TrophyModal({ isOpen, onClose }: TrophyModalProps) {
               }`}
             >
               Spiele
+            </button>
+            <button
+              onClick={() => setFilter('unlocked')}
+              className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                filter === 'unlocked'
+                  ? 'bg-emerald-500 text-black shadow'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Freigeschaltet
+            </button>
+            <button
+              onClick={() => setFilter('locked')}
+              className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                filter === 'locked'
+                  ? 'bg-white/15 text-white shadow'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Offen
             </button>
           </div>
 

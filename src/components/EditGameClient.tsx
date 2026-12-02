@@ -940,9 +940,34 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
       )}
 
-      <form onSubmit={handleUpdateGame} className="space-y-10">
+      {/* Sticky Bento Quick-Jump Bar */}
+      <div className="sticky top-18 z-30 mb-6 rounded-2xl bg-[#11111c]/90 backdrop-blur-xl border border-white/12 p-2.5 shadow-xl flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+          {[
+            { href: '#sec-builds', label: '📦 Builds & Demo' },
+            { href: '#sec-info', label: '📝 Basis-Infos' },
+            { href: '#sec-cover', label: '🖼️ Cover' },
+            { href: '#sec-theme', label: '🎨 Design & Theme' },
+            { href: '#sec-pricing', label: '💶 Preis & Release' },
+            { href: '#sec-downtime', label: '🛠️ Wartung' },
+            { href: '#achievements', label: '🏆 Trophäen' },
+            { href: '#sec-dlcs', label: '🎟️ DLCs & Pässe' },
+            { href: '#sec-analytics', label: '📊 Analytics' },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={handleUpdateGame} className="space-y-8">
         {/* SECTION 1: Existing Builds & Update Versions */}
-        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+        <div id="sec-builds" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -1234,7 +1259,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 2: General Information */}
-        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+        <div id="sec-info" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <h3 className="text-lg font-bold text-white flex items-center gap-2 pb-4 border-b border-white/10">
             <Gamepad2 className="w-5 h-5 text-[#fa5c5c]" />
             <span>Allgemeine Spiel-Informationen</span>
@@ -1327,7 +1352,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 3: Cover & Media */}
-        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+        <div id="sec-cover" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <h3 className="text-lg font-bold text-white flex items-center gap-2 pb-4 border-b border-white/10">
             <ImageIcon className="w-5 h-5 text-[#fa5c5c]" />
             <span>Cover-Artwork</span>
@@ -1366,7 +1391,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 4: itch.io Theme Customizer & Studio */}
-        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xl">
+        <div id="sec-theme" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -1731,7 +1756,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 5: Pricing & Visibility */}
-        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+        <div id="sec-pricing" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <h3 className="text-lg font-bold text-white flex items-center gap-2 pb-4 border-b border-white/10">
             <DollarSign className="w-5 h-5 text-[#fa5c5c]" />
             <span>Preise & Sichtbarkeit</span>
@@ -2162,7 +2187,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 6: Downtime & Wartungsmodus */}
-        <div className={`border-2 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl transition-all ${
+        <div id="sec-downtime" className={`scroll-mt-36 border-2 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl transition-all ${
           isDowntime
             ? 'bg-[#1e1914] border-amber-500/60 shadow-amber-500/10'
             : 'bg-[#181826] border-white/10'
@@ -2660,7 +2685,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 7B: DLCs, Season-Pässe & Zusatzpakete */}
-        <div className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+        <div id="sec-dlcs" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -2865,7 +2890,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         </div>
 
         {/* SECTION 8: PREMIUM FEATURE 1 - Pro Creator Analytics */}
-        <div className="relative bg-[#181826] border border-amber-400/25 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl overflow-hidden">
+        <div id="sec-analytics" className="scroll-mt-36 relative bg-[#181826] border border-amber-400/25 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">

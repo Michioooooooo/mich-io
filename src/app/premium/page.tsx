@@ -22,6 +22,9 @@ import {
   ShieldCheck,
   Coins,
   Zap,
+  Check,
+  X,
+  Gift,
 } from 'lucide-react';
 
 export default function PremiumPage() {
@@ -46,16 +49,9 @@ export default function PremiumPage() {
 
   useEffect(() => {
     refreshStatus();
-    fetch('/api/admin/site-config', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((cfg) => {
-        if (cfg?.saleEvent) setSaleEvent(cfg.saleEvent);
-      })
-      .catch(() => {});
     const handleUpdate = () => refreshStatus();
     window.addEventListener('mich-premium-updated', handleUpdate);
 
-    // Handle Stripe redirect back
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('status');
     const sessionId = params.get('session_id');
@@ -128,7 +124,7 @@ export default function PremiumPage() {
     } catch {
       setFeedback({
         type: 'error',
-        text: 'Verbindungsfehler beim Starten von Stripe Checkout.',
+        text: 'Stripe-Checkout ist auf rein statischem Hosting nicht verfügbar.',
       });
     } finally {
       setLoadingCheckout(false);
@@ -136,124 +132,71 @@ export default function PremiumPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 space-y-10">
-      {/* Top Back Link */}
-      <div className="flex items-center justify-between">
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 hover:text-white transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Zurück zum Marktplatz</span>
-        </Link>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-8">
+      {/* Top Bento Hero */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b1f0d] via-[#171422] to-[#12121d] border border-amber-400/30 p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+          <div className="absolute -right-16 -top-16 w-64 h-64 bg-amber-400/15 rounded-full blur-3xl pointer-events-none" />
 
-        <Link
-          href="/shop"
-          className="text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-400/10 border border-amber-400/25 px-3.5 py-1.5 rounded-xl transition-colors"
-        >
-          🪙 Zum MichCoins-Shop →
-        </Link>
-      </div>
-
-      {/* Feedback Banner */}
-      {feedback && (
-        <div
-          className={`p-4 rounded-2xl border text-sm font-bold flex items-center gap-3 animate-in fade-in ${
-            feedback.type === 'success'
-              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-              : 'bg-red-500/15 border-red-500/30 text-red-300'
-          }`}
-        >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-          ) : (
-            <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
-          )}
-          <span>{feedback.text}</span>
-        </div>
-      )}
-
-      {/* Hero VIP Card */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2a2010] via-[#181524] to-[#12121a] border-2 border-amber-400/40 p-8 sm:p-12 shadow-[0_0_60px_rgba(251,191,36,0.12)]">
-        <div className="absolute -right-24 -top-24 w-80 h-80 bg-amber-400/15 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-4 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-wider">
-              <Crown className="w-4 h-4 fill-amber-300" />
-              <span>mich.io PRO Mitgliedschaft</span>
+          <div className="relative z-10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-white/[0.06] border border-white/10 px-3 py-1.5 rounded-xl"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Startseite</span>
+              </Link>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[11px] font-black uppercase tracking-wider">
+                <Crown className="w-3.5 h-3.5" />
+                <span>mich.io PRO Mitgliedschaft</span>
+              </span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-              Hol das Maximum aus deinen Indie-Spielen!
+            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+              Mehr Coins, <span className="text-amber-300">unbegrenzte Slots</span> &amp; Creator-Power
             </h1>
 
-            <p className="text-sm text-zinc-300 leading-relaxed">
-              Schalte exklusive Profi-Tools frei, die nur für <strong className="text-amber-300">mich.io PRO</strong> Mitglieder verfügbar sind — inklusive Live-Analytics, Trailer- & Screenshot-Galerie und doppelten MichCoins.
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-2xl">
+              Unterstütze mich.io und schalte doppelte Trophäen-Coins, +50 🪙 Daily Bonus, unbegrenzte Game-Uploads, Pro-Analytics und Trailer-Showcases frei.
             </p>
           </div>
 
-          {/* Pricing & Checkout Box */}
-          <div className="bg-black/60 backdrop-blur-md border border-amber-400/35 rounded-3xl p-6 sm:p-7 min-w-[290px] space-y-5 shadow-2xl shrink-0">
-            <div className="flex items-baseline justify-between border-b border-white/10 pb-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-300 block">
-                  {saleEvent.enabled && saleEvent.discountPercent > 0
-                    ? `🏷️ ${saleEvent.title || 'EVENT'} (-${saleEvent.discountPercent}%) · Monatliches Abo`
-                    : 'Monatliches Abo'}
-                </span>
-                <div className="flex items-baseline gap-2 mt-1">
-                  {saleEvent.enabled && saleEvent.discountPercent > 0 ? (
-                    <>
-                      <span className="text-4xl font-black text-emerald-300">
-                        {(Math.max(50, Math.round(1199 * (1 - saleEvent.discountPercent / 100))) / 100)
-                          .toFixed(2)
-                          .replace('.', ',')}{' '}
-                        €
-                      </span>
-                      <span className="text-sm line-through text-zinc-500 font-bold">11,99 €</span>
-                    </>
-                  ) : (
-                    <span className="text-4xl font-black text-white">11,99 €</span>
-                  )}
-                  <span className="text-xs text-zinc-400 font-semibold">/ Monat</span>
-                </div>
-              </div>
-              <Crown className="w-8 h-8 text-amber-400 fill-amber-400/20" />
+          {saleEvent.enabled && (
+            <div className="relative z-10 mt-5 inline-flex items-center gap-2 bg-rose-500/20 border border-rose-400/35 text-rose-200 px-3.5 py-2 rounded-xl text-xs font-bold">
+              <Sparkles className="w-4 h-4 text-rose-300" />
+              <span>{saleEvent.title} (-{saleEvent.discountPercent}%)</span>
             </div>
+          )}
+        </div>
 
-            <ul className="space-y-2.5 text-xs text-zinc-200">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>
-                  <strong>Pro Creator Analytics</strong> (Exklusiv)
+        {/* Right Plan / Action Card */}
+        <div className="lg:col-span-4 rounded-3xl bg-[#141422]/95 border border-amber-400/30 p-6 shadow-2xl flex flex-col justify-between gap-5">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                PRO Pass
+              </span>
+              {status.isPremium && (
+                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  ✓ AKTIV
                 </span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>
-                  <strong>Trailer & Screenshot-Galerie</strong> (Exklusiv)
-                </span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>
-                  <strong>2x MichCoins</strong> bei jeder Trophäe
-                </span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>
-                  Goldenes <strong>👑 PRO-Abzeichen</strong> überall
-                </span>
-              </li>
-            </ul>
+              )}
+            </div>
+            <div className="flex items-baseline gap-1.5 mt-2">
+              <span className="text-4xl font-black text-white">11,99 €</span>
+              <span className="text-xs text-zinc-400">/ Monat</span>
+            </div>
+            <p className="text-xs text-zinc-400 mt-1">
+              Jederzeit kündbar · Sofortige Aktivierung
+            </p>
+          </div>
 
+          <div className="space-y-2.5">
             {status.isPremium ? (
-              <div className="space-y-2.5 pt-2">
-                <div className="w-full py-3 px-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center justify-center gap-2">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>PRO-Mitgliedschaft AKTIV ✓</span>
+              <>
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-black text-center">
+                  👑 Dein mich.io PRO ist aktiv!
                 </div>
                 <button
                   type="button"
@@ -261,114 +204,152 @@ export default function PremiumPage() {
                     deactivatePremium();
                     refreshStatus();
                   }}
-                  className="w-full py-1.5 text-[11px] text-zinc-500 hover:text-red-400 transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-300 cursor-pointer"
                 >
-                  Abo im Testmodus beenden
+                  PRO auf diesem Gerät deaktivieren
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="space-y-2.5 pt-2">
+              <>
                 <button
+                  type="button"
                   onClick={() => handleSubscribe(false)}
                   disabled={loadingCheckout}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-400/25 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-400/20 cursor-pointer disabled:opacity-50"
                 >
                   {loadingCheckout ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Leite zu Stripe weiter...</span>
-                    </>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <>
-                      <CreditCard className="w-4 h-4" />
-                      <span>Premium kaufen (11,99 € / Mo)</span>
-                    </>
+                    <CreditCard className="w-4 h-4" />
                   )}
-                </button>
-                <button
-                  onClick={() => handleSubscribe(true)}
-                  disabled={loadingCheckout}
-                  className="w-full py-2.5 px-4 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-pink-200 font-extrabold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-                >
-                  <span>🎁 1 Monat PRO verschenken (Gift-Link)</span>
+                  <span>PRO freischalten</span>
                 </button>
 
-                <div className="flex items-center justify-center gap-1.5 text-[10px] text-zinc-400">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Sichere Stripe-Zahlung • Jederzeit kündbar</span>
-                </div>
-              </div>
+                <button
+                  type="button"
+                  onClick={() => handleSubscribe(true)}
+                  disabled={loadingCheckout}
+                  className="w-full py-2.5 px-4 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/30 text-pink-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Gift className="w-3.5 h-3.5" />
+                  <span>Als Geschenk kaufen</span>
+                </button>
+              </>
             )}
+
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Sichere Stripe-Abwicklung</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* 2 Exclusive Premium Features Deep Dive */}
-      <div className="space-y-4">
-        <h2 className="text-xl font-black text-white flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-amber-400" />
-          <span>Die 2 exklusiven Premium-Funktionen</span>
-        </h2>
+      {feedback && (
+        <div
+          className={`p-4 rounded-2xl border text-sm font-bold flex items-center gap-2 ${
+            feedback.type === 'success'
+              ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+              : 'bg-red-500/15 border-red-400/35 text-red-300'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="w-5 h-5 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 shrink-0" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Feature 1: Pro Analytics */}
-          <div className="rounded-3xl bg-[#181826] border border-amber-400/25 p-6 sm:p-8 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
-                <BarChart3 className="w-6 h-6" />
+      {/* Perk Bento Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          {
+            icon: Coins,
+            color: 'text-amber-300',
+            title: '+50 🪙 Daily Bonus',
+            desc: '5x so viele tägliche Gratis-Coins wie Free-Accounts (+10 🪙).',
+          },
+          {
+            icon: Zap,
+            color: 'text-emerald-300',
+            title: '2x Trophäen-Coins',
+            desc: 'Jede freigeschaltete Trophäe gibt automatisch doppelte MichCoins.',
+          },
+          {
+            icon: BarChart3,
+            color: 'text-sky-300',
+            title: 'Pro Creator Analytics',
+            desc: 'Echtzeit-Spielstarts, Spielzeit & 7-Tage-Verlauf im Studio.',
+          },
+          {
+            icon: Film,
+            color: 'text-pink-300',
+            title: 'Trailer & ∞ Game-Slots',
+            desc: 'Unbegrenzt Spiele hochladen + YouTube-Trailer & Screenshot-Galerie.',
+          },
+        ].map((perk) => {
+          const Icon = perk.icon;
+          return (
+            <div
+              key={perk.title}
+              className="rounded-3xl bg-[#141422]/90 border border-white/10 p-5 space-y-2.5 shadow-xl"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center">
+                <Icon className={`w-5 h-5 ${perk.color}`} />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-1 rounded-full">
-                Nur mit PRO
-              </span>
+              <h3 className="text-sm font-black text-white">{perk.title}</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed">{perk.desc}</p>
             </div>
+          );
+        })}
+      </div>
 
-            <h3 className="text-xl font-black text-white">
-              1. 📊 Pro Creator Analytics Dashboard
-            </h3>
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Sieh direkt in deinem Spiel-Editor, wie erfolgreich dein Spiel ist: Echte{' '}
-              <strong className="text-white">„Run Game“-Spielstarts</strong>,{' '}
-              <strong className="text-white">gesamte & durchschnittliche Spielzeit</strong>,{' '}
-              <strong className="text-white">7-Tage-Aktivitätsdiagramm</strong> und wie oft deine Trophäen freigeschaltet wurden.
-            </p>
-          </div>
-
-          {/* Feature 2: Trailer & Screenshot Gallery */}
-          <div className="rounded-3xl bg-[#181826] border border-amber-400/25 p-6 sm:p-8 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-300">
-                <Film className="w-6 h-6" />
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-1 rounded-full">
-                Nur mit PRO
-              </span>
-            </div>
-
-            <h3 className="text-xl font-black text-white">
-              2. 🎬 YouTube-Trailer & Screenshot-Galerie
-            </h3>
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Präsentiere dein Spiel wie ein echtes Steam-Release! Als PRO-Mitglied kannst du einen{' '}
-              <strong className="text-white">YouTube-Trailer direkt auf deiner Spieleseite</strong> einbetten und bis zu{' '}
-              <strong className="text-white">4 HD-Screenshots</strong> mit klickbarer Vollbild-Lightbox hinzufügen.
-            </p>
-          </div>
+      {/* Free vs PRO Comparison Table */}
+      <div className="rounded-3xl bg-[#141422]/90 border border-white/10 overflow-hidden shadow-xl">
+        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+          <h2 className="text-lg font-black text-white">Free vs. mich.io PRO im Vergleich</h2>
+          <Link href="/shop" className="text-xs font-bold text-amber-300 hover:underline">
+            Zum Shop →
+          </Link>
         </div>
 
-        {/* Bonus Perks Strip */}
-        <div className="rounded-2xl bg-[#141422] border border-white/10 p-5 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-300">
-          <div className="flex items-center gap-2.5">
-            <Coins className="w-4 h-4 text-amber-400" />
-            <span>
-              <strong className="text-white">2x MichCoins-Multiplikator:</strong> Erhalte bei jedem Erfolg automatisch doppelt so viele Coins!
-            </span>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <Zap className="w-4 h-4 text-amber-400" />
-            <span>
-              <strong className="text-white">Goldenes 👑 PRO-Badge:</strong> Leuchtet sichtbar in deiner Navbar und auf deinem Profil.
-            </span>
-          </div>
+        <div className="divide-y divide-white/10 text-xs sm:text-sm">
+          {[
+            { feat: 'Spiele im Browser & Downloads', free: true, pro: true },
+            { feat: 'Täglicher Gratis-Bonus', free: '+10 🪙 / Tag', pro: '+50 🪙 / Tag' },
+            { feat: 'Trophäen-Coin-Belohnung', free: '1x', pro: '2x Doppelt' },
+            { feat: 'Kostenlose Game-Slots', free: '2 Spiele', pro: '∞ Unbegrenzt' },
+            { feat: 'Pro Creator Analytics & Trailer', free: false, pro: true },
+            { feat: 'Goldenes PRO-Badge auf Profil & Navbar', free: false, pro: true },
+          ].map((row) => (
+            <div key={row.feat} className="grid grid-cols-12 items-center px-6 py-3.5 gap-2">
+              <div className="col-span-6 font-semibold text-zinc-200">{row.feat}</div>
+              <div className="col-span-3 text-center text-zinc-400 font-semibold">
+                {typeof row.free === 'boolean' ? (
+                  row.free ? (
+                    <Check className="w-4 h-4 text-emerald-400 mx-auto" />
+                  ) : (
+                    <X className="w-4 h-4 text-zinc-600 mx-auto" />
+                  )
+                ) : (
+                  row.free
+                )}
+              </div>
+              <div className="col-span-3 text-center text-amber-300 font-black">
+                {typeof row.pro === 'boolean' ? (
+                  row.pro ? (
+                    <Check className="w-4 h-4 text-amber-300 mx-auto" />
+                  ) : (
+                    <X className="w-4 h-4 text-zinc-600 mx-auto" />
+                  )
+                ) : (
+                  row.pro
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

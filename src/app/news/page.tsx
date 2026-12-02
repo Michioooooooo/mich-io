@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   Newspaper,
@@ -99,28 +102,58 @@ const NEWS_POSTS: NewsPost[] = [
 ];
 
 export default function NewsPage() {
-  const allPosts = NEWS_POSTS;
+  const [filter, setFilter] = useState<'all' | 'events' | 'updates' | 'roadmap'>('all');
+  const allPosts = NEWS_POSTS.filter((p) => {
+    if (filter === 'events') return p.id.includes('advent');
+    if (filter === 'updates') return !p.id.includes('advent');
+    return true;
+  });
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1630] via-[#151524] to-[#101018] border border-white/15 p-8 sm:p-10 shadow-2xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1630] via-[#151524] to-[#101018] border border-white/15 p-6 sm:p-9 shadow-2xl">
         <div className="absolute -right-12 -top-12 w-56 h-56 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 space-y-3 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#fa5c5c] text-xs font-black uppercase tracking-wider">
-            <Newspaper className="w-3.5 h-3.5" />
-            <span>mich.io Plattform-News</span>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#fa5c5c] text-xs font-black uppercase tracking-wider">
+              <Newspaper className="w-3.5 h-3.5" />
+              <span>mich.io Plattform-News</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+              Neuigkeiten, Updates &amp; Roadmap
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Alle Plattform-Updates, Events, neue Features und geplante Erweiterungen auf einen Blick.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            Neuigkeiten, Updates & Änderungen
-          </h1>
-          <p className="text-sm text-zinc-300 leading-relaxed">
-            Alle wichtigen Änderungen zu Shop-Preisen, Echtgeld-Upgrades, Entwickler Game-Slots und neuen Features auf einen Blick.
-          </p>
+
+          <div className="flex flex-wrap items-center gap-1.5 bg-black/40 border border-white/10 rounded-xl p-1">
+            {[
+              { id: 'all' as const, label: 'Alle' },
+              { id: 'events' as const, label: 'Events' },
+              { id: 'updates' as const, label: 'Updates' },
+              { id: 'roadmap' as const, label: 'Roadmap' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  filter === tab.id
+                    ? 'bg-[#fa5c5c] text-white shadow'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Geplante Features / Roadmap */}
+      {(filter === 'all' || filter === 'roadmap') && (
       <div className="rounded-3xl bg-gradient-to-br from-[#131b2e] via-[#141422] to-[#1d1326] border border-indigo-400/25 p-6 sm:p-8 shadow-xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -173,8 +206,10 @@ export default function NewsPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* News Feed */}
+      {filter !== 'roadmap' && (
       <div className="space-y-6">
         {allPosts.map((post) => (
           <article
@@ -246,6 +281,7 @@ export default function NewsPage() {
           </article>
         ))}
       </div>
+      )}
 
       {/* Bottom Quick Links */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
