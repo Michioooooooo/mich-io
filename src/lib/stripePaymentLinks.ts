@@ -14,7 +14,7 @@
  * - Spotlight Boost: https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&real_item=rm-spotlight-boost
  */
 export const STRIPE_PAYMENT_LINKS = {
-  pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || 'https://buy.stripe.com/test_4gMcN75RQ0skcdz1lhgrS01',
+  pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || 'https://buy.stripe.com/test_5kQaEZ3JIfnedhDaVRgrS07',
   proGift: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO_GIFT || '',
   coinPacks: {
     'pack-mini': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_MINI || 'https://buy.stripe.com/test_cNi7sNfsqa2U1yV1lhgrS02',
