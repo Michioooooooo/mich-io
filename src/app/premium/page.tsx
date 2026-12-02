@@ -59,6 +59,7 @@ export default function PremiumPage() {
     refreshStatus();
     const handleUpdate = () => refreshStatus();
     window.addEventListener('mich-premium-updated', handleUpdate);
+    window.addEventListener('focus', handleUpdate);
 
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('status');
@@ -126,7 +127,10 @@ export default function PremiumPage() {
       window.history.replaceState({}, '', '/premium');
     }
 
-    return () => window.removeEventListener('mich-premium-updated', handleUpdate);
+    return () => {
+      window.removeEventListener('mich-premium-updated', handleUpdate);
+      window.removeEventListener('focus', handleUpdate);
+    };
   }, []);
 
   const handleSubscribe = async (isGift = false) => {

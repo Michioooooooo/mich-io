@@ -51,20 +51,29 @@ export default function WinterFractureOverlay() {
 
   return (
     <>
-      {/* Fullscreen Icy Frost Border when Frozen */}
+      {/* Fullscreen Icy Frost Border + Top Icicles when Frozen */}
       {state.phase === 'frozen' && (
         <div
           aria-hidden="true"
           className="fixed inset-0 z-30 pointer-events-none"
           style={{
             boxShadow:
-              'inset 0 0 90px rgba(56, 189, 248, 0.35), inset 0 0 28px rgba(186, 230, 253, 0.35)',
+              'inset 0 0 95px rgba(56, 189, 248, 0.38), inset 0 0 28px rgba(186, 230, 253, 0.38)',
           }}
         >
-          <div className="absolute top-16 left-3 text-2xl opacity-60 animate-pulse">❄️</div>
-          <div className="absolute top-20 right-4 text-2xl opacity-60 animate-pulse">🧊</div>
-          <div className="absolute bottom-14 left-4 text-2xl opacity-55 animate-pulse">🧊</div>
-          <div className="absolute bottom-14 right-4 text-2xl opacity-55 animate-pulse">❄️</div>
+          <div
+            className="absolute top-16 left-0 right-0 h-5 opacity-90"
+            style={{
+              backgroundRepeat: 'repeat-x',
+              backgroundSize: '120px 20px',
+              backgroundImage:
+                "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='20' viewBox='0 0 120 20'%3E%3Cpath d='M0 0 H120 V2 L113 15 L106 3 L98 19 L90 2 L82 13 L74 2 L66 17 L58 3 L50 14 L42 2 L33 20 L25 3 L16 15 L8 2 L2 11 L0 2 Z' fill='rgba(186,230,253,0.85)'/%3E%3C/svg%3E\")",
+            }}
+          />
+          <div className="absolute top-20 left-3 text-2xl opacity-65 animate-pulse">❄️</div>
+          <div className="absolute top-24 right-4 text-2xl opacity-65 animate-pulse">🧊</div>
+          <div className="absolute bottom-14 left-4 text-2xl opacity-60 animate-pulse">🧊</div>
+          <div className="absolute bottom-14 right-4 text-2xl opacity-60 animate-pulse">❄️</div>
         </div>
       )}
 

@@ -150,6 +150,7 @@ export default function MichShopPage() {
     refreshState();
     const handleUpdate = () => refreshState();
     window.addEventListener('mich-coins-updated', handleUpdate);
+    window.addEventListener('focus', handleUpdate);
 
     // Check Stripe Checkout redirect params
     const params = new URLSearchParams(window.location.search);
@@ -175,6 +176,9 @@ export default function MichShopPage() {
           } catch {}
           const totalCoinsAdded = pack.coins * pendingQty;
           addCoins(totalCoinsAdded);
+          try {
+            localStorage.removeItem('mich_pending_pack_id');
+          } catch {}
           playCoinSound();
           showToast(
             'success',
