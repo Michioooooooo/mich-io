@@ -797,6 +797,9 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
             <h2 className="text-xl font-black text-white flex items-center gap-2">
               <Crown className="w-5 h-5 text-cyan-300" />
               <span>Exklusive Echtgeld-Items & Creator-Upgrades</span>
+              <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/35">
+                COMING SOON
+              </span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
               Direktkauf per Stripe – inklusive exklusivem Diamant-Rahmen, VIP-Truhe, Extra Game-Slots ({extraSlots} extra) & Startseiten-Spotlight.
@@ -863,32 +866,11 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                 </div>
 
                 <button
-                  onClick={() => handleBuyRealMoneyItem(rm)}
-                  disabled={isBuying || alreadyOwnedMythic}
-                  className={`w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all ${
-                    alreadyOwnedMythic
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
-                      : isBuying
-                      ? 'bg-cyan-500/40 text-white cursor-wait'
-                      : 'bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-300 hover:to-indigo-400 text-black font-black shadow-lg cursor-pointer hover:scale-[1.02]'
-                  }`}
+                  type="button"
+                  disabled
+                  className="w-full py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 bg-white/5 text-amber-300 border border-amber-400/30 cursor-not-allowed"
                 >
-                  {isBuying ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Weiter zu Stripe...</span>
-                    </>
-                  ) : alreadyOwnedMythic ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Bereits freigeschaltet ✓</span>
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Jetzt kaufen ({rm.priceEur})</span>
-                    </>
-                  )}
+                  <span>⏳ COMING SOON</span>
                 </button>
               </div>
             );

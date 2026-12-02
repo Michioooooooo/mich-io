@@ -17,11 +17,11 @@ export const STRIPE_PAYMENT_LINKS = {
   pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || 'https://buy.stripe.com/test_4gMcN75RQ0skcdz1lhgrS01',
   proGift: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO_GIFT || '',
   coinPacks: {
-    'pack-mini': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_MINI || '',
-    'pack-starter': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_STARTER || '',
-    'pack-chest': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_CHEST || '',
-    'pack-legend': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_LEGEND || '',
-    'pack-emperor': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_EMPEROR || '',
+    'pack-mini': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_MINI || 'https://buy.stripe.com/test_cNi7sNfsqa2U1yV1lhgrS02',
+    'pack-starter': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_STARTER || 'https://buy.stripe.com/test_7sYbJ3dki6QIa5r2plgrS03',
+    'pack-chest': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_CHEST || 'https://buy.stripe.com/test_4gMfZjgwu7UM2CZ0hdgrS04',
+    'pack-legend': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_LEGEND || 'https://buy.stripe.com/test_00w8wR2FEejacdz3tpgrS05',
+    'pack-emperor': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_EMPEROR || 'https://buy.stripe.com/test_14AbJ3gwugria5rfc7grS06',
   } as Record<string, string>,
   realItems: {
     'rm-vip-box': process.env.NEXT_PUBLIC_STRIPE_LINK_VIP_BOX || '',

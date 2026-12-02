@@ -1149,16 +1149,10 @@ export default function UploadGamePage() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleBuyExtraSlot}
-                  disabled={buyingSlot}
-                  className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  disabled
+                  className="w-full py-2.5 px-3 rounded-xl bg-white/5 border border-amber-400/30 text-amber-300 font-black text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"
                 >
-                  {buyingSlot ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <CreditCard className="w-3.5 h-3.5" />
-                  )}
-                  <span>+1 Game-Slot (2,99 €)</span>
+                  <span>⏳ +1 Game-Slot · COMING SOON</span>
                 </button>
               </div>
             )}
