@@ -9,6 +9,7 @@ import {
   PremiumStatus,
 } from '@/lib/premiumStore';
 import { canClaimMonthlyProLoot, claimMonthlyProLoot } from '@/lib/coinsStore';
+import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { playAchievementSound } from '@/lib/achievements';
 import {
   Crown,
@@ -58,8 +59,18 @@ export default function PremiumPage() {
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('status');
     const sessionId = params.get('session_id');
+    const checkoutMode = params.get('checkout');
 
-    if (paymentStatus === 'success' && sessionId) {
+    if (paymentStatus === 'success' && checkoutMode === 'payment_link') {
+      activatePremium(sessionId || `payment-link-${Date.now()}`);
+      playAchievementSound();
+      refreshStatus();
+      setFeedback({
+        type: 'success',
+        text: '👑 Willkommen bei mich.io PRO! Alle Premium-Funktionen sind ab sofort freigeschaltet!',
+      });
+      window.history.replaceState({}, '', '/mich-io/premium/');
+    } else if (paymentStatus === 'success' && sessionId) {
       fetch('/api/stripe/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -105,6 +116,12 @@ export default function PremiumPage() {
     setLoadingCheckout(true);
     setFeedback(null);
 
+    const paymentLink = isGift ? STRIPE_PAYMENT_LINKS.proGift : STRIPE_PAYMENT_LINKS.pro;
+    if (paymentLink && paymentLink.startsWith('http')) {
+      window.location.href = paymentLink;
+      return;
+    }
+
     try {
       const res = await fetch('/api/stripe/premium', {
         method: 'POST',
@@ -116,7 +133,9 @@ export default function PremiumPage() {
       if (!res.ok) {
         setFeedback({
           type: 'error',
-          text: data.message || 'Stripe Checkout konnte nicht gestartet werden.',
+          text:
+            data.message ||
+            'Stripe Payment Link fehlt: Hinterlege ihn in src/lib/stripePaymentLinks.ts (NEXT_PUBLIC_STRIPE_LINK_PRO).',
         });
         return;
       }
@@ -127,7 +146,7 @@ export default function PremiumPage() {
     } catch {
       setFeedback({
         type: 'error',
-        text: 'Stripe-Checkout ist auf rein statischem Hosting nicht verfügbar.',
+        text: 'Stripe Payment Link noch nicht eingetragen (src/lib/stripePaymentLinks.ts -> NEXT_PUBLIC_STRIPE_LINK_PRO).',
       });
     } finally {
       setLoadingCheckout(false);

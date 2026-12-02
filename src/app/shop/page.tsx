@@ -31,6 +31,7 @@ import {
 import { COIN_PACKS, CoinPack } from '@/lib/coinPacks';
 import { REAL_MONEY_ITEMS, RealMoneyShopItem } from '@/lib/realMoneyItems';
 import { isPremiumUser } from '@/lib/premiumStore';
+import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import {
   Coins,
   Gift,
@@ -212,6 +213,11 @@ export default function MichShopPage() {
 
   const handleBuyCoinPack = async (pack: CoinPack) => {
     const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
+    const paymentLink = STRIPE_PAYMENT_LINKS.coinPacks[pack.id];
+    if (paymentLink && paymentLink.startsWith('http')) {
+      window.location.href = paymentLink;
+      return;
+    }
     setBuyingPackId(pack.id);
     setStripeMissingKey(false);
 
@@ -244,6 +250,11 @@ export default function MichShopPage() {
   const handleBuyRealMoneyItem = async (item: RealMoneyShopItem) => {
     if (item.kind === 'spotlight_boost' && !selectedBoostSlug) {
       showToast('error', 'Bitte wähle zuerst ein Spiel für das Spotlight aus.');
+      return;
+    }
+    const paymentLink = STRIPE_PAYMENT_LINKS.realItems[item.id];
+    if (paymentLink && paymentLink.startsWith('http')) {
+      window.location.href = paymentLink;
       return;
     }
     setBuyingRealItemId(item.id);
