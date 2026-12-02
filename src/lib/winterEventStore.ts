@@ -11,7 +11,7 @@ export interface WinterEventState {
   frozenAt?: string;
 }
 
-const STORAGE_KEY = 'mich_winter_fracture_v3';
+const STORAGE_KEY = 'mich_winter_fracture_v4';
 export const OFFICIAL_WINTER_EVENT_TIME = '2026-12-02T22:21:00+01:00';
 
 function getDefaultTargetTime(): string {
@@ -20,13 +20,13 @@ function getDefaultTargetTime(): string {
 
 export function getWinterEventState(): WinterEventState {
   if (typeof window === 'undefined') {
-    return { phase: 'countdown', targetTimeIso: getDefaultTargetTime(), rewardClaimed: false };
+    return { phase: 'thawed', targetTimeIso: getDefaultTargetTime(), rewardClaimed: false };
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const initial: WinterEventState = {
-        phase: 'countdown',
+        phase: 'thawed',
         targetTimeIso: getDefaultTargetTime(),
         rewardClaimed: false,
       };
@@ -35,13 +35,13 @@ export function getWinterEventState(): WinterEventState {
     }
     const parsed = JSON.parse(raw) as WinterEventState;
     return {
-      phase: parsed.phase || 'countdown',
+      phase: parsed.phase || 'thawed',
       targetTimeIso: parsed.targetTimeIso || getDefaultTargetTime(),
       rewardClaimed: Boolean(parsed.rewardClaimed),
       frozenAt: parsed.frozenAt,
     };
   } catch {
-    return { phase: 'countdown', targetTimeIso: getDefaultTargetTime(), rewardClaimed: false };
+    return { phase: 'thawed', targetTimeIso: getDefaultTargetTime(), rewardClaimed: false };
   }
 }
 

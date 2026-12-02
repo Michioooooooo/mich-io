@@ -149,10 +149,10 @@ export default function CreatorProfileClient({ username }: { username: string })
                 </Link>
                 <Link
                   href="/shop"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 px-4 py-2.5 rounded-xl text-xs font-extrabold text-sky-300 transition-all"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-4 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 transition-all"
                 >
                   <ShoppingBag className="w-3.5 h-3.5" />
-                  <span className="line-through opacity-75">Shop</span>
+                  <span>Shop</span>
                 </Link>
                 <Link
                   href="/dashboard/profile"

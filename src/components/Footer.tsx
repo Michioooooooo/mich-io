@@ -90,9 +90,9 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/shop" className="hover:text-sky-300 transition-colors inline-flex items-center gap-1.5">
-                  <ShoppingBag className="w-3.5 h-3.5 text-sky-400" />
-                  <span className="line-through opacity-75">Shop</span>
+                <Link href="/shop" className="hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
+                  <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
+                  <span>MichCoins Shop</span>
                 </Link>
               </li>
               <li>

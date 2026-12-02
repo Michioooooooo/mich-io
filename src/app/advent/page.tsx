@@ -93,7 +93,8 @@ export default function AdventCalendarPage() {
             </h1>
 
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-2xl">
-              Öffne jeden Tag ein Türchen und sichere dir{' '}
+              Öffne jeden Tag ein Türchen und sichere dir kostenlose{' '}
+              <strong className="text-amber-300">🪙 MichCoins</strong>,{' '}
               <strong className="text-emerald-300">2x XP-Booster</strong> und exklusive{' '}
               <strong className="text-red-300">Weihnachts-Cosmetics</strong>!
             </p>
@@ -102,10 +103,10 @@ export default function AdventCalendarPage() {
           <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center gap-2.5">
             <Link
               href="/shop"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 px-3.5 py-2 rounded-xl transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-3.5 py-2 rounded-xl transition-colors"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Zum Weihnachts-<span className="line-through opacity-75">Shop</span></span>
+              <span>Zum Weihnachts-Shop</span>
             </Link>
             <Link
               href="/gift"
@@ -165,7 +166,7 @@ export default function AdventCalendarPage() {
               href="/shop"
               className="text-xs font-black underline text-white whitespace-nowrap"
             >
-              Im <span className="line-through opacity-75">Shop</span> ausrüsten →
+              Im Shop ausrüsten →
             </Link>
           )}
         </div>

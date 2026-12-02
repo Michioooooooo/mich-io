@@ -245,9 +245,6 @@ export default function PremiumPage() {
 
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
               Schalte unbegrenzte Game-Uploads, Pro-Analytics, Trailer-Showcases und wöchentliche Startseiten-Spotlights frei.
-              <span className="text-sky-300 font-semibold">
-                {' '}(Hinweis: Coin-Boni pausieren während der Eiszeit bis zur <span className="line-through opacity-75">Shop</span>-Wiedereröffnung.)
-              </span>
             </p>
           </div>
 
@@ -634,8 +631,8 @@ export default function PremiumPage() {
       <div className="rounded-3xl bg-[#141422]/90 border border-white/10 overflow-hidden shadow-xl">
         <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
           <h2 className="text-lg font-black text-white">Alle Pläne im Vergleich</h2>
-          <Link href="/shop" className="text-xs font-bold text-sky-300 hover:underline">
-            Zum <span className="line-through opacity-75">Shop</span> →
+          <Link href="/shop" className="text-xs font-bold text-amber-300 hover:underline">
+            Zum Shop →
           </Link>
         </div>
 

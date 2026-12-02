@@ -98,6 +98,7 @@ export default function MichShopPage() {
   const [isPro, setIsPro] = useState(false);
   const [canClaimProLoot, setCanClaimProLoot] = useState(false);
   const [isShopFrozen, setIsShopFrozen] = useState(false);
+  const [claimedFreePackIds, setClaimedFreePackIds] = useState<string[]>([]);
   const [pendingPackClaim, setPendingPackClaim] = useState<{
     packId: string;
     name: string;
@@ -127,6 +128,8 @@ export default function MichShopPage() {
     setCanClaimProLoot(canClaimMonthlyProLoot());
     setExtraSlots(getExtraGameSlots());
     try {
+      const claimedRaw = localStorage.getItem('mich_reopening_free_packs_v1');
+      setClaimedFreePackIds(claimedRaw ? JSON.parse(claimedRaw) : []);
       const pId = localStorage.getItem('mich_pending_pack_id');
       const pQty = Math.max(1, Math.min(100, Number(localStorage.getItem('mich_pending_pack_qty') || '1')));
       if (pId) {
@@ -323,6 +326,19 @@ export default function MichShopPage() {
     } finally {
       setBuyingPackId(null);
     }
+  };
+
+  const handleClaimFreePack = (pack: CoinPack) => {
+    if (claimedFreePackIds.includes(pack.id)) return;
+    addCoins(pack.coins);
+    playCoinSound();
+    const next = [...claimedFreePackIds, pack.id];
+    setClaimedFreePackIds(next);
+    try {
+      localStorage.setItem('mich_reopening_free_packs_v1', JSON.stringify(next));
+    } catch {}
+    showToast('success', `🎁 100 % Reopening-Rabatt! +${pack.coins} 🪙 MichCoins gratis erhalten!`);
+    refreshState();
   };
 
   const handleBuyRealMoneyItem = async (item: RealMoneyShopItem) => {
@@ -768,6 +784,18 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
       {/* Real-Money Coin Packs via Stripe (5 Angebote) */}
       {(sectionTab === 'all' || sectionTab === 'coins') && (
       <div className="bg-[#141420]/90 border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
+        <div className="rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-amber-500/20 border border-emerald-400/40 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-lg">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-black text-white">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-black text-[10px] uppercase tracking-wider">
+              🎁 -100 % REOPENING
+            </span>
+            <span>Das Eis ist komplett weg! Alle 5 Echtgeld-Bundles gibt es jetzt 1× mit 100 % Rabatt gratis!</span>
+          </div>
+          <span className="text-[11px] font-bold text-emerald-200 shrink-0">
+            {claimedFreePackIds.length} / {COIN_PACKS.length} abgeholt
+          </span>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
           <div>
             <h2 className="text-xl font-black text-white flex items-center gap-2">
@@ -789,6 +817,7 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
             const isBuying = buyingPackId === pack.id;
             const isMega = pack.id === 'pack-emperor';
             const isPopular = pack.id === 'pack-chest';
+            const canClaimFree = !claimedFreePackIds.includes(pack.id);
             const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
             const eventActive = saleEvent.enabled && saleEvent.discountPercent > 0;
             const finalCents = eventActive
@@ -796,7 +825,7 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
               : pack.priceCents;
             const totalCents = finalCents * qty;
             const totalDisplay = `${(totalCents / 100).toFixed(2).replace('.', ',')} €`;
-            const totalCoins = pack.coins * qty;
+            const totalCoins = canClaimFree ? pack.coins : pack.coins * qty;
             return (
               <div
                 key={pack.id}
@@ -824,12 +853,23 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                   <div className="flex items-center justify-between">
                     <span className="text-3xl">{pack.icon}</span>
                     <div className="text-right">
-                      {eventActive && (
-                        <span className="text-[11px] font-bold text-zinc-500 line-through block leading-none">
-                          {pack.priceDisplay}
-                        </span>
+                      {canClaimFree ? (
+                        <>
+                          <span className="text-[11px] font-bold text-zinc-500 line-through block leading-none">
+                            {pack.priceDisplay}
+                          </span>
+                          <span className="text-lg font-black text-emerald-300">0,00 €</span>
+                        </>
+                      ) : (
+                        <>
+                          {eventActive && (
+                            <span className="text-[11px] font-bold text-zinc-500 line-through block leading-none">
+                              {pack.priceDisplay}
+                            </span>
+                          )}
+                          <span className="text-lg font-black text-white">{totalDisplay}</span>
+                        </>
                       )}
-                      <span className="text-lg font-black text-white">{totalDisplay}</span>
                     </div>
                   </div>
 
@@ -844,71 +884,82 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                   <p className="text-[11px] text-zinc-400 leading-relaxed">{pack.description}</p>
                 </div>
 
-                {/* Quantity Selector (- 1x +) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-2.5 py-1.5">
+                {/* Free Reopening Claim OR Quantity Selector + Stripe */}
+                {canClaimFree ? (
+                  <button
+                    type="button"
+                    onClick={() => handleClaimFreePack(pack)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-black font-black text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 cursor-pointer"
+                  >
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>Gratis abholen (0,00 €)</span>
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-2.5 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPackQuantities((prev) => ({
+                            ...prev,
+                            [pack.id]: Math.max(1, (prev[pack.id] || 1) - 1),
+                          }))
+                        }
+                        className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={qty}
+                        onChange={(e) => {
+                          const val = Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1)));
+                          setPackQuantities((prev) => ({
+                            ...prev,
+                            [pack.id]: val,
+                          }));
+                        }}
+                        className="w-16 bg-transparent text-center text-xs font-black text-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPackQuantities((prev) => ({
+                            ...prev,
+                            [pack.id]: Math.min(100, (prev[pack.id] || 1) + 1),
+                          }))
+                        }
+                        className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+
                     <button
-                      type="button"
-                      onClick={() =>
-                        setPackQuantities((prev) => ({
-                          ...prev,
-                          [pack.id]: Math.max(1, (prev[pack.id] || 1) - 1),
-                        }))
-                      }
-                      className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm flex items-center justify-center cursor-pointer"
+                      onClick={() => handleBuyCoinPack(pack)}
+                      disabled={!!buyingPackId}
+                      className={`w-full py-2.5 px-3 rounded-xl text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50 ${
+                        isMega
+                          ? 'bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 shadow-fuchsia-500/20'
+                          : 'bg-indigo-500 hover:bg-indigo-400 shadow-indigo-500/25'
+                      }`}
                     >
-                      −
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={qty}
-                      onChange={(e) => {
-                        const val = Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1)));
-                        setPackQuantities((prev) => ({
-                          ...prev,
-                          [pack.id]: val,
-                        }));
-                      }}
-                      className="w-16 bg-transparent text-center text-xs font-black text-white focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setPackQuantities((prev) => ({
-                          ...prev,
-                          [pack.id]: Math.min(100, (prev[pack.id] || 1) + 1),
-                        }))
-                      }
-                      className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm flex items-center justify-center cursor-pointer"
-                    >
-                      +
+                      {isBuying ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Stripe...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="w-3.5 h-3.5" />
+                          <span>Kaufen ({totalDisplay})</span>
+                        </>
+                      )}
                     </button>
                   </div>
-
-                  <button
-                    onClick={() => handleBuyCoinPack(pack)}
-                    disabled={!!buyingPackId}
-                    className={`w-full py-2.5 px-3 rounded-xl text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50 ${
-                      isMega
-                        ? 'bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 shadow-fuchsia-500/20'
-                        : 'bg-indigo-500 hover:bg-indigo-400 shadow-indigo-500/25'
-                    }`}
-                  >
-                    {isBuying ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Stripe...</span>
-                      </>
-                    ) : (
-                      <>
-                        <CreditCard className="w-3.5 h-3.5" />
-                        <span>Kaufen ({totalDisplay})</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                )}
               </div>
             );
           })}

@@ -34,19 +34,19 @@ const NEWS_POSTS: NewsPost[] = [
   {
     id: 'winter-fracture-freeze-2026',
     date: '2. Dezember 2026',
-    badge: '💧 WINTER FRACTURE · 50 % GESCHMOLZEN',
-    badgeColor: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
-    title: 'Eis zu 50 % geschmolzen! Zur Shop-Öffnung: 100 % Rabatt auf Echtgeld-Bundles + Studio VIP!',
+    badge: '☀️ EIS GESCHMOLZEN · SHOP OFFEN',
+    badgeColor: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+    title: '100 % kein Eis mehr! Shop wieder offen, Coins zurück & 100 % Rabatt auf Bundles!',
     summary:
-      'Das Eis nach „THE WINTER FRACTURE“ ist bereits zu 50 % geschmolzen! Solange bleibt der Shop geschlossen und Coins pausieren – zur Wiedereröffnung wartet dafür ein Mega-Deal auf euch.',
+      'Das Eis von „THE WINTER FRACTURE“ ist komplett geschmolzen! Der Shop ist ab sofort wieder normal geöffnet, Coins sind zurück und alle 5 Echtgeld-Bundles gibt es 1× gratis.',
     highlights: [
-      '💧 50 % aufgetaut: Eiszapfen & Frost-Effekte auf mich.io schmelzen sichtbar ab.',
-      '🎁 100 % Rabatt zur Wiedereröffnung: Sobald der Shop wieder offen ist, gibt es 100 % Rabatt auf alle Echtgeld-Bundles (einmalig gratis abholen)!',
+      '☀️ 100 % aufgetaut: Alle Eis-Effekte und Sperren sind vorbei – mich.io strahlt wieder normal.',
+      '🎁 100 % Rabatt auf alle Echtgeld-Bundles: Hole dir jedes der 5 Coin-Pakete im Shop jetzt 1× für 0,00 €!',
       '💎 Neu auf /premium: Das „Studio VIP / Ultra“-Abo für Power-Creator & Fans (19,99 € / Woche) ist ab sofort verfügbar!',
     ],
-    ctaLabel: 'Zum Live-Event & Status',
-    ctaHref: '/event',
-    icon: 'redesign',
+    ctaLabel: 'Jetzt im Shop abholen',
+    ctaHref: '/shop',
+    icon: 'shop',
   },
   {
     id: 'advent-2026',
@@ -304,12 +304,12 @@ export default function NewsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
         <Link
           href="/shop"
-          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-sky-400/40 p-5 flex items-center gap-3.5 transition-all"
+          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-amber-400/40 p-5 flex items-center gap-3.5 transition-all"
         >
-          <ShoppingBag className="w-5 h-5 text-sky-300 shrink-0" />
+          <ShoppingBag className="w-5 h-5 text-amber-300 shrink-0" />
           <div>
-            <div className="text-sm font-extrabold text-white line-through opacity-75">MichCoins &amp; Echtgeld-Shop</div>
-            <div className="text-xs text-sky-300">❄️ Eingefroren · Gedulds-Coins folgen bei Wiedereröffnung</div>
+            <div className="text-sm font-extrabold text-white">MichCoins &amp; Echtgeld-Shop</div>
+            <div className="text-xs text-emerald-300 font-bold">🎁 Jetzt 100 % Rabatt auf alle Bundles!</div>
           </div>
         </Link>
 

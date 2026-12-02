@@ -343,7 +343,7 @@ export default function WinterFractureEventPage() {
             className="px-3.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs font-bold text-sky-200 inline-flex items-center gap-1.5"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span><span className="line-through opacity-75">Shop</span> prüfen</span>
+            <span>Shop prüfen</span>
           </Link>
         </div>
       </div>

@@ -102,10 +102,10 @@ export default function ProfileTrophyShowcase({
           {isOwner && (
             <Link
               href="/shop"
-              className="flex items-center gap-1.5 bg-sky-400/15 hover:bg-sky-400/25 border border-sky-400/30 text-sky-300 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all"
+              className="flex items-center gap-1.5 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span className="line-through opacity-75">Shop</span>
+              <span>{coins} 🪙 Shop</span>
             </Link>
           )}
 
