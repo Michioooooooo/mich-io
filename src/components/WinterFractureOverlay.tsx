@@ -83,7 +83,7 @@ export default function WinterFractureOverlay() {
           <span className="inline-flex items-center gap-1.5">
             <Snowflake className="w-3.5 h-3.5 text-sky-300 animate-spin" />
             <span>
-              <strong>EISZEIT AKTIV:</strong> Nach <em>THE WINTER FRACTURE</em> ist mich.io eingefroren (Shop geschlossen)!
+              <strong>EISZEIT AKTIV:</strong> Nach <em>THE WINTER FRACTURE</em> ist mich.io eingefroren (<span className="line-through opacity-75">Shop</span> geschlossen · Coins pausiert)!
             </span>
           </span>
           <Link

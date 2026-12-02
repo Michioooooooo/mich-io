@@ -200,11 +200,11 @@ export default function PremiumPage() {
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-              Mehr Coins, <span className="text-amber-300">unbegrenzte Slots</span> &amp; Creator-Power
+              <span className="text-amber-300">Unbegrenzte Slots</span> &amp; Creator-Power
             </h1>
 
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-2xl">
-              Unterstütze mich.io und schalte doppelte Trophäen-Coins, +50 🪙 Daily Bonus, unbegrenzte Game-Uploads, Pro-Analytics und Trailer-Showcases frei.
+              Unterstütze mich.io und schalte unbegrenzte Game-Uploads, Pro-Analytics, -10% PRO-Rabatt und Trailer-Showcases frei. (Hinweis: Coin-Boni pausieren während der Eiszeit bis zur <span className="line-through opacity-75">Shop</span>-Wiedereröffnung!)
             </p>
           </div>
 
@@ -412,8 +412,8 @@ export default function PremiumPage() {
       <div className="rounded-3xl bg-[#141422]/90 border border-white/10 overflow-hidden shadow-xl">
         <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
           <h2 className="text-lg font-black text-white">Free vs. mich.io PRO im Vergleich</h2>
-          <Link href="/shop" className="text-xs font-bold text-amber-300 hover:underline">
-            Zum Shop →
+          <Link href="/shop" className="text-xs font-bold text-sky-300 hover:underline">
+            Zum <span className="line-through opacity-75">Shop</span> →
           </Link>
         </div>
 

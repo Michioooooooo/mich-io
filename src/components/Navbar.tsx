@@ -285,11 +285,11 @@ export default function Navbar() {
               href="/shop"
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/shop')
-                  ? 'bg-white/12 text-amber-300 shadow-sm'
-                  : 'text-zinc-400 hover:text-amber-300 hover:bg-white/[0.05]'
+                  ? 'bg-white/12 text-sky-300 shadow-sm'
+                  : 'text-zinc-400 hover:text-sky-300 hover:bg-white/[0.05]'
               }`}
             >
-              Shop
+              <span className="line-through opacity-75">Shop</span>
             </Link>
 
             <Link
@@ -347,7 +347,7 @@ export default function Navbar() {
 
         {/* Right: Compact Status + Upload + User Menu */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Grouped Status Pill: Level + Coins */}
+          {/* Grouped Status Pill: Level */}
           <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/10 rounded-xl p-0.5">
             <button
               type="button"
@@ -358,15 +358,6 @@ export default function Navbar() {
               <Trophy className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
               <span>Lvl {trophyStats.level}</span>
             </button>
-            <div className="w-px h-4 bg-white/10" />
-            <Link
-              href="/shop"
-              title="MichCoins Shop öffnen"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black text-amber-300 hover:bg-white/10 transition-colors whitespace-nowrap"
-            >
-              <span>🪙</span>
-              <span>{coins}</span>
-            </Link>
           </div>
 
           {/* PWA Install Button */}
@@ -579,10 +570,10 @@ export default function Navbar() {
             <Link
               href="/shop"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-amber-300"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-sky-300"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>Shop ({coins} 🪙)</span>
+              <span className="line-through opacity-75">Shop</span>
             </Link>
             <Link
               href="/news"

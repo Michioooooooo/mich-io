@@ -76,9 +76,6 @@ export default function TrophyToast() {
             <span className="text-[10px] bg-white/10 px-1.5 py-0.2 rounded font-bold text-zinc-300">
               +{achievement.xp} XP
             </span>
-            <span className="text-[10px] bg-amber-400/15 border border-amber-400/30 px-1.5 py-0.2 rounded font-bold text-amber-300">
-              +{achievement.rarity === 'platinum' ? 250 : achievement.rarity === 'gold' ? 100 : achievement.rarity === 'silver' ? 50 : 25} 🪙
-            </span>
             <span
               style={{ color: rarity.color }}
               className="text-[10px] font-semibold capitalize"

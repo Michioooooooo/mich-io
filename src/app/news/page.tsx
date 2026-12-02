@@ -32,6 +32,23 @@ interface NewsPost {
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'winter-fracture-freeze-2026',
+    date: '2. Dezember 2026',
+    badge: '❄️ WINTER FRACTURE · WICHTIG',
+    badgeColor: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+    title: 'Shop eingefroren & Coins vorübergehend pausiert – Gedulds-Coins zur Wiedereröffnung!',
+    summary:
+      'Nach dem Live-Event „THE WINTER FRACTURE“ liegt ganz mich.io unter einer dicken Eisschicht. Der Shop ist vorübergehend geschlossen (GRUND: EINGEFROHEN) und das Coin-System wurde solange pausiert.',
+    highlights: [
+      '🧊 Shop vorübergehend geschlossen: Überall auf mich.io ist der Shop aktuell durchgestrichen und eingefroren.',
+      '⏸️ Coins solange rausgenommen: Alle Coin-Anzeigen sind während der Eiszeit pausiert – keine Sorge, bestehende Kontostände bleiben sicher erhalten.',
+      '🪙 Gedulds-Belohnung: Sobald der Shop wieder auftaut und öffnet, bekommen alle Spieler als Dankeschön für ihre Geduld Bonus-Coins gutgeschrieben!',
+    ],
+    ctaLabel: 'Zum Live-Event & Status',
+    ctaHref: '/event',
+    icon: 'redesign',
+  },
+  {
     id: 'advent-2026',
     date: '30. November 2026',
     badge: '🕯️ 1. ADVENT SPECIAL',
@@ -104,8 +121,8 @@ const NEWS_POSTS: NewsPost[] = [
 export default function NewsPage() {
   const [filter, setFilter] = useState<'all' | 'events' | 'updates' | 'roadmap'>('all');
   const allPosts = NEWS_POSTS.filter((p) => {
-    if (filter === 'events') return p.id.includes('advent');
-    if (filter === 'updates') return !p.id.includes('advent');
+    if (filter === 'events') return p.id.includes('advent') || p.id.includes('winter-fracture');
+    if (filter === 'updates') return !p.id.includes('advent') && !p.id.includes('winter-fracture');
     return true;
   });
 
@@ -287,12 +304,12 @@ export default function NewsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
         <Link
           href="/shop"
-          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-amber-400/40 p-5 flex items-center gap-3.5 transition-all"
+          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-sky-400/40 p-5 flex items-center gap-3.5 transition-all"
         >
-          <ShoppingBag className="w-5 h-5 text-amber-300 shrink-0" />
+          <ShoppingBag className="w-5 h-5 text-sky-300 shrink-0" />
           <div>
-            <div className="text-sm font-extrabold text-white">MichCoins & Echtgeld-Shop</div>
-            <div className="text-xs text-zinc-400">VIP-Truhe, Diamant-Rahmen & Spotlight</div>
+            <div className="text-sm font-extrabold text-white line-through opacity-75">MichCoins &amp; Echtgeld-Shop</div>
+            <div className="text-xs text-sky-300">❄️ Eingefroren · Gedulds-Coins folgen bei Wiedereröffnung</div>
           </div>
         </Link>
 

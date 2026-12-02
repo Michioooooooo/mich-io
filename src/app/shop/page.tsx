@@ -456,7 +456,7 @@ export default function MichShopPage() {
               ❄️ EIS-SPERRE AKTIV
             </span>
             <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight pt-1">
-              SHOP GESCHLOSSEN
+              <span className="line-through opacity-75">SHOP</span> GESCHLOSSEN
             </h1>
             <p className="text-lg sm:text-xl font-black text-sky-300 tracking-wide">
               GRUND: EINGEFROHEN
@@ -464,7 +464,7 @@ export default function MichShopPage() {
           </div>
 
           <p className="text-xs sm:text-sm text-sky-100/80 max-w-md mx-auto leading-relaxed">
-            Durch die Eis-Explosion von <strong>THE WINTER FRACTURE</strong> ist der gesamte MichCoins-Shop komplett zugefroren!
+            Durch die Eis-Explosion von <strong>THE WINTER FRACTURE</strong> ist der gesamte <span className="line-through opacity-75">Shop</span> komplett zugefroren! Das Coin-System ist solange pausiert – sobald der <span className="line-through opacity-75">Shop</span> wieder öffnet, bekommst du dafür Bonus-Coins als Dank für deine Geduld.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

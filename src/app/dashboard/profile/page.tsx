@@ -314,10 +314,10 @@ export default function ProfileSettingsPage() {
               </Link>
               <Link
                 href="/shop"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-400/10 border border-amber-400/25 px-3 py-1.5 rounded-xl transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-300 hover:text-sky-200 bg-sky-400/10 border border-sky-400/25 px-3 py-1.5 rounded-xl transition-colors"
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Cosmetics-Shop</span>
+                <span>Cosmetics-<span className="line-through opacity-75">Shop</span></span>
               </Link>
             </div>
 
@@ -846,9 +846,9 @@ export default function ProfileSettingsPage() {
                   <div className="pt-2">
                     <Link
                       href="/shop"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-300 hover:underline"
                     >
-                      Cosmetics im Shop ändern →
+                      Cosmetics im <span className="line-through opacity-75">Shop</span> ändern →
                     </Link>
                   </div>
                 </div>

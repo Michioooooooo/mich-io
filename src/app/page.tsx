@@ -185,8 +185,8 @@ function HomeContent() {
                     href="/shop"
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs"
                   >
-                    <ShoppingBag className="w-4 h-4 text-amber-300" />
-                    <span>Zum Shop</span>
+                    <ShoppingBag className="w-4 h-4 text-sky-300" />
+                    <span>Zum <span className="line-through opacity-75">Shop</span></span>
                   </Link>
                 </div>
               </div>
@@ -205,7 +205,7 @@ function HomeContent() {
                   <span>Adventskalender</span>
                 </div>
                 <h2 className="text-base font-black text-white">
-                  Täglich Gratis-MichCoins & Items
+                  Täglich Gratis-Items &amp; Überraschungen
                 </h2>
                 <p className="text-xs text-zinc-300">
                   Öffne dein Türchen für heute →
@@ -221,10 +221,10 @@ function HomeContent() {
                 href="/shop"
                 className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-white/10 p-4 flex flex-col justify-between transition-all group"
               >
-                <ShoppingBag className="w-5 h-5 text-amber-300 group-hover:scale-110 transition-transform" />
+                <ShoppingBag className="w-5 h-5 text-sky-300 group-hover:scale-110 transition-transform" />
                 <div className="mt-3">
-                  <div className="text-xs font-black text-white">MichCoins Shop</div>
-                  <div className="text-[11px] text-zinc-400">Cosmetics & Truhen</div>
+                  <div className="text-xs font-black text-white line-through opacity-75">Shop</div>
+                  <div className="text-[11px] text-sky-300">❄️ Eingefroren</div>
                 </div>
               </Link>
 
@@ -235,7 +235,7 @@ function HomeContent() {
                 <Crown className="w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform" />
                 <div className="mt-3">
                   <div className="text-xs font-black text-amber-300">mich.io PRO</div>
-                  <div className="text-[11px] text-zinc-400">2x Coins & Unbegrenzt</div>
+                  <div className="text-[11px] text-zinc-400">Unbegrenzt &amp; PRO-Perks</div>
                 </div>
               </Link>
 

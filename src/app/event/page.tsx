@@ -343,7 +343,7 @@ export default function WinterFractureEventPage() {
             className="px-3.5 py-2 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs font-bold text-sky-200 inline-flex items-center gap-1.5"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Shop prüfen</span>
+            <span><span className="line-through opacity-75">Shop</span> prüfen</span>
           </Link>
         </div>
       </div>
@@ -449,7 +449,7 @@ export default function WinterFractureEventPage() {
                   <span>DIE EISZEIT HAT BEGONNEN</span>
                 </div>
                 <p className="text-xs sm:text-sm text-sky-100">
-                  Die komplette Website ist jetzt eingefroren und der <strong>Shop ist geschlossen (GRUND: EINGEFROHEN)</strong>!
+                  Die komplette Website ist jetzt eingefroren und der <strong className="line-through opacity-80">Shop</strong> <strong>ist geschlossen (GRUND: EINGEFROHEN)</strong>! Coins sind solange pausiert – zur Wiedereröffnung gibt es Gedulds-Coins!
                 </p>
               </div>
 
