@@ -316,6 +316,18 @@ export default function Navbar() {
               <span>🎄</span>
               <span>Advent</span>
             </Link>
+
+            <Link
+              href="/event"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/event')
+                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                  : 'text-sky-300 hover:text-sky-200 hover:bg-sky-500/10'
+              }`}
+            >
+              <span>🌌</span>
+              <span>Event</span>
+            </Link>
           </nav>
         </div>
 

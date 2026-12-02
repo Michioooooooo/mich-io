@@ -6,6 +6,7 @@ import Footer from '@/components/Footer';
 import TrophyToast from '@/components/TrophyToast';
 import MaintenanceGate from '@/components/MaintenanceGate';
 import ChristmasAtmosphere from '@/components/ChristmasAtmosphere';
+import WinterFractureOverlay from '@/components/WinterFractureOverlay';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -47,6 +48,7 @@ export default function RootLayout({
         <ChristmasAtmosphere />
         <MaintenanceGate />
         <Navbar />
+        <WinterFractureOverlay />
         <TrophyToast />
         <main className="flex-1">{children}</main>
         <Footer />

@@ -32,6 +32,8 @@ import { COIN_PACKS, CoinPack } from '@/lib/coinPacks';
 import { REAL_MONEY_ITEMS, RealMoneyShopItem } from '@/lib/realMoneyItems';
 import { isPremiumUser } from '@/lib/premiumStore';
 import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
+import { getWinterEventState } from '@/lib/winterEventStore';
+import { Snowflake } from 'lucide-react';
 import {
   Coins,
   Gift,
@@ -95,6 +97,7 @@ export default function MichShopPage() {
   const [buyingRealItemId, setBuyingRealItemId] = useState<string | null>(null);
   const [isPro, setIsPro] = useState(false);
   const [canClaimProLoot, setCanClaimProLoot] = useState(false);
+  const [isShopFrozen, setIsShopFrozen] = useState(false);
   const [extraSlots, setExtraSlots] = useState(0);
   const [stripeMissingKey, setStripeMissingKey] = useState(false);
   const [saleEvent, setSaleEvent] = useState<{
@@ -120,6 +123,12 @@ export default function MichShopPage() {
   };
 
   useEffect(() => {
+    const syncFrozen = () => {
+      setIsShopFrozen(getWinterEventState().phase === 'frozen');
+    };
+    syncFrozen();
+    window.addEventListener('mich-winter-event-updated', syncFrozen);
+
     refreshState();
     const handleUpdate = () => refreshState();
     window.addEventListener('mich-coins-updated', handleUpdate);
@@ -410,6 +419,49 @@ export default function MichShopPage() {
   const activeFrame = SHOP_ITEMS.find((i) => i.id === equipped.frameId);
   const activeTitle = SHOP_ITEMS.find((i) => i.id === equipped.titleId);
   const activeGlow = SHOP_ITEMS.find((i) => i.id === equipped.nameGlowId);
+
+  if (isShopFrozen) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 pb-28">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081d33] via-[#0b1526] to-[#061120] border-2 border-sky-300/45 p-8 sm:p-12 text-center shadow-[0_0_80px_rgba(56,189,248,0.28)] space-y-6">
+          <div className="w-20 h-20 rounded-3xl bg-sky-400/15 border-2 border-sky-300/40 text-sky-200 flex items-center justify-center mx-auto shadow-xl">
+            <Snowflake className="w-10 h-10 animate-spin" />
+          </div>
+
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-400 text-black text-xs font-black uppercase tracking-wider">
+              ❄️ EIS-SPERRE AKTIV
+            </span>
+            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight pt-1">
+              SHOP GESCHLOSSEN
+            </h1>
+            <p className="text-lg sm:text-xl font-black text-sky-300 tracking-wide">
+              GRUND: EINGEFROHEN
+            </p>
+          </div>
+
+          <p className="text-xs sm:text-sm text-sky-100/80 max-w-md mx-auto leading-relaxed">
+            Durch die Eis-Explosion von <strong>THE WINTER FRACTURE</strong> ist der gesamte MichCoins-Shop komplett zugefroren!
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/event"
+              className="px-5 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-black text-xs shadow-lg"
+            >
+              ❄️ Zurück zum Live-Event
+            </Link>
+            <Link
+              href="/"
+              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs"
+            >
+              Zur Startseite
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 space-y-8">
