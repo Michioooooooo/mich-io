@@ -12,6 +12,7 @@ import {
 import { canClaimMonthlyProLoot, claimMonthlyProLoot } from '@/lib/coinsStore';
 import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { playAchievementSound } from '@/lib/achievements';
+import TeamVipCelebrationModal from '@/components/TeamVipCelebrationModal';
 import {
   Crown,
   BarChart3,
@@ -48,6 +49,7 @@ export default function PremiumPage() {
   const [canClaimLoot, setCanClaimLoot] = useState(false);
   const [hasPendingProCheckout, setHasPendingProCheckout] = useState(false);
   const [hasPendingStudioVipCheckout, setHasPendingStudioVipCheckout] = useState(false);
+  const [showTeamVipCelebration, setShowTeamVipCelebration] = useState(false);
 
   const refreshStatus = () => {
     setStatus(getPremiumStatus());
@@ -79,9 +81,10 @@ export default function PremiumPage() {
         try {
           localStorage.removeItem('mich_pending_stripe_studio_vip');
         } catch {}
+        setShowTeamVipCelebration(true);
         setFeedback({
           type: 'success',
-          text: '💎 Willkommen bei Studio VIP / Ultra! Alle Power-Creator & VIP-Vorteile sind ab sofort aktiv!',
+          text: '💎 Willkommen im TEAM VIP! Alle Power-Creator & VIP-Vorteile sind ab sofort aktiv!',
         });
       } else {
         activatePremium(sessionId || `payment-link-${Date.now()}`);
@@ -387,9 +390,10 @@ export default function PremiumPage() {
               } catch {}
               playAchievementSound();
               refreshStatus();
+              setShowTeamVipCelebration(true);
               setFeedback({
                 type: 'success',
-                text: '💎 Willkommen bei Studio VIP / Ultra! Alle Power-Creator & VIP-Vorteile sind ab sofort aktiv!',
+                text: '💎 Willkommen im TEAM VIP! Alle Power-Creator & VIP-Vorteile sind ab sofort aktiv!',
               });
             }}
             className="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-black text-xs cursor-pointer shrink-0"
@@ -562,8 +566,17 @@ export default function PremiumPage() {
 
           <div className="relative z-10 space-y-2.5">
             {status.tier === 'studio-vip' ? (
-              <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-black text-center">
-                💎 Dein Studio VIP / Ultra ist aktiv!
+              <div className="space-y-2">
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-black text-center">
+                  💎 Dein TEAM VIP ist aktiv!
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTeamVipCelebration(true)}
+                  className="w-full py-2 px-3 rounded-xl bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/35 text-cyan-200 font-bold text-[11px] cursor-pointer"
+                >
+                  ✨ TEAM VIP Animation abspielen
+                </button>
               </div>
             ) : (
               <button
@@ -692,6 +705,11 @@ export default function PremiumPage() {
           ))}
         </div>
       </div>
+
+      <TeamVipCelebrationModal
+        isOpen={showTeamVipCelebration}
+        onClose={() => setShowTeamVipCelebration(false)}
+      />
     </div>
   );
 }
