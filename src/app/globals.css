@@ -142,18 +142,18 @@ body.xmas-ice-mode article[class*="rounded-3xl"] {
     0 10px 35px rgba(2, 132, 199, 0.09);
 }
 
-/* THE WINTER FRACTURE - Full Platform Frozen Mode */
+/* THE WINTER FRACTURE - 50% Melted Ice Mode */
 body.winter-frozen-mode {
   background:
-    radial-gradient(ellipse at top, rgba(56, 189, 248, 0.25), transparent 55%),
-    radial-gradient(ellipse at bottom, rgba(14, 165, 233, 0.2), transparent 60%),
-    #040a14 !important;
+    radial-gradient(ellipse at top, rgba(56, 189, 248, 0.12), transparent 55%),
+    radial-gradient(ellipse at bottom, rgba(14, 165, 233, 0.1), transparent 60%),
+    #060b14 !important;
 }
 
 body.winter-frozen-mode header {
-  background: rgba(6, 18, 34, 0.9) !important;
-  border-bottom-color: rgba(125, 211, 252, 0.45) !important;
-  box-shadow: 0 8px 40px rgba(56, 189, 248, 0.25) !important;
+  background: rgba(8, 16, 28, 0.9) !important;
+  border-bottom-color: rgba(125, 211, 252, 0.24) !important;
+  box-shadow: 0 6px 24px rgba(56, 189, 248, 0.12) !important;
 }
 
 body.winter-frozen-mode div[class*="rounded-2xl"],
@@ -162,11 +162,11 @@ body.winter-frozen-mode section[class*="rounded-3xl"],
 body.winter-frozen-mode article[class*="rounded-3xl"],
 body.winter-frozen-mode a[class*="rounded-3xl"] {
   position: relative;
-  border-color: rgba(125, 211, 252, 0.42) !important;
+  border-color: rgba(125, 211, 252, 0.22) !important;
   box-shadow:
-    inset 0 2px 0 rgba(224, 242, 254, 0.45),
-    inset 0 0 24px rgba(56, 189, 248, 0.14),
-    0 12px 40px rgba(2, 132, 199, 0.2) !important;
+    inset 0 1px 0 rgba(224, 242, 254, 0.22),
+    inset 0 0 14px rgba(56, 189, 248, 0.07),
+    0 10px 28px rgba(2, 132, 199, 0.1) !important;
 }
 
 body.winter-frozen-mode div[class*="rounded-3xl"]::before,
@@ -178,10 +178,10 @@ body.winter-frozen-mode a[class*="rounded-3xl"]::before {
   top: 0;
   left: 0;
   right: 0;
-  height: 16px;
+  height: 10px;
   pointer-events: none;
   z-index: 20;
   background-repeat: repeat-x;
-  background-size: 96px 16px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16' viewBox='0 0 96 16'%3E%3Cpath d='M0 0 H96 V2 L91 12 L86 3 L80 15 L74 2 L67 10 L61 2 L54 14 L48 3 L41 11 L35 2 L28 16 L21 3 L14 12 L7 2 L2 9 L0 2 Z' fill='rgba(186,230,253,0.78)'/%3E%3Cpath d='M0 0 H96 V1.5 L91 10 L86 2 L80 13 L74 1.5 L67 8 L61 1.5 L54 12 L48 2 L41 9 L35 1.5 L28 14 L21 2 L14 10 L7 1.5 L2 7 L0 1.5 Z' fill='rgba(240,249,255,0.65)'/%3E%3C/svg%3E");
+  background-size: 96px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='10' viewBox='0 0 96 10'%3E%3Cpath d='M0 0 H96 V1.5 L90 7 L84 2 L77 9 L70 1.5 L62 6 L55 1.5 L48 8 L41 2 L33 7 L26 1.5 L19 9.5 L12 2 L5 6 L0 1.5 Z' fill='rgba(186,230,253,0.45)'/%3E%3Ccircle cx='48' cy='9.2' r='0.9' fill='rgba(125,211,252,0.65)'/%3E%3Ccircle cx='84' cy='8.8' r='0.8' fill='rgba(125,211,252,0.55)'/%3E%3C/svg%3E");
 }

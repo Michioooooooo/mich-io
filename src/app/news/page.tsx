@@ -34,15 +34,15 @@ const NEWS_POSTS: NewsPost[] = [
   {
     id: 'winter-fracture-freeze-2026',
     date: '2. Dezember 2026',
-    badge: '❄️ WINTER FRACTURE · WICHTIG',
+    badge: '💧 WINTER FRACTURE · 50 % GESCHMOLZEN',
     badgeColor: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
-    title: 'Shop eingefroren & Coins vorübergehend pausiert – Gedulds-Coins zur Wiedereröffnung!',
+    title: 'Das Eis ist zu 50 % geschmolzen! Shop noch zu – Gedulds-Coins zur Öffnung',
     summary:
-      'Nach dem Live-Event „THE WINTER FRACTURE“ liegt ganz mich.io unter einer dicken Eisschicht. Der Shop ist vorübergehend geschlossen (GRUND: EINGEFROHEN) und das Coin-System wurde solange pausiert.',
+      'Gute Nachrichten: Das Eis nach „THE WINTER FRACTURE“ ist bereits zu 50 % geschmolzen! Der Shop bleibt bis zum vollständigen Auftauen noch geschlossen und das Coin-System ist solange pausiert.',
     highlights: [
-      '🧊 Shop vorübergehend geschlossen: Überall auf mich.io ist der Shop aktuell durchgestrichen und eingefroren.',
-      '⏸️ Coins solange rausgenommen: Alle Coin-Anzeigen sind während der Eiszeit pausiert – keine Sorge, bestehende Kontostände bleiben sicher erhalten.',
-      '🪙 Gedulds-Belohnung: Sobald der Shop wieder auftaut und öffnet, bekommen alle Spieler als Dankeschön für ihre Geduld Bonus-Coins gutgeschrieben!',
+      '💧 50 % aufgetaut: Eiszapfen & Frost-Effekte auf mich.io schmelzen sichtbar ab.',
+      '🧊 Shop & Coins pausiert: Der Shop ist noch durchgestrichen und Coins bleiben ausgeblendet (Kontostände sind sicher gespeichert).',
+      '🪙 Gedulds-Belohnung: Sobald die restlichen 50 % geschmolzen sind und der Shop wieder öffnet, bekommen alle Spieler Bonus-Coins für ihre Geduld!',
     ],
     ctaLabel: 'Zum Live-Event & Status',
     ctaHref: '/event',

@@ -453,18 +453,28 @@ export default function MichShopPage() {
 
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-400 text-black text-xs font-black uppercase tracking-wider">
-              ❄️ EIS-SPERRE AKTIV
+              💧 EIS SCHMILZT · 50 % AUFGETAUT
             </span>
             <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight pt-1">
               <span className="line-through opacity-75">SHOP</span> GESCHLOSSEN
             </h1>
             <p className="text-lg sm:text-xl font-black text-sky-300 tracking-wide">
-              GRUND: EINGEFROHEN
+              GRUND: NOCH ZU 50 % EINGEFROREN
             </p>
           </div>
 
+          <div className="max-w-sm mx-auto space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-black text-sky-200">
+              <span>❄️ Auftau-Fortschritt</span>
+              <span>50 % geschmolzen</span>
+            </div>
+            <div className="w-full h-3 rounded-full bg-white/10 border border-sky-300/30 overflow-hidden">
+              <div className="h-full w-1/2 bg-gradient-to-r from-sky-400 to-cyan-300 rounded-full" />
+            </div>
+          </div>
+
           <p className="text-xs sm:text-sm text-sky-100/80 max-w-md mx-auto leading-relaxed">
-            Durch die Eis-Explosion von <strong>THE WINTER FRACTURE</strong> ist der gesamte <span className="line-through opacity-75">Shop</span> komplett zugefroren! Das Coin-System ist solange pausiert – sobald der <span className="line-through opacity-75">Shop</span> wieder öffnet, bekommst du dafür Bonus-Coins als Dank für deine Geduld.
+            Das Eis von <strong>THE WINTER FRACTURE</strong> ist bereits zu <strong>50 % geschmolzen</strong>! Der <span className="line-through opacity-75">Shop</span> &amp; das Coin-System bleiben solange pausiert – sobald alles aufgetaut ist, gibt es Bonus-Coins für deine Geduld.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
