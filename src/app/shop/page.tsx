@@ -25,6 +25,8 @@ import {
   grantVipBoxReward,
   grantMythicFrameReward,
   grantSpotlightBoostPaid,
+  canClaimMonthlyProLoot,
+  claimMonthlyProLoot,
 } from '@/lib/coinsStore';
 import { COIN_PACKS, CoinPack } from '@/lib/coinPacks';
 import { REAL_MONEY_ITEMS, RealMoneyShopItem } from '@/lib/realMoneyItems';
@@ -91,6 +93,7 @@ export default function MichShopPage() {
   const [packQuantities, setPackQuantities] = useState<Record<string, number>>({});
   const [buyingRealItemId, setBuyingRealItemId] = useState<string | null>(null);
   const [isPro, setIsPro] = useState(false);
+  const [canClaimProLoot, setCanClaimProLoot] = useState(false);
   const [extraSlots, setExtraSlots] = useState(0);
   const [stripeMissingKey, setStripeMissingKey] = useState(false);
   const [saleEvent, setSaleEvent] = useState<{
@@ -111,6 +114,7 @@ export default function MichShopPage() {
     setCanClaimDaily(canClaimDailyCoins());
     setBoostedSlugs(getBoostedGameSlugs());
     setIsPro(isPremiumUser());
+    setCanClaimProLoot(canClaimMonthlyProLoot());
     setExtraSlots(getExtraGameSlots());
   };
 
@@ -439,6 +443,37 @@ export default function MichShopPage() {
                 </span>
               </button>
             </div>
+
+            {isPro && (
+              <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                <div className="text-[11px] text-amber-200 font-bold">
+                  🎁 Monatlicher PRO-Loot-Drop (+250 🪙 + Item)
+                </div>
+                <button
+                  type="button"
+                  disabled={!canClaimProLoot}
+                  onClick={() => {
+                    const res = claimMonthlyProLoot();
+                    if (res.success) {
+                      showToast(
+                        'success',
+                        `🎁 PRO-Loot-Drop: +${res.coinsAdded} 🪙${res.itemName ? ` & ${res.itemName}` : ''}!`
+                      );
+                      refreshState();
+                    } else {
+                      showToast('error', res.error || 'Bereits abgeholt.');
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-black transition-all ${
+                    canClaimProLoot
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-black cursor-pointer hover:brightness-110'
+                      : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
+                  }`}
+                >
+                  {canClaimProLoot ? 'Jetzt abholen' : 'Diesen Monat ✓'}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Live Equipped Preview */}

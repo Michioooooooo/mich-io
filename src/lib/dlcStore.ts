@@ -137,20 +137,29 @@ export function hasOwnedDlc(dlcId: string): boolean {
   return getOwnedDlcIds().includes(dlcId);
 }
 
-export function buyDlcWithCoins(dlc: GameDlc): { success: boolean; error?: string } {
+export function getDlcEffectivePriceCoins(dlc: GameDlc, isPro: boolean): number {
+  if (!isPro || dlc.price_coins <= 0) return dlc.price_coins;
+  return Math.max(1, Math.floor(dlc.price_coins * 0.9));
+}
+
+export function buyDlcWithCoins(
+  dlc: GameDlc,
+  isPro = false
+): { success: boolean; error?: string; paidCoins?: number } {
   if (hasOwnedDlc(dlc.id)) {
-    return { success: true };
+    return { success: true, paidCoins: 0 };
   }
-  const res = spendCoins(dlc.price_coins);
+  const effectiveCost = getDlcEffectivePriceCoins(dlc, isPro);
+  const res = spendCoins(effectiveCost);
   if (!res.success) {
     return {
       success: false,
-      error: `Nicht genug MichCoins! Du brauchst ${dlc.price_coins} 🪙 (aktuell ${res.balance} 🪙).`,
+      error: `Nicht genug MichCoins! Du brauchst ${effectiveCost} 🪙 (aktuell ${res.balance} 🪙).`,
     };
   }
   const owned = getOwnedDlcIds();
   localStorage.setItem(OWNED_DLCS_KEY, JSON.stringify([...owned, dlc.id]));
   playCoinSound();
   window.dispatchEvent(new CustomEvent('mich-dlc-updated'));
-  return { success: true };
+  return { success: true, paidCoins: effectiveCost };
 }

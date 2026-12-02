@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Game } from '@/types/database';
-import { Monitor, Apple, Terminal, Globe, Tag, CheckCircle2, Wrench, Rocket, Ban, AlertTriangle, Key, Clock } from 'lucide-react';
+import { Monitor, Apple, Terminal, Globe, Tag, CheckCircle2, Wrench, Rocket, Ban, AlertTriangle, Key, Clock, Crown } from 'lucide-react';
 import { isGameBoosted } from '@/lib/coinsStore';
+import { isPremiumUser } from '@/lib/premiumStore';
 import { getDevStatusConfig } from '@/lib/devStatus';
 import { getGameBetaConfig } from '@/lib/betaKeysStore';
 import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
@@ -23,10 +24,12 @@ export default function GameCard({ game }: GameCardProps) {
   const [releaseAt, setReleaseAt] = useState<string | null>(null);
   const [demoDuringComingSoon, setDemoDuringComingSoon] = useState(false);
   const [nowMs, setNowMs] = useState<number>(Date.now());
+  const [viewerIsPro, setViewerIsPro] = useState(false);
 
   useEffect(() => {
     const checkBoost = () => {
       setBoosted(isGameBoosted(game.slug));
+      setViewerIsPro(isPremiumUser());
       const discCfg = getGameDiscount(game.id, (game as any).discount_percent);
       setDiscountPercent(discCfg.discountPercent);
       setReleaseAt(getGameReleaseAt(game.id, (game as any).release_at));
@@ -45,9 +48,11 @@ export default function GameCard({ game }: GameCardProps) {
 
     window.addEventListener('mich-coins-updated', checkBoost);
     window.addEventListener('mich-release-updated', checkBoost);
+    window.addEventListener('mich-premium-updated', checkBoost);
     return () => {
       window.removeEventListener('mich-coins-updated', checkBoost);
       window.removeEventListener('mich-release-updated', checkBoost);
+      window.removeEventListener('mich-premium-updated', checkBoost);
     };
   }, [game.slug, game.id, game.is_beta_locked, game.beta_keys]);
 
@@ -67,9 +72,13 @@ export default function GameCard({ game }: GameCardProps) {
 
   const basePrice = Number(game.min_price) || 0;
   const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
-  const finalPrice = hasDiscount
+  const discountedBase = hasDiscount
     ? calculateDiscountedPrice(basePrice, discountPercent)
     : basePrice;
+  const finalPrice =
+    game.pricing_type === 'paid' && viewerIsPro
+      ? Math.max(0.5, Number((discountedBase * 0.9).toFixed(2)))
+      : discountedBase;
 
   const priceLabel =
     game.pricing_type === 'free'
@@ -225,9 +234,18 @@ export default function GameCard({ game }: GameCardProps) {
                 (game.creator?.display_name || game.creator?.username || 'D').charAt(0).toUpperCase()
               )}
             </span>
-            <span className="font-semibold truncate max-w-[120px] text-zinc-300">
+            <span className="font-semibold truncate max-w-[100px] text-zinc-300">
               {game.creator?.display_name || game.creator?.username || 'Unknown Developer'}
             </span>
+            {game.creator?.is_pro && (
+              <span
+                title="mich.io PRO Creator"
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[9px] font-black shrink-0"
+              >
+                <Crown className="w-2.5 h-2.5" />
+                PRO
+              </span>
+            )}
           </div>
 
           {/* Platforms Icons */}

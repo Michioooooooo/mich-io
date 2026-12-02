@@ -8,6 +8,7 @@ import {
   getGameMediaShowcase,
   toYouTubeEmbedUrl,
   GameMediaShowcase,
+  isPremiumUser,
 } from '@/lib/premiumStore';
 import {
   getShopItemById,
@@ -63,6 +64,7 @@ import {
   Loader2,
   ShieldCheck,
   Flag,
+  Crown,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { REPORT_REASONS, ReportReason, submitGameReport } from '@/lib/reportsStore';
@@ -72,6 +74,7 @@ import {
   fetchGameDlcs,
   getOwnedDlcIds,
   buyDlcWithCoins,
+  getDlcEffectivePriceCoins,
 } from '@/lib/dlcStore';
 import {
   getGameBetaConfig,
@@ -141,6 +144,7 @@ export default function GameHubClient({
   const [dlcs, setDlcs] = useState<GameDlc[]>([]);
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
   const [dlcNotice, setDlcNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [viewerIsPro, setViewerIsPro] = useState(false);
 
   useEffect(() => {
     try {
@@ -248,11 +252,15 @@ export default function GameHubClient({
     };
     loadDlcs();
     window.addEventListener('mich-dlc-updated', loadDlcs);
+    const syncPro = () => setViewerIsPro(isPremiumUser());
+    syncPro();
+    window.addEventListener('mich-premium-updated', syncPro);
 
     return () => {
       window.removeEventListener('mich-demo-updated', syncDemo);
       window.removeEventListener('mich-release-updated', syncDemo);
       window.removeEventListener('mich-dlc-updated', loadDlcs);
+      window.removeEventListener('mich-premium-updated', syncPro);
     };
   }, [game.id, game.screenshots, game.creator_id, game.creator, isOwner]);
 
@@ -285,9 +293,13 @@ export default function GameHubClient({
   const statusConfig = getDevStatusConfig(devStatus);
   const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
   const basePriceEur = Number(game.min_price) || 0;
-  const finalPriceEur = hasDiscount
+  const discountedEur = hasDiscount
     ? calculateDiscountedPrice(basePriceEur, discountPercent)
     : basePriceEur;
+  const finalPriceEur =
+    game.pricing_type === 'paid' && viewerIsPro
+      ? Math.max(0.5, Number((discountedEur * 0.9).toFixed(2)))
+      : discountedEur;
   const requiresBetaKey = betaConfig.isBetaLocked && !betaUnlocked && !isOwner;
   const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased && !isOwner;
   const requiresPurchaseHeroGate = requiresPurchase && !allowDemoPlay && !isDemoOnlyComingSoon;
@@ -874,6 +886,12 @@ export default function GameHubClient({
                 <span className="font-bold text-sm text-white group-hover:underline">
                   {game.creator?.display_name || game.creator?.username || 'Indie Dev'}
                 </span>
+                {(game.creator?.is_pro || (isOwner && viewerIsPro)) && (
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 inline-flex items-center gap-1">
+                    <Crown className="w-3 h-3" />
+                    <span>PRO Creator</span>
+                  </span>
+                )}
                 {creatorTitle && (
                   <span
                     style={{
@@ -1153,6 +1171,7 @@ export default function GameHubClient({
                   {dlcs.map((dlc) => {
                     const owned = ownedDlcIds.includes(dlc.id) || isOwner;
                     const badge = DLC_TYPE_LABELS[dlc.type] || DLC_TYPE_LABELS.dlc;
+                    const effectiveCoins = getDlcEffectivePriceCoins(dlc, viewerIsPro);
                     return (
                       <div
                         key={dlc.id}
@@ -1199,7 +1218,7 @@ export default function GameHubClient({
                             <button
                               type="button"
                               onClick={() => {
-                                const res = buyDlcWithCoins(dlc);
+                                const res = buyDlcWithCoins(dlc, viewerIsPro);
                                 if (res.success) {
                                   setOwnedDlcIds(getOwnedDlcIds());
                                   setDlcNotice({
@@ -1215,7 +1234,12 @@ export default function GameHubClient({
                               }}
                               className="w-full py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                             >
-                              <span>🪙 Mit {dlc.price_coins} MichCoins freischalten</span>
+                              <span>🪙 Mit {effectiveCoins} MichCoins freischalten</span>
+                              {viewerIsPro && effectiveCoins < dlc.price_coins && (
+                                <span className="text-[10px] bg-black/20 px-1.5 py-0.5 rounded">
+                                  -10% PRO
+                                </span>
+                              )}
                             </button>
                           )}
                         </div>

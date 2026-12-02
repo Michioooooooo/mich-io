@@ -8,6 +8,7 @@ import {
   deactivatePremium,
   PremiumStatus,
 } from '@/lib/premiumStore';
+import { canClaimMonthlyProLoot, claimMonthlyProLoot } from '@/lib/coinsStore';
 import { playAchievementSound } from '@/lib/achievements';
 import {
   Crown,
@@ -42,9 +43,11 @@ export default function PremiumPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+  const [canClaimLoot, setCanClaimLoot] = useState(false);
 
   const refreshStatus = () => {
     setStatus(getPremiumStatus());
+    setCanClaimLoot(canClaimMonthlyProLoot());
   };
 
   useEffect(() => {
@@ -200,6 +203,31 @@ export default function PremiumPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={!canClaimLoot}
+                  onClick={() => {
+                    const res = claimMonthlyProLoot();
+                    if (res.success) {
+                      setFeedback({
+                        type: 'success',
+                        text: `🎁 Monatlicher PRO-Loot-Drop erhalten: +${res.coinsAdded} 🪙${res.itemName ? ` & ${res.itemName} ausgerüstet` : ''}!`,
+                      });
+                      refreshStatus();
+                    } else {
+                      setFeedback({ type: 'error', text: res.error || 'Bereits abgeholt.' });
+                    }
+                  }}
+                  className={`w-full py-2.5 rounded-xl text-xs font-black transition-all ${
+                    canClaimLoot
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-black cursor-pointer hover:brightness-110'
+                      : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
+                  }`}
+                >
+                  {canClaimLoot
+                    ? '🎁 Monats-Loot abholen (+250 🪙 + Item)'
+                    : '🎁 Monats-Loot abgeholt ✓'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     deactivatePremium();
                     refreshStatus();
@@ -319,10 +347,12 @@ export default function PremiumPage() {
           {[
             { feat: 'Spiele im Browser & Downloads', free: true, pro: true },
             { feat: 'Täglicher Gratis-Bonus', free: '+10 🪙 / Tag', pro: '+50 🪙 / Tag' },
+            { feat: 'Monatlicher PRO-Loot-Drop', free: false, pro: '+250 🪙 + Item / Monat' },
+            { feat: 'DLC- & Spiele-Rabatt', free: '—', pro: '-10% PRO-Rabatt' },
             { feat: 'Trophäen-Coin-Belohnung', free: '1x', pro: '2x Doppelt' },
             { feat: 'Kostenlose Game-Slots', free: '2 Spiele', pro: '∞ Unbegrenzt' },
             { feat: 'Pro Creator Analytics & Trailer', free: false, pro: true },
-            { feat: 'Goldenes PRO-Badge auf Profil & Navbar', free: false, pro: true },
+            { feat: 'Goldenes PRO Creator-Siegel auf Spielen', free: false, pro: true },
           ].map((row) => (
             <div key={row.feat} className="grid grid-cols-12 items-center px-6 py-3.5 gap-2">
               <div className="col-span-6 font-semibold text-zinc-200">{row.feat}</div>

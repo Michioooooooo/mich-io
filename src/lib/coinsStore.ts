@@ -681,3 +681,66 @@ export function boostGame(gameSlug: string): { success: boolean; error?: string 
   dispatchCoinsUpdate();
   return { success: true };
 }
+
+const PRO_MONTHLY_LOOT_KEY = 'mich_pro_monthly_loot_v1';
+
+function getCurrentMonthKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function canClaimMonthlyProLoot(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!isPremiumUser()) return false;
+  try {
+    return localStorage.getItem(PRO_MONTHLY_LOOT_KEY) !== getCurrentMonthKey();
+  } catch {
+    return false;
+  }
+}
+
+export function claimMonthlyProLoot(): {
+  success: boolean;
+  coinsAdded: number;
+  itemName?: string;
+  error?: string;
+} {
+  if (typeof window === 'undefined') {
+    return { success: false, coinsAdded: 0, error: 'Browser erforderlich' };
+  }
+  if (!isPremiumUser()) {
+    return { success: false, coinsAdded: 0, error: 'Nur für mich.io PRO-Mitglieder!' };
+  }
+  if (!canClaimMonthlyProLoot()) {
+    return {
+      success: false,
+      coinsAdded: 0,
+      error: 'Monatlicher PRO-Loot-Drop wurde diesen Monat bereits abgeholt!',
+    };
+  }
+
+  localStorage.setItem(PRO_MONTHLY_LOOT_KEY, getCurrentMonthKey());
+  let coinsAdded = 250;
+  let itemName: string | undefined;
+
+  const owned = getOwnedItemIds();
+  const unownedCosmetics = SHOP_ITEMS.filter(
+    (item) =>
+      (item.category === 'frame' || item.category === 'title' || item.category === 'glow') &&
+      !owned.includes(item.id)
+  );
+
+  if (unownedCosmetics.length > 0) {
+    const picked = unownedCosmetics[Math.floor(Math.random() * unownedCosmetics.length)];
+    localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned, picked.id]));
+    equipShopItem(picked.id);
+    itemName = `${picked.icon} ${picked.name}`;
+  } else {
+    coinsAdded += 150;
+  }
+
+  addCoins(coinsAdded);
+  playCoinSound();
+  dispatchCoinsUpdate();
+  return { success: true, coinsAdded, itemName };
+}
