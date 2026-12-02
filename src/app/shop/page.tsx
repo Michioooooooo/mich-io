@@ -134,15 +134,24 @@ export default function MichShopPage() {
     const realItemParam = params.get('real_item');
     const sessionId = params.get('session_id');
 
-    if (statusParam === 'success' && checkoutMode === 'payment_link') {
+    if (statusParam === 'success' && (checkoutMode === 'payment_link' || packParam || realItemParam)) {
       if (packParam) {
         const pack = COIN_PACKS.find((p) => p.id === packParam);
         if (pack) {
-          addCoins(pack.coins);
+          let pendingQty = 1;
+          try {
+            pendingQty = Math.max(
+              1,
+              Math.min(100, Number(localStorage.getItem('mich_pending_pack_qty') || '1'))
+            );
+            localStorage.removeItem('mich_pending_pack_qty');
+          } catch {}
+          const totalCoinsAdded = pack.coins * pendingQty;
+          addCoins(totalCoinsAdded);
           playCoinSound();
           showToast(
             'success',
-            `🎉 Zahlung erfolgreich! +${pack.coins} 🪙 MichCoins (${pack.name}) gutgeschrieben!`
+            `🎉 Zahlung erfolgreich! +${totalCoinsAdded} 🪙 MichCoins (${pendingQty}x ${pack.name}) gutgeschrieben!`
           );
           refreshState();
         }
@@ -249,6 +258,9 @@ export default function MichShopPage() {
     const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
     const paymentLink = STRIPE_PAYMENT_LINKS.coinPacks[pack.id];
     if (paymentLink && paymentLink.startsWith('http')) {
+      try {
+        localStorage.setItem('mich_pending_pack_qty', String(qty));
+      } catch {}
       window.location.href = paymentLink;
       return;
     }

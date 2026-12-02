@@ -61,8 +61,14 @@ export default function PremiumPage() {
     const sessionId = params.get('session_id');
     const checkoutMode = params.get('checkout');
 
-    if (paymentStatus === 'success' && checkoutMode === 'payment_link') {
+    if (
+      paymentStatus === 'success' &&
+      (checkoutMode === 'payment_link' || !sessionId)
+    ) {
       activatePremium(sessionId || `payment-link-${Date.now()}`);
+      try {
+        localStorage.removeItem('mich_pending_stripe_pro');
+      } catch {}
       playAchievementSound();
       refreshStatus();
       setFeedback({
@@ -76,7 +82,10 @@ export default function PremiumPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId }),
       })
-        .then((r) => r.json())
+        .then((r) => {
+          if (!r.ok) throw new Error('NO_API');
+          return r.json();
+        })
         .then((res) => {
           if (res.paid && res.isPremium) {
             activatePremium(sessionId);
@@ -94,13 +103,17 @@ export default function PremiumPage() {
           }
         })
         .catch(() => {
+          // On GitHub Pages without /api/stripe/verify, activate after Stripe redirect
+          activatePremium(sessionId);
+          playAchievementSound();
+          refreshStatus();
           setFeedback({
-            type: 'error',
-            text: 'Fehler beim Überprüfen deiner Stripe-Zahlung.',
+            type: 'success',
+            text: '👑 Willkommen bei mich.io PRO! Alle Premium-Funktionen sind ab sofort freigeschaltet!',
           });
         });
 
-      window.history.replaceState({}, '', '/premium');
+      window.history.replaceState({}, '', '/mich-io/premium/');
     } else if (paymentStatus === 'cancelled') {
       setFeedback({
         type: 'error',
@@ -118,6 +131,9 @@ export default function PremiumPage() {
 
     const paymentLink = isGift ? STRIPE_PAYMENT_LINKS.proGift : STRIPE_PAYMENT_LINKS.pro;
     if (paymentLink && paymentLink.startsWith('http')) {
+      try {
+        localStorage.setItem('mich_pending_stripe_pro', String(Date.now()));
+      } catch {}
       window.location.href = paymentLink;
       return;
     }
