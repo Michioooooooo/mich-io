@@ -760,6 +760,7 @@ export default function GameHubClient({
       ) : webPlayableFile && (!game.is_downtime || isOwner) ? (
         <WebGamePlayer
           fileId={webPlayableFile.id}
+          fileUrl={webPlayableFile.file_url}
           gameTitle={game.title}
           gameSlug={game.slug}
           accentColor={accentColor}

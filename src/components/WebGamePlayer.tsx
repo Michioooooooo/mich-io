@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import JSZip from 'jszip';
 import {
   Play,
   Maximize2,
@@ -16,6 +17,8 @@ import {
   Keyboard,
   Tv,
   CreditCard,
+  Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import { unlockAchievement, recordGamePlayed } from '@/lib/achievementsStore';
 import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser } from '@/lib/premiumStore';
@@ -24,6 +27,7 @@ import { createClient } from '@/lib/supabase/client';
 
 interface WebGamePlayerProps {
   fileId: string;
+  fileUrl?: string;
   gameTitle: string;
   gameSlug?: string;
   accentColor?: string;
@@ -36,8 +40,32 @@ interface WebGamePlayerProps {
   onRequestUpgrade?: () => void;
 }
 
+const MIME_MAP: Record<string, string> = {
+  html: 'text/html; charset=utf-8',
+  htm: 'text/html; charset=utf-8',
+  js: 'application/javascript; charset=utf-8',
+  mjs: 'application/javascript; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  wasm: 'application/wasm',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+  ttf: 'font/ttf',
+};
+
 export default function WebGamePlayer({
   fileId,
+  fileUrl,
   gameTitle,
   gameSlug = '',
   accentColor = '#fa5c5c',
@@ -54,6 +82,10 @@ export default function WebGamePlayer({
   const [crtUnlocked, setCrtUnlocked] = useState(false);
   const [crtEnabled, setCrtEnabled] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+  const [loadingGame, setLoadingGame] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const blobUrlsRef = useRef<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
@@ -64,7 +96,110 @@ export default function WebGamePlayer({
     return () => window.removeEventListener('mich-coins-updated', syncCrt);
   }, []);
 
-  const gameUrl = `/api/play/${fileId}/index.html`;
+  const gameUrl = resolvedUrl || fileUrl || `/api/play/${fileId}/index.html`;
+
+  useEffect(() => {
+    const cleanupBlobs = () => {
+      for (const u of blobUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(u);
+        } catch {}
+      }
+      blobUrlsRef.current = [];
+    };
+
+    if (!isPlaying) {
+      cleanupBlobs();
+      setResolvedUrl(null);
+      setLoadError(null);
+      return;
+    }
+
+    if (!fileUrl) {
+      setResolvedUrl(`/api/play/${fileId}/index.html`);
+      return;
+    }
+
+    const cleanLower = fileUrl.split('?')[0].toLowerCase();
+    if (cleanLower.endsWith('.html') || cleanLower.endsWith('.htm')) {
+      setResolvedUrl(fileUrl);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingGame(true);
+    setLoadError(null);
+
+    (async () => {
+      try {
+        const res = await fetch(fileUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        const zip = await JSZip.loadAsync(buf);
+
+        const entries = Object.values(zip.files).filter((f) => !f.dir);
+        const indexEntry =
+          entries.find((e) => e.name.toLowerCase() === 'index.html') ||
+          entries.find((e) => e.name.toLowerCase().endsWith('/index.html'));
+
+        if (!indexEntry) {
+          throw new Error('Keine index.html im HTML5-ZIP-Paket gefunden.');
+        }
+
+        const rootPrefix = indexEntry.name.includes('/')
+          ? indexEntry.name.slice(0, indexEntry.name.lastIndexOf('/') + 1)
+          : '';
+
+        const assetMap = new Map<string, string>();
+        for (const entry of entries) {
+          if (entry === indexEntry) continue;
+          const relPath =
+            rootPrefix && entry.name.startsWith(rootPrefix)
+              ? entry.name.slice(rootPrefix.length)
+              : entry.name;
+          const ext = relPath.split('.').pop()?.toLowerCase() || '';
+          const mime = MIME_MAP[ext] || 'application/octet-stream';
+          const data = await entry.async('uint8array');
+          const blobUrl = URL.createObjectURL(new Blob([data], { type: mime }));
+          blobUrlsRef.current.push(blobUrl);
+          assetMap.set(relPath.replace(/^\.\//, ''), blobUrl);
+        }
+
+        let html = await indexEntry.async('string');
+        for (const [relPath, blobUrl] of assetMap.entries()) {
+          const escaped = relPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          html = html.replace(
+            new RegExp(`(["'(])(?:\\.\\/)?${escaped}(["')])`, 'g'),
+            `$1${blobUrl}$2`
+          );
+        }
+
+        const htmlBlobUrl = URL.createObjectURL(
+          new Blob([html], { type: 'text/html; charset=utf-8' })
+        );
+        blobUrlsRef.current.push(htmlBlobUrl);
+
+        if (!cancelled) {
+          setResolvedUrl(htmlBlobUrl);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setLoadError(
+            err?.message || 'Das Browser-Spiel konnte nicht geladen oder entpackt werden.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingGame(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      cleanupBlobs();
+    };
+  }, [isPlaying, fileId, fileUrl]);
 
   // Live session timer while playing
   useEffect(() => {
@@ -428,6 +563,29 @@ export default function WebGamePlayer({
                 </span>
               </div>
             </div>
+          </div>
+        ) : loadingGame ? (
+          <div className="flex flex-col items-center justify-center gap-3 text-zinc-300 p-8 text-center">
+            <Loader2 className="w-8 h-8 animate-spin text-[#fa5c5c]" />
+            <div className="text-sm font-bold">Lade & entpacke Browser-Spiel...</div>
+            <div className="text-xs text-zinc-500">Läuft direkt sicher in deinem Browser</div>
+          </div>
+        ) : loadError ? (
+          <div className="flex flex-col items-center justify-center gap-3 text-center p-8 max-w-md">
+            <AlertTriangle className="w-8 h-8 text-amber-400" />
+            <div className="text-sm font-bold text-white">Spiel konnte nicht im Browser gestartet werden</div>
+            <p className="text-xs text-zinc-400">{loadError}</p>
+            {fileUrl && (
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noreferrer"
+                download
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
+              >
+                ZIP stattdessen herunterladen
+              </a>
+            )}
           </div>
         ) : (
           <div className="relative w-full h-full">
