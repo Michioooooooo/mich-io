@@ -9,7 +9,7 @@
  * 4. Füge den Link (z. B. https://buy.stripe.com/...) unten ein.
  */
 export const STRIPE_PAYMENT_LINKS = {
-  pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || '',
+  pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || 'https://buy.stripe.com/test_4gMcN75RQ0skcdz1lhgrS01',
   proGift: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO_GIFT || '',
   coinPacks: {
     'pack-handful': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_HANDFUL || '',
