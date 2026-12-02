@@ -62,7 +62,10 @@ import {
   Heart,
   Loader2,
   ShieldCheck,
+  Flag,
 } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import { REPORT_REASONS, ReportReason, submitGameReport } from '@/lib/reportsStore';
 import {
   getGameBetaConfig,
   hasBetaAccess,
@@ -123,6 +126,11 @@ export default function GameHubClient({
   const [pwywAmount, setPwywAmount] = useState(
     String(Math.max(1, Number(game.suggested_price || 2)))
   );
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason>('malware');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reporting, setReporting] = useState(false);
+  const [reportSubmitted, setReportSubmitted] = useState(false);
 
   useEffect(() => {
     try {
@@ -907,6 +915,19 @@ export default function GameHubClient({
             )}
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              setReportSubmitted(false);
+              setShowReportModal(true);
+            }}
+            title="Verdächtiges Spiel oder Problem melden"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 font-bold text-xs border border-red-400/25 transition-all cursor-pointer"
+          >
+            <Flag className="w-3.5 h-3.5" />
+            <span>Melden</span>
+          </button>
+
           {isOwner && (
             <Link
               href={`/dashboard/edit/${game.id}`}
@@ -1650,6 +1671,137 @@ export default function GameHubClient({
                 Zurück zur Demo
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Report Game Modal */}
+      {showReportModal && (
+        <div
+          onClick={() => setShowReportModal(false)}
+          className="fixed inset-0 z-[9998] bg-black/80 backdrop-blur-md p-4 flex items-center justify-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#161624] border border-red-400/35 p-6 sm:p-7 space-y-5 shadow-2xl text-white"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-red-500/20 border border-red-400/35 flex items-center justify-center text-red-300">
+                  <Flag className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base">Spiel melden</h3>
+                  <p className="text-[11px] text-zinc-400 truncate max-w-[230px]">
+                    {game.title}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportModal(false)}
+                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {reportSubmitted ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h4 className="text-lg font-black text-white">Meldung gesendet!</h4>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Danke für deinen Hinweis. Wir prüfen den Fall schnellstmöglich, um mich.io sicher zu halten.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowReportModal(false)}
+                  className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
+                >
+                  Schließen
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setReporting(true);
+                  try {
+                    const supabase = createClient();
+                    await submitGameReport(supabase, {
+                      gameId: game.id,
+                      gameSlug: game.slug,
+                      gameTitle: game.title,
+                      reason: reportReason,
+                      details: reportDetails,
+                    });
+                    setReportSubmitted(true);
+                    setReportDetails('');
+                  } finally {
+                    setReporting(false);
+                  }
+                }}
+                className="space-y-4"
+              >
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                    Grund auswählen
+                  </label>
+                  <div className="space-y-2">
+                    {REPORT_REASONS.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => setReportReason(r.id)}
+                        className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                          reportReason === r.id
+                            ? 'bg-red-500/15 border-red-400/50 text-white'
+                            : 'bg-black/35 border-white/10 text-zinc-300 hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="text-xs font-extrabold flex items-center gap-2">
+                          <span>{r.icon}</span>
+                          <span>{r.label}</span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400 mt-0.5">{r.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                    Details (optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder="Was genau ist aufgefallen?"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-400"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(false)}
+                    className="px-4 py-2 text-xs font-semibold text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    Abbrechen
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reporting}
+                    className="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-black text-xs shadow-lg cursor-pointer disabled:opacity-50"
+                  >
+                    {reporting ? 'Sende...' : 'Meldung absenden'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
