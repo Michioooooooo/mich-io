@@ -1,27 +1,32 @@
 /**
  * Stripe Payment Links (funktionieren direkt auf GitHub Pages ohne Server!)
  *
- * So richtest du sie ein:
- * 1. Öffne https://dashboard.stripe.com/payment-links -> "+ Neu"
- * 2. Erstelle z. B. für mich.io PRO (11,99 €/Monat) einen Payment Link
- * 3. Stelle unter "Nach der Zahlung -> Auf Ihre Website weiterleiten" ein:
- *    https://michioooooooo.github.io/mich-io/premium/?status=success&checkout=payment_link
- * 4. Füge den Link (z. B. https://buy.stripe.com/...) unten ein.
+ * Rücksprung-URLs in Stripe ("Nach der Zahlung -> Auf Ihre Website weiterleiten"):
+ * - PRO:             https://michioooooooo.github.io/mich-io/premium/?status=success&checkout=payment_link
+ * - Blitz-Pack:      https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-mini
+ * - Starter-Beutel:  https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-starter
+ * - Gamer-Truhe:     https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-chest
+ * - Legendäre Kiste: https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-legend
+ * - Mythischer Tresor: https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-emperor
+ * - VIP-Truhe:       https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&real_item=rm-vip-box
+ * - Diamant-Rahmen:  https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&real_item=rm-mythic-frame
+ * - +1 Game-Slot:    https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&real_item=rm-game-slot
+ * - Spotlight Boost: https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&real_item=rm-spotlight-boost
  */
 export const STRIPE_PAYMENT_LINKS = {
   pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || 'https://buy.stripe.com/test_4gMcN75RQ0skcdz1lhgrS01',
   proGift: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO_GIFT || '',
   coinPacks: {
-    'pack-handful': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_HANDFUL || '',
-    'pack-pouch': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_POUCH || '',
+    'pack-mini': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_MINI || '',
+    'pack-starter': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_STARTER || '',
     'pack-chest': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_CHEST || '',
-    'pack-vault': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_VAULT || '',
+    'pack-legend': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_LEGEND || '',
     'pack-emperor': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_EMPEROR || '',
   } as Record<string, string>,
   realItems: {
-    real_vip_box: process.env.NEXT_PUBLIC_STRIPE_LINK_VIP_BOX || '',
-    real_mythic_frame: process.env.NEXT_PUBLIC_STRIPE_LINK_MYTHIC_FRAME || '',
-    real_game_slot: process.env.NEXT_PUBLIC_STRIPE_LINK_GAME_SLOT || '',
-    real_spotlight_boost: process.env.NEXT_PUBLIC_STRIPE_LINK_SPOTLIGHT || '',
+    'rm-vip-box': process.env.NEXT_PUBLIC_STRIPE_LINK_VIP_BOX || '',
+    'rm-mythic-frame': process.env.NEXT_PUBLIC_STRIPE_LINK_MYTHIC_FRAME || '',
+    'rm-game-slot': process.env.NEXT_PUBLIC_STRIPE_LINK_GAME_SLOT || '',
+    'rm-spotlight-boost': process.env.NEXT_PUBLIC_STRIPE_LINK_SPOTLIGHT || '',
   } as Record<string, string>,
 };

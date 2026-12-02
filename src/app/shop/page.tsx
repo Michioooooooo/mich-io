@@ -128,9 +128,43 @@ export default function MichShopPage() {
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('payment');
     const shopPaymentStatus = params.get('shop_payment');
+    const statusParam = params.get('status');
+    const checkoutMode = params.get('checkout');
+    const packParam = params.get('pack');
+    const realItemParam = params.get('real_item');
     const sessionId = params.get('session_id');
 
-    if ((paymentStatus === 'success' || shopPaymentStatus === 'success') && sessionId) {
+    if (statusParam === 'success' && checkoutMode === 'payment_link') {
+      if (packParam) {
+        const pack = COIN_PACKS.find((p) => p.id === packParam);
+        if (pack) {
+          addCoins(pack.coins);
+          playCoinSound();
+          showToast(
+            'success',
+            `🎉 Zahlung erfolgreich! +${pack.coins} 🪙 MichCoins (${pack.name}) gutgeschrieben!`
+          );
+          refreshState();
+        }
+      } else if (realItemParam) {
+        if (realItemParam === 'rm-vip-box') {
+          const { rewardText } = grantVipBoxReward();
+          showToast('success', `👑 VIP-Glücks-Truhe geöffnet: ${rewardText}!`);
+        } else if (realItemParam === 'rm-mythic-frame') {
+          grantMythicFrameReward();
+          showToast('success', '💎 Diamant-Mythic-Rahmen freigeschaltet & ausgerüstet (+150 🪙)!');
+        } else if (realItemParam === 'rm-game-slot') {
+          const totalExtra = addExtraGameSlots(1);
+          showToast('success', `🎮 +1 Entwickler Game-Slot freigeschaltet (Extra-Slots: ${totalExtra})!`);
+        } else if (realItemParam === 'rm-spotlight-boost') {
+          const slugToBoost = localStorage.getItem('mich_pending_spotlight_slug') || '';
+          if (slugToBoost) grantSpotlightBoostPaid(slugToBoost);
+          showToast('success', '🚀 Startseiten-Spotlight aktiviert!');
+        }
+        refreshState();
+      }
+      window.history.replaceState({}, '', '/mich-io/shop/');
+    } else if ((paymentStatus === 'success' || shopPaymentStatus === 'success') && sessionId) {
       // Prevent double-crediting the same Stripe session
       const claimedKey = 'mich_claimed_stripe_sessions_v1';
       let claimed: string[] = [];
@@ -254,6 +288,11 @@ export default function MichShopPage() {
     }
     const paymentLink = STRIPE_PAYMENT_LINKS.realItems[item.id];
     if (paymentLink && paymentLink.startsWith('http')) {
+      if (item.kind === 'spotlight_boost' && selectedBoostSlug) {
+        try {
+          localStorage.setItem('mich_pending_spotlight_slug', selectedBoostSlug);
+        } catch {}
+      }
       window.location.href = paymentLink;
       return;
     }
