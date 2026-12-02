@@ -114,10 +114,10 @@ const GENRES = [
   'Other',
 ];
 
-export default function EditGamePage() {
+export default function EditGamePage({ idOverride }: { idOverride?: string } = {}) {
   const params = useParams();
   const router = useRouter();
-  const gameIdentifier = params.id as string;
+  const gameIdentifier = idOverride || (params.id as string);
   const supabase = createClient();
 
   const [currentUser, setCurrentUser] = useState<any>(null);

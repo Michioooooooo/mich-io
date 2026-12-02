@@ -19,7 +19,12 @@ export async function generateStaticParams() {
         const rows = (await res.json()) as { username: string }[];
         const valid = (rows || []).filter((r) => r.username);
         if (valid.length > 0) {
-          return valid.map((r) => ({ username: r.username }));
+          const all = new Set<string>();
+          for (const r of valid) {
+            all.add(r.username);
+            all.add(r.username.toLowerCase());
+          }
+          return Array.from(all).map((u) => ({ username: u }));
         }
       }
     } catch {}
