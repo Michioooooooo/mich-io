@@ -2,6 +2,7 @@
 
 export interface PremiumStatus {
   isPremium: boolean;
+  tier?: 'pro' | 'studio-vip';
   activatedAt?: string;
   sessionId?: string;
   planName: string;
@@ -45,10 +46,27 @@ export function isPremiumUser(): boolean {
 export function activatePremium(sessionId?: string): PremiumStatus {
   const status: PremiumStatus = {
     isPremium: true,
+    tier: 'pro',
     activatedAt: new Date().toISOString(),
     sessionId,
     planName: 'mich.io PRO',
     priceMonthly: '11,99 € / Monat',
+  };
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(PREMIUM_KEY, JSON.stringify(status));
+    window.dispatchEvent(new CustomEvent('mich-premium-updated', { detail: status }));
+  }
+  return status;
+}
+
+export function activateStudioVip(sessionId?: string): PremiumStatus {
+  const status: PremiumStatus = {
+    isPremium: true,
+    tier: 'studio-vip',
+    activatedAt: new Date().toISOString(),
+    sessionId,
+    planName: 'Studio VIP / Ultra',
+    priceMonthly: '19,99 € / Woche',
   };
   if (typeof window !== 'undefined') {
     localStorage.setItem(PREMIUM_KEY, JSON.stringify(status));

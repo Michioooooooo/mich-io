@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   getPremiumStatus,
   activatePremium,
+  activateStudioVip,
   deactivatePremium,
   PremiumStatus,
 } from '@/lib/premiumStore';
@@ -46,12 +47,14 @@ export default function PremiumPage() {
   );
   const [canClaimLoot, setCanClaimLoot] = useState(false);
   const [hasPendingProCheckout, setHasPendingProCheckout] = useState(false);
+  const [hasPendingStudioVipCheckout, setHasPendingStudioVipCheckout] = useState(false);
 
   const refreshStatus = () => {
     setStatus(getPremiumStatus());
     setCanClaimLoot(canClaimMonthlyProLoot());
     try {
       setHasPendingProCheckout(Boolean(localStorage.getItem('mich_pending_stripe_pro')));
+      setHasPendingStudioVipCheckout(Boolean(localStorage.getItem('mich_pending_stripe_studio_vip')));
     } catch {}
   };
 
@@ -65,21 +68,33 @@ export default function PremiumPage() {
     const paymentStatus = params.get('status');
     const sessionId = params.get('session_id');
     const checkoutMode = params.get('checkout');
+    const planParam = params.get('plan');
 
     if (
       paymentStatus === 'success' &&
       (checkoutMode === 'payment_link' || !sessionId)
     ) {
-      activatePremium(sessionId || `payment-link-${Date.now()}`);
-      try {
-        localStorage.removeItem('mich_pending_stripe_pro');
-      } catch {}
+      if (planParam === 'studio-vip') {
+        activateStudioVip(sessionId || `payment-link-vip-${Date.now()}`);
+        try {
+          localStorage.removeItem('mich_pending_stripe_studio_vip');
+        } catch {}
+        setFeedback({
+          type: 'success',
+          text: '💎 Willkommen bei Studio VIP / Ultra! Alle Power-Creator & VIP-Vorteile sind ab sofort aktiv!',
+        });
+      } else {
+        activatePremium(sessionId || `payment-link-${Date.now()}`);
+        try {
+          localStorage.removeItem('mich_pending_stripe_pro');
+        } catch {}
+        setFeedback({
+          type: 'success',
+          text: '👑 Willkommen bei mich.io PRO! Alle Premium-Funktionen sind ab sofort freigeschaltet!',
+        });
+      }
       playAchievementSound();
       refreshStatus();
-      setFeedback({
-        type: 'success',
-        text: '👑 Willkommen bei mich.io PRO! Alle Premium-Funktionen sind ab sofort freigeschaltet!',
-      });
       window.history.replaceState({}, '', '/mich-io/premium/');
     } else if (paymentStatus === 'success' && sessionId) {
       fetch('/api/stripe/verify', {
@@ -175,6 +190,23 @@ export default function PremiumPage() {
     } finally {
       setLoadingCheckout(false);
     }
+  };
+
+  const handleSubscribeStudioVip = () => {
+    setFeedback(null);
+    const link = STRIPE_PAYMENT_LINKS.studioVip;
+    if (link && link.startsWith('http')) {
+      try {
+        localStorage.setItem('mich_pending_stripe_studio_vip', String(Date.now()));
+      } catch {}
+      window.open(link, '_blank', 'noopener,noreferrer');
+      refreshStatus();
+      return;
+    }
+    setFeedback({
+      type: 'error',
+      text: 'Stripe Payment Link für Studio VIP / Ultra fehlt.',
+    });
   };
 
   return (
@@ -363,6 +395,99 @@ export default function PremiumPage() {
           </button>
         </div>
       )}
+
+      {hasPendingStudioVipCheckout && status.tier !== 'studio-vip' && (
+        <div className="p-5 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="space-y-0.5">
+            <div className="text-sm font-black text-cyan-200">
+              💎 Studio VIP / Ultra Zahlung abgeschlossen?
+            </div>
+            <div className="text-xs text-zinc-300">
+              Falls Stripe dich nicht automatisch zurückgeleitet hat, kannst du dein Studio VIP / Ultra Abo hier direkt aktivieren.
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              activateStudioVip(`payment-link-vip-manual-${Date.now()}`);
+              try {
+                localStorage.removeItem('mich_pending_stripe_studio_vip');
+              } catch {}
+              playAchievementSound();
+              refreshStatus();
+              setFeedback({
+                type: 'success',
+                text: '💎 Willkommen bei Studio VIP / Ultra! Alle Power-Creator & VIP-Vorteile sind ab sofort aktiv!',
+              });
+            }}
+            className="px-5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-black font-black text-xs cursor-pointer shrink-0"
+          >
+            💎 Studio VIP aktivieren
+          </button>
+        </div>
+      )}
+
+      {/* Studio VIP / Ultra Plan Card */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1f33] via-[#13182b] to-[#1a1030] border border-cyan-400/40 p-6 sm:p-8 shadow-2xl">
+        <div className="absolute -right-16 -top-16 w-64 h-64 bg-cyan-400/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-400/20 border border-cyan-300/40 text-cyan-200 text-[11px] font-black uppercase tracking-wider">
+                💎 NEU · POWER-CREATOR &amp; FANS
+              </span>
+              {status.tier === 'studio-vip' && (
+                <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+                  ✓ STUDIO VIP AKTIV
+                </span>
+              )}
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              💎 Studio VIP / Ultra
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Das ultimative Wochen-Abo für Power-Creator &amp; Top-Fans: Alle PRO-Funktionen inklusive, plus{' '}
+              <strong className="text-cyan-300">wöchentlicher Startseiten-Spotlight</strong>, exklusiver{' '}
+              <strong className="text-cyan-300">VIP-Status</strong> und früher Zugang zu neuen Live-Events &amp; Beta-Features.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold text-cyan-100">
+              <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-cyan-300/25">✓ Alles aus mich.io PRO</span>
+              <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-cyan-300/25">🚀 1x Startseiten-Spotlight / Woche</span>
+              <span className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-cyan-300/25">🌌 Early Access zu Live-Events</span>
+            </div>
+          </div>
+
+          <div className="lg:w-72 shrink-0 rounded-2xl bg-black/35 border border-cyan-300/30 p-5 space-y-4">
+            <div>
+              <div className="text-[11px] font-black uppercase tracking-wider text-cyan-300">
+                Studio VIP Pass
+              </div>
+              <div className="flex items-baseline gap-1.5 mt-1">
+                <span className="text-3xl sm:text-4xl font-black text-white">19,99 €</span>
+                <span className="text-xs text-zinc-400">/ Woche</span>
+              </div>
+              <p className="text-[11px] text-zinc-400 mt-0.5">
+                Wöchentlich kündbar · Sofort aktiv
+              </p>
+            </div>
+
+            {status.tier === 'studio-vip' ? (
+              <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-black text-center">
+                💎 Dein Studio VIP / Ultra ist aktiv!
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubscribeStudioVip}
+                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:brightness-110 text-black font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xl shadow-cyan-400/20 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>💎 Studio VIP / Ultra holen</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Perk Bento Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

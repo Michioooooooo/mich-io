@@ -3,6 +3,7 @@
  *
  * Rücksprung-URLs in Stripe ("Nach der Zahlung -> Auf Ihre Website weiterleiten"):
  * - PRO:             https://michioooooooo.github.io/mich-io/premium/?status=success&checkout=payment_link
+ * - Studio VIP:      https://michioooooooo.github.io/mich-io/premium/?status=success&checkout=payment_link&plan=studio-vip
  * - Blitz-Pack:      https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-mini
  * - Starter-Beutel:  https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-starter
  * - Gamer-Truhe:     https://michioooooooo.github.io/mich-io/shop/?status=success&checkout=payment_link&pack=pack-chest
@@ -15,6 +16,7 @@
  */
 export const STRIPE_PAYMENT_LINKS = {
   pro: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO || 'https://buy.stripe.com/test_5kQaEZ3JIfnedhDaVRgrS07',
+  studioVip: process.env.NEXT_PUBLIC_STRIPE_LINK_STUDIO_VIP || 'https://buy.stripe.com/test_00wfZj2FE1wob9v8NJgrS08',
   proGift: process.env.NEXT_PUBLIC_STRIPE_LINK_PRO_GIFT || '',
   coinPacks: {
     'pack-mini': process.env.NEXT_PUBLIC_STRIPE_LINK_PACK_MINI || 'https://buy.stripe.com/test_cNi7sNfsqa2U1yV1lhgrS02',

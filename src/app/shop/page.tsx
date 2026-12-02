@@ -474,7 +474,7 @@ export default function MichShopPage() {
           </div>
 
           <p className="text-xs sm:text-sm text-sky-100/80 max-w-md mx-auto leading-relaxed">
-            Das Eis von <strong>THE WINTER FRACTURE</strong> ist bereits zu <strong>50 % geschmolzen</strong>! Der <span className="line-through opacity-75">Shop</span> &amp; das Coin-System bleiben solange pausiert – sobald alles aufgetaut ist, gibt es Bonus-Coins für deine Geduld.
+            Das Eis von <strong>THE WINTER FRACTURE</strong> ist bereits zu <strong>50 % geschmolzen</strong>! Der <span className="line-through opacity-75">Shop</span> &amp; das Coin-System bleiben solange pausiert – sobald er wieder öffnet, gibt es <strong>100 % Rabatt auf alle Echtgeld-Bundles</strong>!
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">

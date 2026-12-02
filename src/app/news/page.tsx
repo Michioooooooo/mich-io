@@ -36,13 +36,13 @@ const NEWS_POSTS: NewsPost[] = [
     date: '2. Dezember 2026',
     badge: '💧 WINTER FRACTURE · 50 % GESCHMOLZEN',
     badgeColor: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
-    title: 'Das Eis ist zu 50 % geschmolzen! Shop noch zu – Gedulds-Coins zur Öffnung',
+    title: 'Eis zu 50 % geschmolzen! Zur Shop-Öffnung: 100 % Rabatt auf Echtgeld-Bundles + Studio VIP!',
     summary:
-      'Gute Nachrichten: Das Eis nach „THE WINTER FRACTURE“ ist bereits zu 50 % geschmolzen! Der Shop bleibt bis zum vollständigen Auftauen noch geschlossen und das Coin-System ist solange pausiert.',
+      'Das Eis nach „THE WINTER FRACTURE“ ist bereits zu 50 % geschmolzen! Solange bleibt der Shop geschlossen und Coins pausieren – zur Wiedereröffnung wartet dafür ein Mega-Deal auf euch.',
     highlights: [
       '💧 50 % aufgetaut: Eiszapfen & Frost-Effekte auf mich.io schmelzen sichtbar ab.',
-      '🧊 Shop & Coins pausiert: Der Shop ist noch durchgestrichen und Coins bleiben ausgeblendet (Kontostände sind sicher gespeichert).',
-      '🪙 Gedulds-Belohnung: Sobald die restlichen 50 % geschmolzen sind und der Shop wieder öffnet, bekommen alle Spieler Bonus-Coins für ihre Geduld!',
+      '🎁 100 % Rabatt zur Wiedereröffnung: Sobald der Shop wieder offen ist, gibt es 100 % Rabatt auf alle Echtgeld-Bundles (einmalig gratis abholen)!',
+      '💎 Neu auf /premium: Das „Studio VIP / Ultra“-Abo für Power-Creator & Fans (19,99 € / Woche) ist ab sofort verfügbar!',
     ],
     ctaLabel: 'Zum Live-Event & Status',
     ctaHref: '/event',
