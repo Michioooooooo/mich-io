@@ -1,17 +1,17 @@
 import type { NextConfig } from "next";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 const nextConfig: NextConfig = {
-  typescript: {
-    // Ignore TypeScript errors during build on Netlify CI
-    ignoreBuildErrors: true,
+  output: "export",
+  trailingSlash: true,
+  basePath: basePath || undefined,
+  assetPrefix: basePath || undefined,
+  images: {
+    unoptimized: true,
   },
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+  typescript: {
+    ignoreBuildErrors: true,
   },
 };
 

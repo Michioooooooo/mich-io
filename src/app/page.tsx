@@ -1,540 +1,388 @@
+'use client';
+
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { createClient } from '@/lib/supabase/server';
-import { readSiteConfig } from '@/lib/siteConfigStore';
+import { createClient } from '@/lib/supabase/client';
 import GameCard from '@/components/GameCard';
 import { Game } from '@/types/database';
 import {
+  Gamepad2,
   Flame,
   Sparkles,
-  Database,
-  ArrowRight,
   CheckCircle2,
-  Play,
+  Crown,
+  Gift,
+  ShoppingBag,
+  UploadCloud,
+  ArrowRight,
   Globe,
   Wrench,
-  ShoppingBag,
-  Crown,
-  UploadCloud,
-  Search,
-  X,
-  Gift,
-  Compass,
 } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+const GENRES = ['All', 'Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
 
-const POPULAR_GENRES = ['All', 'Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get('q') || '';
+  const genre = searchParams.get('genre') || 'All';
+  const tag = searchParams.get('tag') || '';
+  const filter = searchParams.get('filter') || '';
+  const status = searchParams.get('status') || '';
 
-const DEMO_GAMES: Game[] = [
-  {
-    id: 'demo-1',
-    creator_id: 'dev-1',
-    title: 'Cyberblade: Overdrive',
-    slug: 'cyberblade-overdrive',
-    tagline: 'High-octane neon slasher with synthwave soundtrack and fluid acrobatics.',
-    description: 'Slash through neon-lit streets in this adrenaline-fueled action game.',
-    genre: 'Action',
-    tags: ['Cyberpunk', '2D', 'Action', 'Pixel Art'],
-    cover_url:
-      'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80',
-    screenshots: [],
-    is_published: true,
-    is_verified: true,
-    pricing_type: 'pwyw',
-    min_price: 0,
-    suggested_price: 4.99,
-    theme_bg_color: '#0d0d16',
-    theme_text_color: '#ffffff',
-    theme_accent_color: '#fa5c5c',
-    created_at: '2026-01-01T00:00:00.000Z',
-    updated_at: '2026-01-01T00:00:00.000Z',
-    creator: {
-      id: 'dev-1',
-      username: 'neon_studio',
-      display_name: 'Neon Studio',
-      avatar_url: null,
-      bio: null,
-      website: null,
-      created_at: '2026-01-01T00:00:00.000Z',
-    },
-    files: [
-      {
-        id: 'f1',
-        game_id: 'demo-1',
-        display_name: 'Cyberblade_Web_HTML5.zip',
-        file_url: '#',
-        file_size: 14500000,
-        platform: 'web',
-        is_web_playable: true,
-        version: '1.2.0',
-        created_at: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-  {
-    id: 'demo-2',
-    creator_id: 'dev-2',
-    title: 'Whispers in the Pines',
-    slug: 'whispers-in-the-pines',
-    tagline: 'Atmospheric psychological horror mystery set in a forgotten mountain cabin.',
-    description: 'Uncover the truth behind the missing hikers in this chilling indie horror.',
-    genre: 'Horror',
-    tags: ['Horror', '3D', 'Story Rich', 'Atmospheric'],
-    cover_url:
-      'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
-    screenshots: [],
-    is_published: true,
-    is_verified: false,
-    pricing_type: 'free',
-    min_price: 0,
-    suggested_price: 0,
-    theme_bg_color: '#0d1410',
-    theme_text_color: '#e2e8f0',
-    theme_accent_color: '#10b981',
-    created_at: '2026-01-01T00:00:00.000Z',
-    updated_at: '2026-01-01T00:00:00.000Z',
-    creator: {
-      id: 'dev-2',
-      username: 'pinecone_games',
-      display_name: 'Pinecone Games',
-      avatar_url: null,
-      bio: null,
-      website: null,
-      created_at: '2026-01-01T00:00:00.000Z',
-    },
-    files: [
-      {
-        id: 'f2',
-        game_id: 'demo-2',
-        display_name: 'Whispers_Win64.zip',
-        file_url: '#',
-        file_size: 142000000,
-        platform: 'windows',
-        is_web_playable: false,
-        version: '1.0.1',
-        created_at: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-  {
-    id: 'demo-3',
-    creator_id: 'dev-3',
-    title: 'Chrono Dungeon',
-    slug: 'chrono-dungeon',
-    tagline: 'Turn-based tactical RPG where every step rewinds time around your enemies.',
-    description: 'Master time manipulation to defeat ancient dungeon guardians.',
-    genre: 'RPG',
-    tags: ['RPG', 'Roguelike', 'Turn-Based', 'Pixel Art'],
-    cover_url:
-      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80',
-    screenshots: [],
-    is_published: true,
-    is_verified: true,
-    pricing_type: 'paid',
-    min_price: 4.99,
-    suggested_price: 4.99,
-    theme_bg_color: '#161024',
-    theme_text_color: '#f8fafc',
-    theme_accent_color: '#a855f7',
-    created_at: '2026-01-01T00:00:00.000Z',
-    updated_at: '2026-01-01T00:00:00.000Z',
-    creator: {
-      id: 'dev-3',
-      username: 'chrono_works',
-      display_name: 'Chrono Works',
-      avatar_url: null,
-      bio: null,
-      website: null,
-      created_at: '2026-01-01T00:00:00.000Z',
-    },
-    files: [
-      {
-        id: 'f3',
-        game_id: 'demo-3',
-        display_name: 'ChronoDungeon_Mac_Linux.tar.gz',
-        file_url: '#',
-        file_size: 32000000,
-        platform: 'mac',
-        is_web_playable: false,
-        version: '0.9.4',
-        created_at: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-];
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
 
-interface HomePageProps {
-  searchParams: Promise<{
-    genre?: string;
-    tag?: string;
-    verified?: string;
-    q?: string;
-    web?: string;
-    dev?: string;
-  }>;
-}
+  useEffect(() => {
+    async function loadGames() {
+      setLoading(true);
+      try {
+        const supabase = createClient();
+        const { data } = await supabase
+          .from('games')
+          .select('*, creator:profiles(*), files:game_files(*)')
+          .eq('is_published', true)
+          .order('created_at', { ascending: false });
+        setGames(((data || []) as Game[]).filter((g) => !g.is_banned));
+      } catch {
+        setGames([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadGames();
+  }, []);
 
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const { genre, tag, verified, q, web, dev } = await searchParams;
-  const isVerifiedOnly = verified === 'true';
-  const isWebOnly = web === '1';
-  const isDevOnly = dev === '1';
-  const searchQuery = q?.trim() || '';
-  const activeGenre = genre || 'All';
-
-  let games: Game[] = [];
-  let isConnectedToSupabase = false;
-
-  try {
-    const supabase = await createClient();
-    let query = supabase
-      .from('games')
-      .select('*, creator:profiles(*), files:game_files(*)')
-      .eq('is_published', true)
-      .order('created_at', { ascending: false });
+  const filteredGames = useMemo(() => {
+    let list = games;
 
     if (genre && genre !== 'All') {
-      query = query.eq('genre', genre);
+      list = list.filter((g) => g.genre?.toLowerCase() === genre.toLowerCase());
     }
     if (tag) {
-      query = query.contains('tags', [tag]);
+      list = list.filter((g) => g.tags?.some((t) => t.toLowerCase() === tag.toLowerCase()));
     }
-    if (isVerifiedOnly) {
-      query = query.eq('is_verified', true);
+    if (status === 'in_development') {
+      list = list.filter(
+        (g) => g.dev_status === 'in_development' || g.dev_status === 'prototype'
+      );
+    }
+    if (filter === 'verified') {
+      list = list.filter((g) => g.is_verified);
+    }
+    if (filter === 'web') {
+      list = list.filter((g) => g.files?.some((f) => f.is_web_playable));
+    }
+    if (q.trim()) {
+      const needle = q.trim().toLowerCase();
+      list = list.filter(
+        (g) =>
+          g.title.toLowerCase().includes(needle) ||
+          (g.tagline || '').toLowerCase().includes(needle) ||
+          g.genre.toLowerCase().includes(needle) ||
+          (g.creator?.username || '').toLowerCase().includes(needle) ||
+          (g.creator?.display_name || '').toLowerCase().includes(needle) ||
+          (g.tags || []).some((t) => t.toLowerCase().includes(needle))
+      );
     }
 
-    const { data, error } = await query;
-    if (!error && data && data.length > 0) {
-      games = data as Game[];
-      isConnectedToSupabase = true;
-    } else if (!error && data) {
-      isConnectedToSupabase = true;
-      games = isVerifiedOnly ? DEMO_GAMES.filter((g) => g.is_verified) : DEMO_GAMES;
-    } else {
-      games = isVerifiedOnly ? DEMO_GAMES.filter((g) => g.is_verified) : DEMO_GAMES;
-    }
-  } catch {
-    games = isVerifiedOnly ? DEMO_GAMES.filter((g) => g.is_verified) : DEMO_GAMES;
-  }
+    return list;
+  }, [games, genre, tag, status, filter, q]);
 
-  if (searchQuery) {
-    const needle = searchQuery.toLowerCase();
-    games = games.filter(
-      (g) =>
-        g.title.toLowerCase().includes(needle) ||
-        (g.tagline || '').toLowerCase().includes(needle) ||
-        (g.description || '').toLowerCase().includes(needle) ||
-        (g.genre || '').toLowerCase().includes(needle) ||
-        (g.creator?.display_name || g.creator?.username || '').toLowerCase().includes(needle)
-    );
-  }
-  if (isWebOnly) {
-    games = games.filter((g) => g.files?.some((f) => f.is_web_playable));
-  }
-  if (isDevOnly) {
-    games = games.filter((g) => g.dev_status && g.dev_status !== 'released');
-  }
-
+  const featuredGame = games[0] || null;
   const hasActiveFilter = Boolean(
-    searchQuery || (genre && genre !== 'All') || tag || isVerifiedOnly || isWebOnly || isDevOnly
+    q || (genre && genre !== 'All') || tag || filter || status
   );
-  const siteConfig = readSiteConfig();
-  const pinnedSpotlight = siteConfig.featuredGameSlug
-    ? games.find((g) => g.slug === siteConfig.featuredGameSlug && !g.is_banned && !g.is_downtime)
-    : null;
-  const spotlightGame =
-    pinnedSpotlight || games.find((g) => !g.is_banned && !g.is_downtime) || games[0] || null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-9">
-      {/* NEW STOREFRONT BENTO HERO */}
-      {!hasActiveFilter && spotlightGame ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left: Main Spotlight Hero Card */}
-          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-[#10101b] border border-white/15 shadow-2xl min-h-[340px] flex flex-col justify-end p-6 sm:p-9">
-            {spotlightGame.cover_url && (
-              <img
-                src={spotlightGame.cover_url}
-                alt={spotlightGame.title}
-                className="absolute inset-0 w-full h-full object-cover opacity-55 scale-105 pointer-events-none"
-              />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-8">
+      {/* Storefront Bento Hero */}
+      {!hasActiveFilter && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Main Spotlight Hero Card */}
+          <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b182d] via-[#131320] to-[#1a1017] border border-white/10 p-6 sm:p-8 shadow-2xl flex flex-col justify-between min-h-[290px]">
+            <div className="absolute -right-20 -top-20 w-72 h-72 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+
+            {featuredGame ? (
+              <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center h-full">
+                <div className="md:col-span-7 space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#ff8585] text-[11px] font-black uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Featured Spotlight · {featuredGame.genre}</span>
+                  </div>
+
+                  <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+                    {featuredGame.title}
+                  </h1>
+
+                  <p className="text-sm text-zinc-300 line-clamp-2 leading-relaxed">
+                    {featuredGame.tagline ||
+                      featuredGame.description ||
+                      'Entdecke dieses Indie-Highlight direkt auf mich.io.'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Link
+                      href={`/games/${featuredGame.slug}`}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs shadow-lg shadow-[#fa5c5c]/25 transition-all"
+                    >
+                      <span>Jetzt spielen / ansehen</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      href="/dashboard/upload"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs transition-all"
+                    >
+                      <span>Eigenes Spiel hochladen</span>
+                    </Link>
+                  </div>
+                </div>
+
+                <Link
+                  href={`/games/${featuredGame.slug}`}
+                  className="md:col-span-5 group relative aspect-[16/10] rounded-2xl overflow-hidden border border-white/15 bg-[#0e0e18] shadow-xl"
+                >
+                  {featuredGame.cover_url ? (
+                    <img
+                      src={featuredGame.cover_url}
+                      alt={featuredGame.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-zinc-600">
+                      <Gamepad2 className="w-12 h-12" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-3">
+                    <span className="text-[11px] font-bold text-white truncate">
+                      von {featuredGame.creator?.display_name || featuredGame.creator?.username || 'Indie Dev'}
+                    </span>
+                  </div>
+                </Link>
+              </div>
+            ) : (
+              <div className="relative z-10 space-y-4 my-auto max-w-xl">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#ff8585] text-[11px] font-black uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>mich.io Storefront</span>
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+                  Spiele, teile & entdecke Indie-Games
+                </h1>
+                <p className="text-sm text-zinc-300 leading-relaxed">
+                  Browser-Spiele, Downloads, Demos, Entwickler-Devlogs und Trophäen — alles an einem Ort.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    href="/dashboard/upload"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs"
+                  >
+                    <UploadCloud className="w-4 h-4" />
+                    <span>Spiel hochladen</span>
+                  </Link>
+                  <Link
+                    href="/shop"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-amber-300" />
+                    <span>Zum Shop</span>
+                  </Link>
+                </div>
+              </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#08080f] via-[#08080f]/75 to-black/25 pointer-events-none" />
-
-            <div className="relative z-10 space-y-4 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 bg-[#fa5c5c] text-white px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shadow-lg">
-                  <Sparkles className="w-3 h-3" />
-                  <span>Spotlight</span>
-                </span>
-                <span className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-bold text-zinc-200">
-                  {spotlightGame.genre}
-                </span>
-                {spotlightGame.is_verified && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/25 border border-sky-400/40 text-[11px] font-bold text-sky-200">
-                    <CheckCircle2 className="w-3 h-3" />
-                    Verified
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-none drop-shadow-lg">
-                {spotlightGame.title}
-              </h1>
-
-              <p className="text-zinc-200 text-xs sm:text-sm leading-relaxed line-clamp-2 max-w-xl">
-                {spotlightGame.tagline ||
-                  spotlightGame.description ||
-                  'Entdecke handgemachte Indie-Games direkt im Browser oder als Download auf mich.io.'}
-              </p>
-
-              <div className="pt-1 flex flex-wrap items-center gap-3">
-                <Link
-                  href={`/games/${spotlightGame.slug}`}
-                  className="bg-white hover:bg-zinc-100 text-black px-6 py-3 rounded-xl font-black text-xs sm:text-sm shadow-xl transition-all flex items-center gap-2 hover:scale-[1.03]"
-                >
-                  <Play className="w-4 h-4 fill-black" />
-                  <span>Jetzt spielen</span>
-                </Link>
-
-                <Link
-                  href="/dashboard/upload"
-                  className="bg-black/55 hover:bg-black/75 backdrop-blur-md text-white px-5 py-3 rounded-xl font-bold text-xs sm:text-sm border border-white/20 transition-all flex items-center gap-2"
-                >
-                  <UploadCloud className="w-4 h-4 text-[#fa5c5c]" />
-                  <span>Spiel hochladen</span>
-                </Link>
-              </div>
-            </div>
           </div>
 
-          {/* Right: Bento Action Stack */}
-          <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
-            {/* Advent Card */}
+          {/* Right Bento Stack: Advent + 4 Quick Tiles */}
+          <div className="lg:col-span-4 flex flex-col gap-4">
             <Link
               href="/advent"
-              className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#34111e] via-[#1c162b] to-[#0f2421] border border-amber-400/35 hover:border-amber-300/70 p-5 flex flex-col justify-between shadow-xl transition-all hover:-translate-y-0.5"
+              className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b1019] via-[#1a1524] to-[#0f2421] border border-amber-400/30 p-5 shadow-xl flex items-center justify-between gap-4 hover:border-amber-300/50 transition-all"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-400 text-black">
-                  🕯️ 1. Advent Special
-                </span>
-                <span className="text-2xl">🎄</span>
-              </div>
-              <div className="mt-3">
-                <h2 className="text-lg font-black text-white group-hover:text-amber-200 transition-colors">
-                  mich.io Adventskalender
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-red-200 bg-red-500/20 border border-red-400/30 px-2.5 py-0.5 rounded-full">
+                  <span>🎄</span>
+                  <span>Adventskalender</span>
+                </div>
+                <h2 className="text-base font-black text-white">
+                  Täglich Gratis-MichCoins & Items
                 </h2>
-                <p className="text-xs text-zinc-300 mt-1">
-                  Täglich Gratis-MichCoins, 2x XP & Weihnachts-Cosmetics abholen!
+                <p className="text-xs text-zinc-300">
+                  Öffne dein Türchen für heute →
                 </p>
               </div>
-              <div className="mt-3 text-xs font-black text-amber-300 flex items-center gap-1">
-                <span>Türchen öffnen</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              <div className="text-4xl group-hover:scale-110 transition-transform shrink-0">
+                🎁
               </div>
             </Link>
 
-            {/* Quick Links Grid */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 flex-1">
               <Link
                 href="/shop"
-                className="group rounded-2xl bg-[#131320]/90 border border-white/10 hover:border-amber-400/45 p-4 flex flex-col justify-between transition-all hover:-translate-y-0.5"
+                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-white/10 p-4 flex flex-col justify-between transition-all group"
               >
-                <ShoppingBag className="w-5 h-5 text-amber-300" />
+                <ShoppingBag className="w-5 h-5 text-amber-300 group-hover:scale-110 transition-transform" />
                 <div className="mt-3">
-                  <div className="text-xs font-black text-white">MichShop</div>
-                  <div className="text-[10px] text-zinc-400">Truhen & Skins</div>
+                  <div className="text-xs font-black text-white">MichCoins Shop</div>
+                  <div className="text-[11px] text-zinc-400">Cosmetics & Truhen</div>
                 </div>
               </Link>
 
               <Link
                 href="/premium"
-                className="group rounded-2xl bg-[#131320]/90 border border-white/10 hover:border-orange-400/45 p-4 flex flex-col justify-between transition-all hover:-translate-y-0.5"
+                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-amber-400/20 p-4 flex flex-col justify-between transition-all group"
               >
-                <Crown className="w-5 h-5 text-orange-300" />
+                <Crown className="w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform" />
                 <div className="mt-3">
-                  <div className="text-xs font-black text-white">mich.io PRO</div>
-                  <div className="text-[10px] text-zinc-400">2x Coins & Slots</div>
+                  <div className="text-xs font-black text-amber-300">mich.io PRO</div>
+                  <div className="text-[11px] text-zinc-400">2x Coins & Unbegrenzt</div>
                 </div>
               </Link>
 
               <Link
                 href="/gift"
-                className="group rounded-2xl bg-[#131320]/90 border border-white/10 hover:border-pink-400/45 p-4 flex flex-col justify-between transition-all hover:-translate-y-0.5"
+                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-white/10 p-4 flex flex-col justify-between transition-all group"
               >
-                <Gift className="w-5 h-5 text-pink-300" />
+                <Gift className="w-5 h-5 text-pink-400 group-hover:scale-110 transition-transform" />
                 <div className="mt-3">
                   <div className="text-xs font-black text-white">Geschenke</div>
-                  <div className="text-[10px] text-zinc-400">Code einlösen</div>
+                  <div className="text-[11px] text-zinc-400">Codes einlösen</div>
                 </div>
               </Link>
 
               <Link
                 href="/dashboard/upload"
-                className="group rounded-2xl bg-[#131320]/90 border border-white/10 hover:border-[#fa5c5c]/45 p-4 flex flex-col justify-between transition-all hover:-translate-y-0.5"
+                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-white/10 p-4 flex flex-col justify-between transition-all group"
               >
-                <Compass className="w-5 h-5 text-[#fa5c5c]" />
+                <UploadCloud className="w-5 h-5 text-[#fa5c5c] group-hover:scale-110 transition-transform" />
                 <div className="mt-3">
-                  <div className="text-xs font-black text-white">Studio</div>
-                  <div className="text-[10px] text-zinc-400">Game uploaden</div>
+                  <div className="text-xs font-black text-white">Creator Studio</div>
+                  <div className="text-[11px] text-zinc-400">Spiel veröffentlichen</div>
                 </div>
               </Link>
             </div>
           </div>
+        </section>
+      )}
+
+      {/* Modern Filter Bar */}
+      <section className="bg-[#13131f]/85 border border-white/10 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Flame className="w-4 h-4 text-[#fa5c5c]" />
+          <h2 className="text-sm font-black text-white">
+            {q
+              ? `Suchergebnisse für "${q}"`
+              : tag
+              ? `Tag: #${tag}`
+              : `Spiele entdecken (${filteredGames.length})`}
+          </h2>
+          {hasActiveFilter && (
+            <Link
+              href="/"
+              className="text-[11px] font-bold text-[#fa5c5c] hover:underline ml-2"
+            >
+              Filter zurücksetzen
+            </Link>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Link
+            href={filter === 'verified' ? '/' : '/?filter=verified'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
+              filter === 'verified'
+                ? 'bg-sky-500/20 border-sky-400/40 text-sky-300'
+                : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/10'
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
+            <span>Verified</span>
+          </Link>
+
+          <Link
+            href={filter === 'web' ? '/' : '/?filter=web'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
+              filter === 'web'
+                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/10'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Browser</span>
+          </Link>
+
+          <Link
+            href={status === 'in_development' ? '/' : '/?status=in_development'}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
+              status === 'in_development'
+                ? 'bg-amber-500/20 border-amber-400/40 text-amber-300'
+                : 'bg-white/[0.04] border-white/10 text-zinc-300 hover:bg-white/10'
+            }`}
+          >
+            <Wrench className="w-3.5 h-3.5 text-amber-400" />
+            <span>In Entwicklung</span>
+          </Link>
+
+          <div className="hidden sm:block w-px h-5 bg-white/10 mx-1" />
+
+          {GENRES.map((g) => {
+            const active = genre.toLowerCase() === g.toLowerCase();
+            return (
+              <Link
+                key={g}
+                href={g === 'All' ? '/' : `/?genre=${encodeURIComponent(g)}`}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  active
+                    ? 'bg-[#fa5c5c] text-white'
+                    : 'bg-white/[0.04] text-zinc-400 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                {g}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Games Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-64 rounded-2xl bg-[#141422]/80 border border-white/10 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : filteredGames.length === 0 ? (
+        <div className="text-center py-20 rounded-3xl bg-[#141422]/60 border border-white/10 space-y-3">
+          <Gamepad2 className="w-12 h-12 mx-auto text-zinc-600" />
+          <h3 className="text-lg font-black text-white">Keine Spiele gefunden</h3>
+          <p className="text-xs text-zinc-400">
+            Passe deine Filter an oder lade das erste Spiel in dieser Kategorie hoch.
+          </p>
         </div>
       ) : (
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#1c1329] via-[#151524] to-[#11111a] border border-white/10 p-7 sm:p-10 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#fa5c5c]">
-                <Search className="w-3.5 h-3.5" />
-                <span>Marktplatz-Filter aktiv</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">
-                {searchQuery
-                  ? `Suchergebnisse für „${searchQuery}“`
-                  : isWebOnly
-                  ? 'Direkt im Browser spielbar'
-                  : isDevOnly
-                  ? 'Spiele in Entwicklung (Alpha & Beta)'
-                  : isVerifiedOnly
-                  ? 'Verifizierte Spiele'
-                  : `Genre: ${activeGenre}`}
-              </h1>
-            </div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white border border-white/15 self-start sm:self-auto"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>Alle Filter zurücksetzen</span>
-            </Link>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredGames.map((game) => (
+            <GameCard key={game.id} game={game} />
+          ))}
         </div>
       )}
-
-      {/* Supabase Status Banner */}
-      {!isConnectedToSupabase && (
-        <div className="bg-[#181826] border border-amber-500/30 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400">
-              <Database className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white">Supabase Connection Ready to Configure</h4>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Execute the SQL script in <code className="text-amber-300">supabase/schema.sql</code> in your Supabase project.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/dashboard/upload"
-            className="text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 px-3.5 py-2 rounded-lg border border-amber-500/20 whitespace-nowrap"
-          >
-            Open Developer Studio →
-          </Link>
-        </div>
-      )}
-
-      {/* Modern Storefront Filter & Grid */}
-      <div id="browse-section" className="space-y-6">
-        <div className="rounded-2xl bg-[#12121e]/90 border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#fa5c5c]/15 text-[#fa5c5c] flex items-center justify-center">
-              <Flame className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-white leading-tight">
-                Spiele entdecken ({games.length})
-              </h2>
-              <p className="text-[11px] text-zinc-400">
-                Indie-Games für Browser, Windows, macOS & Linux
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
-            <Link
-              href={isVerifiedOnly ? '/' : '/?verified=true'}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                isVerifiedOnly
-                  ? 'bg-sky-500 text-white shadow-md'
-                  : 'bg-black/40 text-sky-400 hover:text-white border border-sky-500/20'
-              }`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Verified</span>
-            </Link>
-
-            <Link
-              href={isWebOnly ? '/' : '/?web=1'}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                isWebOnly
-                  ? 'bg-emerald-500 text-black shadow-md'
-                  : 'bg-black/40 text-emerald-400 hover:text-white border border-emerald-500/20'
-              }`}
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Browser</span>
-            </Link>
-
-            <Link
-              href={isDevOnly ? '/' : '/?dev=1'}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                isDevOnly
-                  ? 'bg-amber-400 text-black shadow-md'
-                  : 'bg-black/40 text-amber-300 hover:text-white border border-amber-400/20'
-              }`}
-            >
-              <Wrench className="w-3.5 h-3.5" />
-              <span>In Entwicklung</span>
-            </Link>
-
-            {POPULAR_GENRES.map((g) => {
-              const isSelected =
-                activeGenre.toLowerCase() === g.toLowerCase() &&
-                !isWebOnly &&
-                !isDevOnly &&
-                !isVerifiedOnly;
-              return (
-                <Link
-                  key={g}
-                  href={g === 'All' ? '/' : `/?genre=${g}`}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
-                    isSelected
-                      ? 'bg-[#fa5c5c] text-white shadow-md'
-                      : 'bg-black/40 text-zinc-400 hover:text-white border border-white/5'
-                  }`}
-                >
-                  {g}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {games.length === 0 ? (
-          <div className="rounded-3xl bg-[#141420] border border-white/10 p-12 text-center space-y-3">
-            <p className="text-lg font-extrabold text-white">Keine passenden Spiele gefunden</p>
-            <p className="text-xs text-zinc-400">
-              Versuche einen anderen Suchbegriff oder setze die Filter zurück.
-            </p>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 mt-2 px-4 py-2 rounded-xl bg-[#fa5c5c] text-white text-xs font-bold"
-            >
-              Alle Spiele anzeigen
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {games.map((game) => (
-              <GameCard key={game.id} game={game} />
-            ))}
-          </div>
-        )}
-      </div>
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-12 text-zinc-400 text-sm">
+          Lade Spiele...
+        </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }

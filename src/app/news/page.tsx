@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { readSiteConfig } from '@/lib/siteConfigStore';
 import {
   Newspaper,
   Crown,
@@ -14,8 +13,6 @@ import {
   CalendarClock,
   PackagePlus,
 } from 'lucide-react';
-
-export const dynamic = 'force-dynamic';
 
 interface NewsPost {
   id: string;
@@ -102,20 +99,7 @@ const NEWS_POSTS: NewsPost[] = [
 ];
 
 export default function NewsPage() {
-  const siteConfig = readSiteConfig();
-  const adminPosts: NewsPost[] = (siteConfig.customNews || []).map((n) => ({
-    id: n.id,
-    date: n.date,
-    badge: n.badge || 'ADMIN NEWS',
-    badgeColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
-    title: n.title,
-    summary: n.summary,
-    highlights: n.highlights || [],
-    ctaLabel: n.ctaLabel || 'Entdecken',
-    ctaHref: n.ctaHref || '/',
-    icon: 'redesign',
-  }));
-  const allPosts = [...adminPosts, ...NEWS_POSTS];
+  const allPosts = NEWS_POSTS;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 space-y-8">
