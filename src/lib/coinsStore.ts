@@ -3,6 +3,7 @@
 import { TrophyRarity } from './achievements';
 import { getUnlockedAchievements, getAllAchievements } from './achievementsStore';
 import { createClient } from './supabase/client';
+import { isPremiumUser } from './premiumStore';
 
 export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
   bronze: 10,
