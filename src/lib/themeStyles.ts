@@ -182,6 +182,7 @@ export interface QuickPreset {
   font: string;
   pattern: string;
   borderStyle: string;
+  vipOnly?: boolean;
 }
 
 export const QUICK_THEME_PRESETS: QuickPreset[] = [
@@ -250,6 +251,78 @@ export const QUICK_THEME_PRESETS: QuickPreset[] = [
     font: 'fredoka',
     pattern: 'dots',
     borderStyle: 'rounded',
+  },
+  {
+    id: 'vip-diamond',
+    name: 'Diamond Frost',
+    icon: '💎',
+    bgColor: '#061326',
+    textColor: '#e0f2fe',
+    accentColor: '#22d3ee',
+    font: 'orbitron',
+    pattern: 'cyber-grid',
+    borderStyle: 'glow',
+    vipOnly: true,
+  },
+  {
+    id: 'vip-royal-gold',
+    name: 'Royal Gold',
+    icon: '👑',
+    bgColor: '#140f06',
+    textColor: '#fef3c7',
+    accentColor: '#fbbf24',
+    font: 'cinzel',
+    pattern: 'stars',
+    borderStyle: 'glow',
+    vipOnly: true,
+  },
+  {
+    id: 'vip-neon-tokyo',
+    name: 'Neon Tokyo',
+    icon: '🌆',
+    bgColor: '#11061c',
+    textColor: '#fce7f3',
+    accentColor: '#a855f7',
+    font: 'orbitron',
+    pattern: 'scanlines',
+    borderStyle: 'glow',
+    vipOnly: true,
+  },
+  {
+    id: 'vip-aurora',
+    name: 'Aurora Borealis',
+    icon: '🌌',
+    bgColor: '#051414',
+    textColor: '#d1fae5',
+    accentColor: '#10b981',
+    font: 'fredoka',
+    pattern: 'dots',
+    borderStyle: 'glass',
+    vipOnly: true,
+  },
+  {
+    id: 'vip-blood-moon',
+    name: 'Crimson Eclipse',
+    icon: '🩸',
+    bgColor: '#140509',
+    textColor: '#ffe4e6',
+    accentColor: '#f43f5e',
+    font: 'creepster',
+    pattern: 'bricks',
+    borderStyle: 'sharp',
+    vipOnly: true,
+  },
+  {
+    id: 'vip-vaporwave',
+    name: 'Vaporwave Sunset',
+    icon: '🌴',
+    bgColor: '#190b28',
+    textColor: '#f5d0fe',
+    accentColor: '#f472b6',
+    font: 'press-start-2p',
+    pattern: 'pixel-tiles',
+    borderStyle: 'glow',
+    vipOnly: true,
   },
 ];
 

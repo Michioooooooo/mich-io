@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import {
   isPremiumUser,
+  isStudioVipUser,
   getGameAnalytics,
   getGameMediaShowcase,
   saveGameMediaShowcase,
@@ -238,8 +239,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [copiedCouponId, setCopiedCouponId] = useState<string | null>(null);
 
-  // Premium PRO Features State
+  // Premium PRO & VIP Features State
   const [isPremium, setIsPremium] = useState(false);
+  const [isStudioVip, setIsStudioVip] = useState(false);
+  const [vipPromoPreset, setVipPromoPreset] = useState<QuickPreset | null>(null);
   const [analyticsData, setAnalyticsData] = useState<GameAnalyticsData>({
     plays: 0,
     totalSeconds: 0,
@@ -250,7 +253,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [mediaSavedMsg, setMediaSavedMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const updatePrem = () => setIsPremium(isPremiumUser());
+    const updatePrem = () => {
+      setIsPremium(isPremiumUser());
+      setIsStudioVip(isStudioVipUser());
+    };
     updatePrem();
     window.addEventListener('mich-premium-updated', updatePrem);
     return () => window.removeEventListener('mich-premium-updated', updatePrem);
@@ -1436,29 +1442,83 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               <span>1-Klick Themen-Vorlagen (Presets)</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
-              {QUICK_THEME_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setBgColor(p.bgColor);
-                    setTextColor(p.textColor);
-                    setAccentColor(p.accentColor);
-                    setThemeFont(p.font);
-                    setThemePattern(p.pattern);
-                    setThemeBorderStyle(p.borderStyle);
-                  }}
-                  className="p-3 rounded-2xl border border-white/10 bg-black/40 hover:bg-white/10 hover:border-white/20 transition-all text-left flex flex-col items-start gap-1 cursor-pointer group hover:scale-[1.02]"
-                >
-                  <span className="text-lg group-hover:scale-110 transition-transform">{p.icon}</span>
-                  <span className="text-xs font-bold text-white leading-tight mt-0.5">{p.name}</span>
-                  <div className="flex items-center gap-1 mt-1">
-                    <span style={{ backgroundColor: p.bgColor }} className="w-2.5 h-2.5 rounded-full border border-white/20" />
-                    <span style={{ backgroundColor: p.accentColor }} className="w-2.5 h-2.5 rounded-full border border-white/20" />
-                  </div>
-                </button>
-              ))}
+              {QUICK_THEME_PRESETS.map((p) => {
+                const lockedForUser = Boolean(p.vipOnly && !isStudioVip);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      if (lockedForUser) {
+                        setVipPromoPreset(p);
+                        return;
+                      }
+                      setBgColor(p.bgColor);
+                      setTextColor(p.textColor);
+                      setAccentColor(p.accentColor);
+                      setThemeFont(p.font);
+                      setThemePattern(p.pattern);
+                      setThemeBorderStyle(p.borderStyle);
+                    }}
+                    className={`relative p-3 rounded-2xl border transition-all text-left flex flex-col items-start gap-1 cursor-pointer group hover:scale-[1.02] ${
+                      p.vipOnly
+                        ? 'border-cyan-400/35 bg-gradient-to-br from-[#0b1f33]/80 to-[#141422] hover:border-cyan-300/60'
+                        : 'border-white/10 bg-black/40 hover:bg-white/10 hover:border-white/20'
+                    }`}
+                  >
+                    {p.vipOnly && (
+                      <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/40 text-cyan-200">
+                        {lockedForUser ? <Lock className="w-2.5 h-2.5" /> : '💎'}
+                        <span>VIP</span>
+                      </span>
+                    )}
+                    <span className="text-lg group-hover:scale-110 transition-transform">{p.icon}</span>
+                    <span className="text-xs font-bold text-white leading-tight mt-0.5 pr-6">{p.name}</span>
+                    <div className="flex items-center gap-1 mt-1">
+                      <span style={{ backgroundColor: p.bgColor }} className="w-2.5 h-2.5 rounded-full border border-white/20" />
+                      <span style={{ backgroundColor: p.accentColor }} className="w-2.5 h-2.5 rounded-full border border-white/20" />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
+
+            {vipPromoPreset && (
+              <div className="mt-4 rounded-2xl bg-gradient-to-r from-[#0a2239] via-[#13182d] to-[#1a1030] border-2 border-cyan-400/45 p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-400 text-black">
+                      💎 NUR FÜR TEAM VIP
+                    </span>
+                    <span className="text-xs font-bold text-cyan-200">
+                      {vipPromoPreset.icon} {vipPromoPreset.name}
+                    </span>
+                  </div>
+                  <h4 className="text-sm sm:text-base font-black text-white">
+                    Hol dir 💎 Studio VIP / Ultra für exklusive VIP-Themes!
+                  </h4>
+                  <p className="text-xs text-zinc-300 max-w-xl leading-relaxed">
+                    Mit <strong>Studio VIP / Ultra (19,99 € / Woche)</strong> schaltest du sofort alle 6 VIP-Design-Vorlagen, 1x wöchentlichen Startseiten-Spotlight, Early Access zu Live-Events und alle PRO-Funktionen frei!
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href="/premium"
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 text-black font-black text-xs shadow-lg whitespace-nowrap"
+                  >
+                    💎 Jetzt VIP holen →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setVipPromoPreset(null)}
+                    className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-300 cursor-pointer"
+                  >
+                    Später
+                  </button>
+                </div>
+              </div>
+            )}
 
 
           </div>

@@ -43,6 +43,11 @@ export function isPremiumUser(): boolean {
   return getPremiumStatus().isPremium === true;
 }
 
+export function isStudioVipUser(): boolean {
+  const s = getPremiumStatus();
+  return s.isPremium === true && s.tier === 'studio-vip';
+}
+
 export function activatePremium(sessionId?: string): PremiumStatus {
   const status: PremiumStatus = {
     isPremium: true,
