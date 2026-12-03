@@ -28,9 +28,33 @@ interface NewsPost {
   ctaLabel: string;
   ctaHref: string;
   icon: 'slots' | 'shop' | 'redesign';
+  embedUrl?: string;
+  embedLabel?: string;
 }
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 const NEWS_POSTS: NewsPost[] = [
+  {
+    id: 'mineblock-time-fracture-2026',
+    date: '3. Dezember 2026',
+    badge: '🎬 GROSSE ANKÜNDIGUNG · MINEBLOCK',
+    badgeColor: 'bg-sky-500/25 text-sky-200 border-sky-400/50',
+    title: 'Mineblock 1 – Chapter 7 Saison 4: TIME FRACTURE! (Video-Präsentation)',
+    summary:
+      'Großes Update für Mineblock 1 auf mich.io: Neue Saison-4-Lobby mit Cloud-Accounts, der TIME FRACTURE Item-Shop, 4 neue Spielmodi und flüssiges 60-FPS-Gameplay – schau dir jetzt die komplette Video-Präsentation direkt hier an!',
+    highlights: [
+      '🌌 Neue Saison-4-Lobby & Mine Launcher mit automatischer Cloud-Anmeldung (Supabase).',
+      '💎 TIME FRACTURE Item-Shop & Saison-4 Battle Pass mit 100 Stufen.',
+      '🌀 4 Spielmodi: Zero-Point Nexus, Chaos Rotation, Glitch Infection & Rumble-Parkour.',
+      '⚔️ Über 60 FPS Live-Gameplay, Biome-Portale [E] & Kopfgeld-Jagd [B].',
+    ],
+    ctaLabel: 'Mineblock jetzt spielen',
+    ctaHref: '/games/mineblock',
+    icon: 'redesign',
+    embedUrl: `${BASE_PATH}/mineblock-praesentation.html`,
+    embedLabel: 'Mineblock 1 • Chapter 7 Saison 4: TIME FRACTURE',
+  },
   {
     id: 'winter-fracture-freeze-2026',
     date: '2. Dezember 2026',
@@ -249,6 +273,28 @@ export default function NewsPage() {
               <h2 className="text-xl sm:text-2xl font-black text-white">{post.title}</h2>
               <p className="text-sm text-zinc-300 leading-relaxed">{post.summary}</p>
             </div>
+
+            {post.embedUrl && (
+              <div className="rounded-2xl overflow-hidden border-2 border-sky-400/35 bg-[#050814] shadow-2xl">
+                <div className="px-4 py-2.5 bg-sky-950/60 border-b border-sky-400/20 flex items-center justify-between gap-2 text-xs font-bold text-sky-200">
+                  <span className="truncate">🎬 {post.embedLabel || post.title}</span>
+                  <a
+                    href={post.embedUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] font-black text-sky-300 hover:text-white underline shrink-0"
+                  >
+                    ↗ Vollbild öffnen
+                  </a>
+                </div>
+                <iframe
+                  src={post.embedUrl}
+                  title={post.embedLabel || post.title}
+                  className="w-full aspect-video border-0 bg-[#050814]"
+                  allowFullScreen
+                />
+              </div>
+            )}
 
             <ul className="space-y-2 bg-black/35 border border-white/5 rounded-2xl p-4 sm:p-5">
               {post.highlights.map((point, idx) => (

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mineblock 1 • Präsentation (Chapter 7 Saison 4: TIME FRACTURE)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 15%, #1e1b4b 0%, #050814 60%, #02040a 100%);
+      color: #f8fafc;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+    .deck {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 60px;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1400px;
+      height: 100%;
+      flex-direction: column;
+      justify-content: center;
+      gap: 28px;
+      animation: fadeIn 0.35s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tag {
+      display: inline-block;
+      width: fit-content;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(40px, 5vw, 68px);
+      font-weight: 900;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 55%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    h2 {
+      font-size: clamp(28px, 3.4vw, 44px);
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .subtitle {
+      font-size: clamp(18px, 2vw, 24px);
+      color: #cbd5e1;
+      max-width: 820px;
+      line-height: 1.5;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .points {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .point {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-left: 4px solid #38bdf8;
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 17px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+    .point strong { color: #ffffff; }
+    .shotWrap {
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(56, 189, 248, 0.4);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      background: #020617;
+    }
+    .shotWrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 62vh;
+      object-fit: contain;
+    }
+    .ctaRow {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .ctaBtn {
+      padding: 14px 26px;
+      border-radius: 14px;
+      border: none;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      box-shadow: 0 10px 28px rgba(14, 165, 233, 0.35);
+    }
+    .controls {
+      height: 60px;
+      padding: 0 32px;
+      background: rgba(5, 8, 20, 0.88);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .navBtns { display: flex; gap: 10px; align-items: center; }
+    .navBtn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .navBtn:hover { background: rgba(56, 189, 248, 0.25); }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <!-- Folie 1: Titel -->
+    <section class="slide active">
+      <span class="tag">🎮 Spiel-Vorstellung • 2026</span>
+      <h1>MINEBLOCK 1<br>Chapter 7 Saison 4: TIME FRACTURE</h1>
+      <p class="subtitle">
+        Mein eigenes Voxel- &amp; Survival-Spiel mit eigenem Windows-Launcher, Cloud-Speicherständen, 4 Spielmodi und 100-Stufen Battle Pass — jetzt komplett kostenlos auf <strong>mich.io</strong>.
+      </p>
+      <div class="ctaRow">
+        <button class="ctaBtn" onclick="nextSlide()">Präsentation starten →</button>
+      </div>
+    </section>
+
+    <!-- Folie 2: Lobby -->
+    <section class="slide">
+      <span class="tag">🌌 Überblick &amp; Lobby</span>
+      <h2>Moderne Saison-4-Lobby &amp; Cloud-Accounts</h2>
+      <div class="split">
+        <div class="points">
+          <div class="point"><strong>Eigener Mine Launcher:</strong> Startet das Spiel direkt als App mit automatischer Anmeldung über <strong>Supabase (`player_accounts`)</strong>.</div>
+          <div class="point"><strong>Alles an einem Ort:</strong> Oben direkte Tabs für <em>Spielen</em>, <em>Battle Pass</em>, <em>Spind</em>, <em>Shop</em>, <em>Quests</em>, <em>Portale</em> und <em>News</em>.</div>
+          <div class="point"><strong>Live-Fortschritt:</strong> Level, Minebucks, Quests und Skins werden automatisch in der Cloud gespeichert.</div>
+        </div>
+        <div class="shotWrap">
+          <img src="01_Mineblock_Saison4_Lobby_1080p.png" alt="Mineblock Saison 4 Lobby (1:1)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Folie 3: Item-Shop -->
+    <section class="slide">
+      <span class="tag">💎 Item-Shop &amp; Anpassung</span>
+      <h2>Der neue TIME FRACTURE Item-Shop</h2>
+      <div class="split">
+        <div class="points">
+          <div class="point"><strong>Komplett neu aufgebaut:</strong> Übersichtliche Kategorien für <em>Outfits &amp; Skins</em>, <em>Relikte</em>, <em>Bundles</em> und <em>Spind</em>.</div>
+          <div class="point"><strong>Suche &amp; Filter:</strong> Spieler können nach Namen, Seltenheit oder maximalem Minebucks-Preis filtern.</div>
+          <div class="point"><strong>Saison-4 Battle Pass:</strong> 100 Stufen mit Belohnungen, exklusiv über <strong>mich.io</strong> freischaltbar.</div>
+        </div>
+        <div class="shotWrap">
+          <img src="02_Mineblock_Item_Shop_1080p.png" alt="Mineblock Item-Shop (1:1)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Folie 4: Spielmodi -->
+    <section class="slide">
+      <span class="tag">🌀 Abwechslung</span>
+      <h2>4 Spielmodi in der neuen Modus-Auswahl</h2>
+      <div class="split">
+        <div class="points">
+          <div class="point"><strong>🌌 Zero-Point Nexus (Solo):</strong> Der offizielle Saison-4-Hauptmodus mit Zeitrissen und Battle-Pass-XP.</div>
+          <div class="point"><strong>🌀 Chaos Rotation:</strong> Alle 45 Sekunden greift ein neuer verrückter Spiel-Modifikator.</div>
+          <div class="point"><strong>☣️ Glitch Infection:</strong> Überlebe den Zombie-/Bot-Ausbruch bis die Zeit abläuft.</div>
+          <div class="point"><strong>⏱️ Rumble-Parkour:</strong> Speedrun-Strecken mit Millisekunden-Timer und Bestzeiten.</div>
+        </div>
+        <div class="shotWrap">
+          <img src="03_Mineblock_Modus_Auswahl_1080p.png" alt="Mineblock Modus-Auswahl (1:1)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Folie 5: Echtes Gameplay -->
+    <section class="slide">
+      <span class="tag">⚔️ Live-Gameplay</span>
+      <h2>In der Runde: Erkunden, Bauen &amp; Kämpfen</h2>
+      <div class="split">
+        <div class="points">
+          <div class="point"><strong>Flüssiges Gameplay:</strong> Über 60 FPS mit sauberem HUD (Herzen, Waffe, Pass-Fortschritt und Hotbar).</div>
+          <div class="point"><strong>Biome-Portale [E] &amp; Kopfgeld [B]:</strong> Blitzschnell zwischen Zonen reisen und Kopfgeld-Ziele jagen.</div>
+          <div class="point"><strong>Live-Demo:</strong> Jetzt direkt eine echte Runde im Spiel zeigen!</div>
+        </div>
+        <div class="shotWrap">
+          <img src="04_Mineblock_Gameplay_1080p.png" alt="Mineblock Live Gameplay (1:1)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Folie 6: Ende / Call to Action -->
+    <section class="slide">
+      <span class="tag">🚀 Vielen Dank!</span>
+      <h2>Jetzt kostenlos testen auf mich.io!</h2>
+      <p class="subtitle">
+        Mineblock 1 ist ab sofort komplett <strong>kostenlos auf mich.io</strong> spielbar – inklusive eigenem Launcher, 4 Spielmodi und Cloud-Saves.<br><br>
+        <strong>Habt ihr Fragen oder wollt ihr es direkt ausprobieren?</strong>
+      </p>
+      <div class="ctaRow">
+        <button class="ctaBtn" onclick="goToSlide(0)">↺ Zurück zum Anfang</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <div>Steuerung: <strong>← / →</strong> oder <strong>Leertaste</strong> • Vollbild: <strong>F11</strong></div>
+    <div id="slideCounter">Folie 1 / 6</div>
+    <div class="navBtns">
+      <button class="navBtn" id="autoPlayBtn" onclick="toggleAutoPlay()">▶ Auto-Play</button>
+      <button class="navBtn" onclick="prevSlide()">← Zurück</button>
+      <button class="navBtn" onclick="nextSlide()">Weiter →</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    let autoTimer = null;
+    function showSlide(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      document.getElementById('slideCounter').textContent = `Folie ${idx + 1} / ${slides.length}`;
+    }
+    function nextSlide() { showSlide(idx + 1 >= slides.length ? 0 : idx + 1); }
+    function prevSlide() { showSlide(idx - 1 < 0 ? 0 : idx - 1); }
+    function goToSlide(n) { showSlide(n); }
+    function toggleAutoPlay() {
+      const btn = document.getElementById('autoPlayBtn');
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = '▶ Auto-Play';
+      } else {
+        autoTimer = setInterval(nextSlide, 5000);
+        btn.textContent = '⏸ Pause';
+      }
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+      else if (e.key === 'ArrowLeft') prevSlide();
+    });
+  </script>
+</body>
+</html>
