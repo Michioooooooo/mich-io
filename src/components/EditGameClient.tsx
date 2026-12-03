@@ -61,6 +61,12 @@ import {
   generateRandomBetaKey,
 } from '@/lib/betaKeysStore';
 import {
+  DevCoupon,
+  getGameCoupons,
+  createGameCoupon,
+  deleteGameCoupon,
+} from '@/lib/devCouponsStore';
+import {
   getGameDiscount,
   saveGameDiscount,
   calculateDiscountedPrice,
@@ -224,6 +230,14 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [dlcDownloadUrl, setDlcDownloadUrl] = useState('');
   const [savingDlc, setSavingDlc] = useState(false);
 
+  // Dev Coupons & Rabattcodes State
+  const [devCoupons, setDevCoupons] = useState<DevCoupon[]>([]);
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponDiscount, setNewCouponDiscount] = useState(50);
+  const [newCouponMaxUses, setNewCouponMaxUses] = useState(10);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [copiedCouponId, setCopiedCouponId] = useState<string | null>(null);
+
   // Premium PRO Features State
   const [isPremium, setIsPremium] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<GameAnalyticsData>({
@@ -241,6 +255,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
     window.addEventListener('mich-premium-updated', updatePrem);
     return () => window.removeEventListener('mich-premium-updated', updatePrem);
   }, []);
+
+  useEffect(() => {
+    if (game?.id) {
+      setDevCoupons(getGameCoupons(game.id));
+    }
+  }, [game?.id]);
 
   // 1. Fetch Auth & Game
   useEffect(() => {
@@ -2885,6 +2905,156 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* SECTION 7B: Dev-Coupons & Rabattcodes */}
+        <div className="bg-[#181826] border border-emerald-400/25 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
+            <div>
+              <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <Tag className="w-5 h-5 text-emerald-400" />
+                <span>🎟️ Dev-Coupons &amp; Rabattcodes</span>
+              </h3>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Erstelle eigene Gutscheincodes (z. B. WINTER50 oder FREEVIP) für dein Spiel &amp; DLCs. Bei 100 % Rabatt wird das Spiel gratis freigeschaltet!
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-black/30 border border-white/10 rounded-2xl p-4">
+            <div className="sm:col-span-4 space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Code
+              </label>
+              <input
+                type="text"
+                value={newCouponCode}
+                onChange={(e) => {
+                  setNewCouponCode(e.target.value.toUpperCase());
+                  setCouponError(null);
+                }}
+                placeholder="z. B. WINTER50"
+                className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-black tracking-wider text-white uppercase focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div className="sm:col-span-3 space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Rabatt (%)
+              </label>
+              <select
+                value={newCouponDiscount}
+                onChange={(e) => setNewCouponDiscount(Number(e.target.value))}
+                className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-400"
+              >
+                <option value={25}>-25 % Rabatt</option>
+                <option value={50}>-50 % Rabatt</option>
+                <option value={75}>-75 % Rabatt</option>
+                <option value={100}>100 % (Gratis!)</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2 space-y-1">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Max. Einlösungen
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={9999}
+                value={newCouponMaxUses}
+                onChange={(e) => setNewCouponMaxUses(Math.max(0, Number(e.target.value) || 0))}
+                title="0 = Unbegrenzt"
+                className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <div className="sm:col-span-3 flex items-end">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!game) return;
+                  const res = createGameCoupon(game.id, newCouponCode, newCouponDiscount, newCouponMaxUses);
+                  if (!res.success) {
+                    setCouponError(res.error || 'Coupon konnte nicht erstellt werden.');
+                    return;
+                  }
+                  setDevCoupons(getGameCoupons(game.id));
+                  setNewCouponCode('');
+                  setCouponError(null);
+                }}
+                className="w-full py-2 px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Code erstellen</span>
+              </button>
+            </div>
+          </div>
+
+          {couponError && (
+            <div className="text-xs font-bold text-red-300 bg-red-500/15 border border-red-400/30 px-3 py-2 rounded-xl">
+              {couponError}
+            </div>
+          )}
+
+          {devCoupons.length === 0 ? (
+            <div className="text-center py-5 bg-black/20 rounded-2xl border border-white/5 text-xs text-zinc-400">
+              Noch keine Dev-Coupons erstellt.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {devCoupons.map((cpn) => (
+                <div
+                  key={cpn.id}
+                  className="rounded-2xl bg-black/30 border border-emerald-400/25 p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono font-black text-sm text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 rounded-lg">
+                        {cpn.code}
+                      </span>
+                      <span className="text-xs font-black text-white">
+                        {cpn.discountPercent >= 100 ? '🎁 100 % GRATIS' : `-${cpn.discountPercent} %`}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400">
+                      Eingelöst: {cpn.usedCount} / {cpn.maxUses > 0 ? cpn.maxUses : '∞'}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(cpn.code);
+                        setCopiedCouponId(cpn.id);
+                        setTimeout(() => setCopiedCouponId(null), 1500);
+                      }}
+                      className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 cursor-pointer"
+                      title="Code kopieren"
+                    >
+                      {copiedCouponId === cpn.id ? (
+                        <Check className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!game) return;
+                        deleteGameCoupon(game.id, cpn.id);
+                        setDevCoupons(getGameCoupons(game.id));
+                      }}
+                      className="p-2 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+                      title="Coupon löschen"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

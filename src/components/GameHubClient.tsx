@@ -88,6 +88,7 @@ import {
   isGameSessionClaimed,
   resellPurchasedGame,
 } from '@/lib/gamePurchasesStore';
+import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
 import { playAchievementSound } from '@/lib/achievements';
 
 interface GameHubClientProps {
@@ -127,6 +128,12 @@ export default function GameHubClient({
   const [betaKeyInput, setBetaKeyInput] = useState('');
   const [betaError, setBetaError] = useState<string | null>(null);
   const [hasPurchased, setHasPurchased] = useState(false);
+  const [couponCodeInput, setCouponCodeInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<DevCoupon | null>(null);
+  const [couponNotice, setCouponNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [purchaseNotice, setPurchaseNotice] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -296,10 +303,39 @@ export default function GameHubClient({
   const discountedEur = hasDiscount
     ? calculateDiscountedPrice(basePriceEur, discountPercent)
     : basePriceEur;
-  const finalPriceEur =
+  const finalPriceBeforeCoupon =
     game.pricing_type === 'paid' && viewerIsPro
       ? Math.max(0.5, Number((discountedEur * 0.9).toFixed(2)))
       : discountedEur;
+  const finalPriceEur = appliedCoupon
+    ? appliedCoupon.discountPercent >= 100
+      ? 0
+      : Math.max(0.5, calculateDiscountedPrice(finalPriceBeforeCoupon, appliedCoupon.discountPercent))
+    : finalPriceBeforeCoupon;
+
+  const handleRedeemCoupon = () => {
+    const res = redeemGameCoupon(game.id, couponCodeInput);
+    if (!res.success || !res.coupon) {
+      setCouponNotice({ type: 'error', text: res.error || 'Code ungültig.' });
+      return;
+    }
+    setAppliedCoupon(res.coupon);
+    setCouponCodeInput('');
+    if (res.unlockedFree) {
+      setHasPurchased(true);
+      playAchievementSound();
+      setCouponNotice({
+        type: 'success',
+        text: `🎁 Code "${res.coupon.code}" eingelöst (100 % Rabatt) – Spiel freigeschaltet!`,
+      });
+    } else {
+      playCoinSound();
+      setCouponNotice({
+        type: 'success',
+        text: `🎟️ Code "${res.coupon.code}" aktiv (-${res.coupon.discountPercent} % Rabatt)!`,
+      });
+    }
+  };
   const requiresBetaKey = betaConfig.isBetaLocked && !betaUnlocked && !isOwner;
   const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased && !isOwner;
   const requiresPurchaseHeroGate = requiresPurchase && !allowDemoPlay && !isDemoOnlyComingSoon;
@@ -1171,7 +1207,10 @@ export default function GameHubClient({
                   {dlcs.map((dlc) => {
                     const owned = ownedDlcIds.includes(dlc.id) || isOwner;
                     const badge = DLC_TYPE_LABELS[dlc.type] || DLC_TYPE_LABELS.dlc;
-                    const effectiveCoins = getDlcEffectivePriceCoins(dlc, viewerIsPro);
+                    const baseEffectiveCoins = getDlcEffectivePriceCoins(dlc, viewerIsPro);
+                    const effectiveCoins = appliedCoupon
+                      ? Math.max(0, Math.round(baseEffectiveCoins * (1 - appliedCoupon.discountPercent / 100)))
+                      : baseEffectiveCoins;
                     return (
                       <div
                         key={dlc.id}
@@ -1218,7 +1257,10 @@ export default function GameHubClient({
                             <button
                               type="button"
                               onClick={() => {
-                                const res = buyDlcWithCoins(dlc, viewerIsPro);
+                                const res = buyDlcWithCoins(
+                                  { ...dlc, price_coins: effectiveCoins },
+                                  false
+                                );
                                 if (res.success) {
                                   setOwnedDlcIds(getOwnedDlcIds());
                                   setDlcNotice({
@@ -1327,8 +1369,53 @@ export default function GameHubClient({
                   </div>
                 )}
 
+                {((game.pricing_type === 'paid' && !hasPurchased) || dlcs.length > 0) && !isOwner && (
+                  <div className="p-3 rounded-2xl bg-black/35 border border-emerald-400/25 space-y-2">
+                    <div className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+                      🎟️ Rabattcode einlösen
+                    </div>
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold text-emerald-200 bg-emerald-500/15 border border-emerald-400/30 px-3 py-2 rounded-xl">
+                        <span>
+                          {appliedCoupon.code} ({appliedCoupon.discountPercent >= 100 ? '100 % GRATIS' : `-${appliedCoupon.discountPercent} %`})
+                        </span>
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={couponCodeInput}
+                          onChange={(e) => {
+                            setCouponCodeInput(e.target.value.toUpperCase());
+                            setCouponNotice(null);
+                          }}
+                          placeholder="Code z. B. WINTER50"
+                          className="flex-1 min-w-0 bg-black/45 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-white uppercase focus:outline-none focus:border-emerald-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleRedeemCoupon}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs cursor-pointer shrink-0"
+                        >
+                          Einlösen
+                        </button>
+                      </div>
+                    )}
+                    {couponNotice && (
+                      <p
+                        className={`text-[11px] font-bold ${
+                          couponNotice.type === 'success' ? 'text-emerald-300' : 'text-red-300'
+                        }`}
+                      >
+                        {couponNotice.text}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <span className="text-xs font-bold uppercase tracking-wider opacity-60 block">
-                  Builds & Downloads ({downloadableFiles.length})
+                  Builds &amp; Downloads ({downloadableFiles.length})
                 </span>
 
                 {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (
