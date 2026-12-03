@@ -247,7 +247,9 @@ export default function PremiumPage() {
             </h1>
 
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Schalte unbegrenzte Game-Uploads, Pro-Analytics, Trailer-Showcases und wöchentliche Startseiten-Spotlights frei.
+              Schalte <strong className="text-amber-300">2x Trophäen-Coins</strong>,{' '}
+              <strong className="text-amber-300">+50 🪙 Daily Bonus</strong>, unbegrenzte Game-Uploads, Pro-Analytics,{' '}
+              <strong className="text-cyan-300">6 exklusive VIP-Theme-Presets</strong> und wöchentliche Startseiten-Spotlights frei.
             </p>
           </div>
 
@@ -292,7 +294,7 @@ export default function PremiumPage() {
                     if (res.success) {
                       setFeedback({
                         type: 'success',
-                        text: `🎁 Monats-Loot erhalten${res.itemName ? `: ${res.itemName} ausgerüstet` : ''}!`,
+                        text: `🎁 Monats-Loot erhalten: +${res.coinsAdded} 🪙${res.itemName ? ` & ${res.itemName} ausgerüstet` : ''}!`,
                       });
                       refreshStatus();
                     } else {
@@ -305,7 +307,7 @@ export default function PremiumPage() {
                       : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
                   }`}
                 >
-                  {canClaimLoot ? '🎁 Monats-Item abholen' : '🎁 Monats-Item abgeholt ✓'}
+                  {canClaimLoot ? '🎁 Monats-Loot abholen (+250 🪙 + Item)' : '🎁 Monats-Loot abgeholt ✓'}
                 </button>
                 <button
                   type="button"
@@ -474,19 +476,19 @@ export default function PremiumPage() {
             <ul className="space-y-2.5 text-xs text-zinc-200 pt-2 border-t border-white/10">
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-amber-300 shrink-0" />
-                <span><strong>∞ Unbegrenzte</strong> Game-Upload-Slots</span>
+                <span><strong>2x Trophäen-Coins</strong> &amp; <strong>+50 🪙</strong> Daily Bonus</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>Pro Creator Analytics &amp; 7-Tage-Trends</span>
+                <span><strong>+250 🪙 + Item</strong> Monats-Loot-Drop</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>YouTube-Trailer &amp; Screenshot-Galerie</span>
+                <span><strong>∞ Unbegrenzte</strong> Game-Slots &amp; Pro Analytics</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>Goldenes PRO-Siegel &amp; -10 % Rabatt</span>
+                <span>Trailer-Showcase, PRO-Siegel &amp; -10 % Rabatt</span>
               </li>
             </ul>
           </div>
@@ -551,15 +553,15 @@ export default function PremiumPage() {
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-cyan-300 shrink-0" />
+                <span><strong>6 exklusive VIP-Theme-Presets</strong> im Editor</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-cyan-300 shrink-0" />
                 <span><strong>1x Startseiten-Spotlight</strong> pro Woche</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-cyan-300 shrink-0" />
-                <span>Exklusiver 💎 Studio-VIP-Status</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-cyan-300 shrink-0" />
-                <span>Early Access zu Live-Events &amp; Betas</span>
+                <span>💎 TEAM VIP Animation &amp; Event Early Access</span>
               </li>
             </ul>
           </div>
@@ -613,32 +615,32 @@ export default function PremiumPage() {
         </div>
       </div>
 
-      {/* Perk Bento Grid (No Coins during freeze) */}
+      {/* Perk Bento Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            icon: Zap,
+            icon: Coins,
+            color: 'text-amber-300',
+            title: '+50 🪙 Daily & 2x Coins',
+            desc: '5x höherer Tagesbonus & doppelte MichCoins bei jeder Trophäe.',
+          },
+          {
+            icon: Sparkles,
             color: 'text-cyan-300',
-            title: 'Startseiten-Spotlight',
-            desc: 'Mit Studio VIP / Ultra jede Woche dein Spiel prominent auf der Startseite.',
+            title: '6 VIP-Theme-Presets',
+            desc: 'Diamond Frost, Royal Gold, Neon Tokyo & mehr exklusiv für TEAM VIP.',
           },
           {
             icon: BarChart3,
             color: 'text-sky-300',
-            title: 'Pro Creator Analytics',
-            desc: 'Echtzeit-Spielstarts, Spielzeit & 7-Tage-Verlauf direkt im Studio.',
+            title: 'Pro Analytics & ∞ Slots',
+            desc: 'Unbegrenzte Game-Uploads, 7-Tage-Statistiken, Trailer & Galerien.',
           },
           {
-            icon: Film,
+            icon: Zap,
             color: 'text-pink-300',
-            title: 'Trailer & ∞ Game-Slots',
-            desc: 'Unbegrenzt Spiele hochladen + YouTube-Trailer & Screenshot-Galerie.',
-          },
-          {
-            icon: Crown,
-            color: 'text-amber-300',
-            title: 'Creator-Siegel & Rabatte',
-            desc: 'Goldenes PRO-Siegel auf Spielen, -10 % Rabatt & Early Access zu Events.',
+            title: 'Spotlight & Early Access',
+            desc: 'Wöchentlicher Startseiten-Spotlight + früher Zugang zu Live-Events.',
           },
         ].map((perk) => {
           const Icon = perk.icon;
@@ -676,12 +678,15 @@ export default function PremiumPage() {
         <div className="divide-y divide-white/10 text-xs sm:text-sm">
           {[
             { feat: 'Spiele im Browser & Downloads', free: true, pro: true, vip: true },
+            { feat: 'Täglicher Gratis-Bonus', free: '+10 🪙 / Tag', pro: '+50 🪙 / Tag', vip: '+50 🪙 / Tag' },
+            { feat: 'Trophäen-Coin-Belohnung', free: '1x', pro: '2x Doppelt', vip: '2x Doppelt' },
+            { feat: 'Monatlicher Loot-Drop', free: false, pro: '+250 🪙 + Item', vip: '+250 🪙 + Item' },
             { feat: 'Kostenlose Game-Slots', free: '2 Spiele', pro: '∞ Unbegrenzt', vip: '∞ Unbegrenzt' },
             { feat: 'Pro Creator Analytics & Trailer', free: false, pro: true, vip: true },
-            { feat: 'Goldenes PRO Creator-Siegel', free: false, pro: true, vip: true },
             { feat: 'DLC- & Spiele-Rabatt', free: '—', pro: '-10 %', vip: '-10 %' },
+            { feat: '6 exklusive VIP-Theme-Presets', free: false, pro: false, vip: true },
             { feat: 'Startseiten-Spotlight Boost', free: false, pro: false, vip: '1x / Woche' },
-            { feat: 'Early Access zu Live-Events', free: false, pro: false, vip: true },
+            { feat: 'Early Access & TEAM VIP Animation', free: false, pro: false, vip: true },
           ].map((row) => (
             <div key={row.feat} className="grid grid-cols-12 items-center px-6 py-3.5 gap-2">
               <div className="col-span-6 font-semibold text-zinc-200">{row.feat}</div>
