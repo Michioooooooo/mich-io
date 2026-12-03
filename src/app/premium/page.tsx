@@ -577,6 +577,23 @@ export default function PremiumPage() {
                 >
                   ✨ TEAM VIP Animation abspielen
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!confirm('Möchtest du deine 💎 Studio VIP / Ultra Mitgliedschaft wirklich kündigen?')) {
+                      return;
+                    }
+                    deactivatePremium();
+                    refreshStatus();
+                    setFeedback({
+                      type: 'success',
+                      text: 'Deine Studio VIP / Ultra Mitgliedschaft wurde gekündigt.',
+                    });
+                  }}
+                  className="w-full py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-300 font-bold text-[11px] cursor-pointer"
+                >
+                  VIP-Mitgliedschaft kündigen
+                </button>
               </div>
             ) : (
               <button
