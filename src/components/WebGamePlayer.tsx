@@ -21,8 +21,9 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { unlockAchievement, recordGamePlayed } from '@/lib/achievementsStore';
-import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser } from '@/lib/premiumStore';
-import { hasCrtFilterUnlocked } from '@/lib/coinsStore';
+import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser, isStudioVipUser } from '@/lib/premiumStore';
+import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
+import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { createClient } from '@/lib/supabase/client';
 
 interface WebGamePlayerProps {
@@ -246,6 +247,9 @@ export default function WebGamePlayer({
             displayName: profile?.display_name || profile?.username || 'Player',
             avatarUrl: profile?.avatar_url || null,
             isPro: isPremiumUser(),
+            isStudioVip: isStudioVipUser(),
+            coins: getCoinsBalance(),
+            ownedDlcIds: getOwnedDlcIds(),
           },
         },
         '*'
@@ -256,11 +260,16 @@ export default function WebGamePlayer({
   const sendOwnershipToIframe = () => {
     if (!iframeRef.current?.contentWindow) return;
     try {
+      const ownedDlcIds = getOwnedDlcIds();
       iframeRef.current.contentWindow.postMessage(
         {
           type: 'MICH_OWNERSHIP_STATUS',
           hasFullVersion: Boolean(hasFullVersion),
           isDemoMode: Boolean(isDemoMode && !hasFullVersion),
+          isPro: isPremiumUser(),
+          isStudioVip: isStudioVipUser(),
+          coins: getCoinsBalance(),
+          ownedDlcIds,
           gameSlug,
         },
         '*'
@@ -270,6 +279,9 @@ export default function WebGamePlayer({
 
   useEffect(() => {
     sendOwnershipToIframe();
+    const syncDlc = () => sendOwnershipToIframe();
+    window.addEventListener('mich-dlc-updated', syncDlc);
+    return () => window.removeEventListener('mich-dlc-updated', syncDlc);
   }, [hasFullVersion, isDemoMode, gameSlug]);
 
   useEffect(() => {
@@ -288,7 +300,7 @@ export default function WebGamePlayer({
       } else if (e.data && e.data.type === 'GET_AUTH_USER') {
         sendAuthToIframe();
         sendOwnershipToIframe();
-      } else if (e.data && e.data.type === 'MICH_CHECK_OWNERSHIP') {
+      } else if (e.data && (e.data.type === 'MICH_CHECK_OWNERSHIP' || e.data.type === 'MICH_CHECK_DLCS')) {
         sendOwnershipToIframe();
       } else if (
         e.data &&

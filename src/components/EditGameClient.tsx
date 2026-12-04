@@ -2949,6 +2949,15 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                       <div className="text-xs font-black text-amber-300 pt-1">
                         {d.price_coins} 🪙 MichCoins
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard?.writeText(d.id)}
+                        className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono text-zinc-400 hover:text-white bg-white/5 px-2 py-0.5 rounded-md cursor-pointer"
+                        title="DLC-ID für JavaScript kopieren"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>ID: {d.id}</span>
+                      </button>
                     </div>
                     <button
                       type="button"
@@ -2967,6 +2976,39 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               })}
             </div>
           )}
+
+          {/* JavaScript SDK Snippet for DLCs, PRO, VIP & Achievements */}
+          <div className="rounded-2xl bg-black/45 border border-sky-400/25 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-black text-sky-300">
+                <Code className="w-4 h-4" />
+                <span>JavaScript-Code für DLCs, PRO, VIP &amp; Trophäen (HTML5-Spiel)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const snippet = `<script>\nwindow.addEventListener('message', (e) => {\n  if (e.data?.type === 'MICH_OWNERSHIP_STATUS') {\n    const { ownedDlcIds, hasFullVersion, isPro, isStudioVip, coins } = e.data;\n    if (ownedDlcIds.includes('${dlcs[0]?.id || 'DEINE_DLC_ID'}')) {\n      console.log('DLC freigeschaltet!');\n    }\n    if (isStudioVip) console.log('TEAM VIP aktiv!');\n  }\n});\nwindow.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');\n</script>`;
+                  navigator.clipboard?.writeText(snippet);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 text-[11px] font-bold cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                <span>JS-Code kopieren</span>
+              </button>
+            </div>
+            <pre className="bg-[#080b14] border border-white/10 rounded-xl p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto leading-relaxed">{`<script>
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'MICH_OWNERSHIP_STATUS') {
+    const { ownedDlcIds, hasFullVersion, isPro, isStudioVip, coins } = e.data;
+    if (ownedDlcIds.includes('${dlcs[0]?.id || 'DEINE_DLC_ID'}')) {
+      // DLC-Inhalt im Spiel freischalten!
+    }
+    if (isStudioVip) { /* TEAM VIP Bonus */ }
+  }
+});
+window.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');
+</script>`}</pre>
+          </div>
         </div>
 
         {/* SECTION 7B: Dev-Coupons & Rabattcodes */}
