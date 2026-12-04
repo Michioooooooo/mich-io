@@ -337,7 +337,7 @@ export default function GameHubClient({
     }
   };
   const requiresBetaKey = betaConfig.isBetaLocked && !betaUnlocked && !isOwner;
-  const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased && !isOwner;
+  const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased;
   const requiresPurchaseHeroGate = requiresPurchase && !allowDemoPlay && !isDemoOnlyComingSoon;
   const resaleCoinsValue = Math.max(50, Math.round(finalPriceEur * 80));
 
@@ -798,6 +798,19 @@ export default function GameHubClient({
             >
               <span>🎁 Als Geschenk kaufen (Gift-Link)</span>
             </button>
+
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  markGamePurchased(game.id, `owner-test-${Date.now()}`);
+                  setHasPurchased(true);
+                }}
+                className="w-full py-2 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-300 font-bold text-[11px] cursor-pointer"
+              >
+                🛠️ Entwickler-Test: Kostenlos freischalten
+              </button>
+            )}
 
             {demoFiles.length > 0 && (
               <div className="pt-2 space-y-2 border-t border-white/10">
