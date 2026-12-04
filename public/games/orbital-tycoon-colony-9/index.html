@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBITAL TYCOON: COLONY 9</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #060913;
+      color: #f1f5f9;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    /* Top HUD */
+    .hud {
+      height: 54px;
+      background: linear-gradient(90deg, #0b1224, #101932, #0b1224);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      color: #38bdf8;
+    }
+    .badge-demo {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fcd34d;
+      font-weight: 800;
+    }
+    .badge-full {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      font-weight: 800;
+    }
+    .resources {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .res-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .res-rate { font-size: 10px; opacity: 0.75; font-weight: 700; }
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f8fafc;
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+      color: #03101d;
+      border: none;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-warn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #09090b;
+      border: none;
+    }
+
+    /* Main Workspace */
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      background: #050812;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      cursor: crosshair;
+      box-shadow: 0 0 60px rgba(14, 165, 233, 0.12);
+    }
+
+    /* Bottom Build Dock */
+    .dock {
+      height: 82px;
+      background: rgba(10, 15, 28, 0.96);
+      border-top: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .build-card {
+      min-width: 112px;
+      height: 64px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: 0.15s;
+      flex-shrink: 0;
+    }
+    .build-card:hover { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.45); }
+    .build-card.active {
+      background: rgba(34, 211, 238, 0.2);
+      border: 2px solid #22d3ee;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+    }
+    .build-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; }
+    .build-cost { font-size: 10px; color: #cbd5e1; font-weight: 700; }
+
+    /* Side Tech Panel */
+    .side-panel {
+      width: 270px;
+      background: rgba(11, 16, 30, 0.96);
+      border-left: 1px solid rgba(56, 189, 248, 0.22);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .side-panel.hidden { display: none; }
+    .tech-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tech-card.done { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+    .tech-title { font-size: 12px; font-weight: 800; color: #fff; }
+    .tech-desc { font-size: 10px; color: #94a3b8; line-height: 1.35; }
+
+    /* Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      max-width: 440px;
+      width: 100%;
+      background: linear-gradient(180deg, #111a33, #0a1020);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal h2 { font-size: 22px; font-weight: 900; color: #fff; }
+    .modal p { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .phase-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(8, 13, 26, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .toast {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #38bdf8;
+      color: #e0f2fe;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- Top HUD -->
+  <div class="hud">
+    <div class="brand">
+      <span>🏭 ORBITAL TYCOON: COLONY 9</span>
+      <span id="editionBadge" class="badge-full">VOLLVERSION</span>
+    </div>
+
+    <div class="resources">
+      <div class="res-pill" title="Eisen">⚙️ <span id="resIron">120</span> <span class="res-rate" id="rateIron">+0/s</span></div>
+      <div class="res-pill" title="Kristalle">💎 <span id="resCrystal">40</span> <span class="res-rate" id="rateCrystal">+0/s</span></div>
+      <div class="res-pill" title="Energie-Bilanz">⚡ <span id="resEnergy">+4</span></div>
+      <div class="res-pill" title="Forschung">🔬 <span id="resResearch">0</span> <span class="res-rate" id="rateResearch">+0/s</span></div>
+      <div class="res-pill" title="Kern-HP">🏛️ <span id="resCoreHp">500/500</span></div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="btn btn-primary" id="btnNextWave">⚔️ Welle starten</button>
+      <button class="btn" id="btnOrbital" style="display:none">🌌 Orbital-Schlag</button>
+      <button class="btn" id="btnTech">🔬 Forschung</button>
+      <button class="btn" id="btnSandbox">🧪 Sandbox</button>
+      <button class="btn" id="btnSound">🔊</button>
+      <button class="btn" id="btnReset">↺ Neu</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="main">
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="phase-banner" id="phaseBanner">☀️ TAG 1 • Bau-Phase (25s)</div>
+      <canvas id="gameCanvas"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <!-- Tech Tree Side Panel -->
+    <div class="side-panel hidden" id="techPanel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:13px;color:#38bdf8;">🔬 Tech-Tree</strong>
+        <button class="btn" onclick="toggleTechPanel()">✕</button>
+      </div>
+      <div id="techList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Build Dock -->
+  <div class="dock" id="buildDock"></div>
+
+  <!-- Demo / GameOver Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div style="font-size:42px;" id="modalIcon">🚀</div>
+      <h2 id="modalTitle">Demo abgeschlossen!</h2>
+      <p id="modalText">Du hast Welle 2 in der kostenlosen Demo überlebt! Schalte jetzt die Vollversion für 9,99 € frei, um endlos viele Wellen, alle Tech-Upgrades und den Sandbox-Modus zu spielen.</p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-warn" id="modalPrimaryBtn" style="padding:10px 18px;font-size:13px;">💳 Vollversion (9,99 €) freischalten</button>
+        <button class="btn" id="modalSecondaryBtn" style="padding:10px 16px;font-size:12px;">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // MICH.IO OWNERSHIP & ACHIEVEMENTS BRIDGE
+    // ==========================================
+    let hasFullVersion = true;
+    let isDemoMode = false;
+    let isStudioVip = false;
+    const unlockedAchievements = new Set();
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'MICH_OWNERSHIP_STATUS') {
+        hasFullVersion = Boolean(e.data.hasFullVersion);
+        isDemoMode = Boolean(e.data.isDemoMode && !hasFullVersion);
+        isStudioVip = Boolean(e.data.isStudioVip);
+        updateEditionBadge();
+      }
+    });
+
+    try {
+      window.parent.postMessage({ type: 'GET_AUTH_USER' }, '*');
+      window.parent.postMessage({ type: 'MICH_CHECK_OWNERSHIP' }, '*');
+    } catch {}
+
+    function unlockMichAchievement(id, title, desc, icon, rarity, xp) {
+      if (unlockedAchievements.has(id)) return;
+      unlockedAchievements.add(id);
+      try {
+        window.parent.postMessage({
+          type: 'UNLOCK_ACHIEVEMENT',
+          achievementId: id,
+          details: { title, description: desc, icon, rarity, xp }
+        }, '*');
+      } catch {}
+    }
+
+    function updateEditionBadge() {
+      const el = document.getElementById('editionBadge');
+      if (isDemoMode) {
+        el.textContent = 'DEMO (BIS WELLE 2)';
+        el.className = 'badge-demo';
+      } else {
+        el.textContent = isStudioVip ? '💎 VIP EDITION' : 'VOLLVERSION';
+        el.className = 'badge-full';
+      }
+    }
+
+    // ==========================================
+    // SOUND ENGINE (WEB AUDIO)
+    // ==========================================
+    let soundOn = true;
+    let audioCtx = null;
+    function playTone(freq, dur, type = 'sine', vol = 0.06) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    // ==========================================
+    // GAME CONFIG & BUILDINGS
+    // ==========================================
+    const COLS = 16;
+    const ROWS = 10;
+    const CORE_X = 8;
+    const CORE_Y = 5;
+
+    const BUILDINGS = [
+      { id: 'solar', name: 'Solar', icon: '☀️', iron: 25, crystal: 0, energy: +5, color: '#facc15', desc: '+5⚡ (+8 auf Solar-Feld)' },
+      { id: 'mine', name: 'Erz-Mine', icon: '⛏️', iron: 30, crystal: 0, energy: -2, color: '#94a3b8', desc: '+3⚙️/s (x2 auf Erz-Ader)' },
+      { id: 'drill', name: 'Kristall', icon: '💎', iron: 55, crystal: 0, energy: -3, color: '#38bdf8', desc: '+2💎/s auf Kristall-Feld' },
+      { id: 'factory', name: 'Schmelze', icon: '🏭', iron: 80, crystal: 20, energy: -4, color: '#fb923c', desc: '+50% Nachbar-Produktion' },
+      { id: 'dronehub', name: 'Drohnen', icon: '🤖', iron: 85, crystal: 25, energy: -4, color: '#a78bfa', desc: 'Sammelt & repariert' },
+      { id: 'laser', name: 'Laser', icon: '🔫', iron: 45, crystal: 10, energy: -2, color: '#22d3ee', desc: 'Schneller Abwehr-Turm' },
+      { id: 'frost', name: 'Frost-Turm', icon: '❄️', iron: 60, crystal: 25, energy: -3, color: '#7dd3fc', desc: 'Verlangsamt Aliens 50%' },
+      { id: 'shield', name: 'Schild', icon: '🛡️', iron: 100, crystal: 40, energy: -5, color: '#34d399', desc: 'Heilt Kolonie-Kern' },
+      { id: 'lab', name: 'Labor', icon: '🔬', iron: 90, crystal: 35, energy: -4, color: '#f472b6', desc: '+2🔬 Forschung/s' },
+      { id: 'demolish', name: 'Abriss', icon: '🗑️', iron: 0, crystal: 0, energy: 0, color: '#ef4444', desc: 'Gebäude entfernen (70%)' },
+    ];
+
+    const TECHS = [
+      { id: 'solar_boost', name: '⚡ Hochleistungs-Solar', cost: 25, desc: '+50 % Energie-Ertrag aller Solar-Reaktoren.' },
+      { id: 'deep_drill', name: '⛏️ Tiefenbohrer', cost: 35, desc: '+50 % Eisen- & Kristall-Förderung.' },
+      { id: 'overcharge', name: '🔫 Überladene Laser', cost: 45, desc: '+50 % Schaden für alle Laser- & Frost-Türme.' },
+      { id: 'turbo_drones', name: '🤖 Turbo-Drohnen', cost: 55, desc: 'Drohnen fliegen doppelt so schnell & heilen stärker.' },
+      { id: 'titan_core', name: '🛡️ Titan-Kern', cost: 70, desc: '+300 maximale Kolonie-Kern HP.' },
+      { id: 'orbital_strike', name: '🌌 Orbital-Schlag', cost: 90, desc: 'Schaltet den Orbital-Laser-Knopf oben frei!' },
+    ];
+
+    // ==========================================
+    // STATE
+    // ==========================================
+    let state = {
+      iron: 140,
+      crystal: 40,
+      research: 0,
+      coreHp: 500,
+      maxCoreHp: 500,
+      day: 1,
+      phase: 'day', // 'day' | 'night'
+      phaseTimer: 25,
+      sandbox: false,
+      techs: {},
+      grid: [], // { terrain: 'normal'|'iron'|'crystal'|'solar', building: null | {...} }
+    };
+
+    let selectedTool = 'solar';
+    let enemies = [];
+    let lasers = [];
+    let particles = [];
+    let floatTexts = [];
+    let drones = [];
+    let orbitalCooldown = 0;
+    let gameOver = false;
+
+    function initGrid() {
+      state.grid = [];
+      for (let y = 0; y < ROWS; y++) {
+        const row = [];
+        for (let x = 0; x < COLS; x++) {
+          let terrain = 'normal';
+          const dist = Math.hypot(x - CORE_X, y - CORE_Y);
+          if (dist > 1.5) {
+            const r = Math.random();
+            if (r < 0.11) terrain = 'iron';
+            else if (r < 0.18) terrain = 'crystal';
+            else if (r < 0.25) terrain = 'solar';
+          }
+          row.push({ terrain, building: null });
+        }
+        state.grid.push(row);
+      }
+      state.grid[CORE_Y][CORE_X].building = { type: 'core', hp: 500, maxHp: 500, cooldown: 0 };
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem('orbital_tycoon_colony9_save_v1', JSON.stringify(state));
+      } catch {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem('orbital_tycoon_colony9_save_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.grid) && parsed.grid.length === ROWS) {
+            state = parsed;
+            syncDrones();
+            return true;
+          }
+        }
+      } catch {}
+      return false;
+    }
+
+    function syncDrones() {
+      let hubCount = 0;
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (state.grid[y][x].building?.type === 'dronehub') hubCount++;
+        }
+      }
+      while (drones.length < hubCount) {
+        drones.push({ x: CORE_X + 0.5, y: CORE_Y + 0.5, angle: Math.random() * 6.28, targetX: CORE_X, targetY: CORE_Y });
+      }
+      if (drones.length > hubCount) drones.length = hubCount;
+    }
+
+    // ==========================================
+    // UI SETUP
+    // ==========================================
+    function renderDock() {
+      const dock = document.getElementById('buildDock');
+      dock.innerHTML = '';
+      BUILDINGS.forEach((b, idx) => {
+        const card = document.createElement('div');
+        card.className = 'build-card' + (selectedTool === b.id ? ' active' : '');
+        card.onclick = () => { selectedTool = b.id; renderDock(); };
+        const costText = b.id === 'demolish'
+          ? '70% Rückgabe'
+          : `${b.iron}⚙️ ${b.crystal ? b.crystal + '💎' : ''}`;
+        card.innerHTML = `
+          <div class="build-top">
+            <span>${b.icon} ${b.name}</span>
+            <span style="opacity:0.5;font-size:9px;">[${idx === 9 ? 0 : idx + 1}]</span>
+          </div>
+          <div class="build-cost">${costText}</div>
+          <div style="font-size:9px;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.desc}</div>
+        `;
+        dock.appendChild(card);
+      });
+    }
+
+    function renderTechPanel() {
+      const list = document.getElementById('techList');
+      list.innerHTML = '';
+      TECHS.forEach((t) => {
+        const done = Boolean(state.techs[t.id]);
+        const card = document.createElement('div');
+        card.className = 'tech-card' + (done ? ' done' : '');
+        card.innerHTML = `
+          <div class="tech-title">${t.name}</div>
+          <div class="tech-desc">${t.desc}</div>
+          <button class="btn ${done ? '' : 'btn-primary'}" ${done ? 'disabled' : ''} style="margin-top:4px;">
+            ${done ? '✓ Erforscht' : `Erforschen (${t.cost} 🔬)`}
+          </button>
+        `;
+        if (!done) {
+          card.querySelector('button').onclick = () => {
+            if (!state.sandbox && state.research < t.cost) {
+              showToast('Nicht genug Forschung (🔬)!');
+              return;
+            }
+            if (!state.sandbox) state.research -= t.cost;
+            state.techs[t.id] = true;
+            if (t.id === 'titan_core') {
+              state.maxCoreHp += 300;
+              state.coreHp += 300;
+            }
+            if (t.id === 'orbital_strike') {
+              document.getElementById('btnOrbital').style.display = 'inline-block';
+            }
+            playTone(660, 0.18, 'triangle', 0.08);
+            showToast(`✅ ${t.name} erforscht!`);
+            unlockMichAchievement('orbital_tech', 'Chef-Forscher', 'Erste Technologie in Colony 9 erforscht', '🔬', 'silver', 50);
+            renderTechPanel();
+            saveGame();
+          };
+        }
+        list.appendChild(card);
+      });
+    }
+
+    function toggleTechPanel() {
+      document.getElementById('techPanel').classList.toggle('hidden');
+      renderTechPanel();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function openDemoModal(title, text, showCheckoutBtn = true) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalText').textContent = text;
+      const pBtn = document.getElementById('modalPrimaryBtn');
+      pBtn.style.display = showCheckoutBtn ? 'inline-block' : 'none';
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    document.getElementById('modalPrimaryBtn').onclick = () => {
+      try {
+        window.parent.postMessage({ type: 'MICH_OPEN_CHECKOUT' }, '*');
+      } catch {}
+    };
+    document.getElementById('modalSecondaryBtn').onclick = () => {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    };
+
+    document.getElementById('btnTech').onclick = toggleTechPanel;
+    document.getElementById('btnSound').onclick = () => {
+      soundOn = !soundOn;
+      document.getElementById('btnSound').textContent = soundOn ? '🔊' : '🔇';
+    };
+    document.getElementById('btnSandbox').onclick = () => {
+      if (isDemoMode) {
+        openDemoModal('Sandbox nur in der Vollversion!', 'Schalte ORBITAL TYCOON: COLONY 9 für 9,99 € frei, um den unbegrenzten Sandbox-Modus zu nutzen.');
+        return;
+      }
+      state.sandbox = !state.sandbox;
+      if (state.sandbox) {
+        state.iron = 9999;
+        state.crystal = 9999;
+        state.research = 999;
+        showToast('🧪 Sandbox-Modus AKTIV!');
+      } else {
+        showToast('🧪 Sandbox-Modus beendet');
+      }
+    };
+    document.getElementById('btnReset').onclick = () => {
+      if (!confirm('Kolonie wirklich komplett neu starten?')) return;
+      localStorage.removeItem('orbital_tycoon_colony9_save_v1');
+      location.reload();
+    };
+    document.getElementById('btnNextWave').onclick = () => {
+      if (state.phase === 'day') startNightWave();
+    };
+    document.getElementById('btnOrbital').onclick = () => {
+      if (orbitalCooldown > 0) return;
+      orbitalCooldown = 20;
+      enemies.forEach((en) => {
+        en.hp -= 160;
+        spawnParticles(en.x, en.y, '#38bdf8', 12);
+      });
+      playTone(180, 0.45, 'sawtooth', 0.1);
+      showToast('🌌 ORBITAL-SCHLAG ABGEFEUERT!');
+    };
+
+    // ==========================================
+    // ECONOMY & SIMULATION
+    // ==========================================
+    function calcRates() {
+      let energy = 4;
+      let ironRate = 1;
+      let crystalRate = 0;
+      let researchRate = 0;
+
+      const solarMult = state.techs.solar_boost ? 1.5 : 1;
+      const drillMult = state.techs.deep_drill ? 1.5 : 1;
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const cell = state.grid[y][x];
+          const b = cell.building;
+          if (!b || b.type === 'core') continue;
+          const cfg = BUILDINGS.find((i) => i.id === b.type);
+          if (!cfg) continue;
+
+          if (b.type === 'solar') {
+            energy += (cell.terrain === 'solar' ? 8 : 5) * solarMult;
+          } else {
+            energy += cfg.energy;
+          }
+        }
+      }
+
+      const powerFactor = energy >= 0 ? 1 : 0.4;
+
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const cell = state.grid[y][x];
+          const b = cell.building;
+          if (!b) continue;
+
+          // Check adjacent factory boost
+          let factoryBoost = 1;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nb = state.grid[y + dy]?.[x + dx]?.building;
+              if (nb && nb.type === 'factory') factoryBoost = 1.5;
+            }
+          }
+
+          if (b.type === 'mine') {
+            const base = cell.terrain === 'iron' ? 6 : 3;
+            ironRate += base * drillMult * factoryBoost * powerFactor;
+          } else if (b.type === 'drill') {
+            const base = cell.terrain === 'crystal' ? 3 : 0.8;
+            crystalRate += base * drillMult * factoryBoost * powerFactor;
+          } else if (b.type === 'lab') {
+            researchRate += 2 * factoryBoost * powerFactor;
+          }
+        }
+      }
+
+      return { energy: Math.round(energy), ironRate, crystalRate, researchRate };
+    }
+
+    function startNightWave() {
+      if (isDemoMode && state.day >= 3) {
+        openDemoModal(
+          'Demo abgeschlossen! 🚀',
+          'Du hast die 2 Demo-Tage überlebt! Hol dir jetzt die Vollversion für 9,99 €, um unendlich viele Wellen, den Tech-Tree und den Sandbox-Modus freizuschalten.'
+        );
+        return;
+      }
+      state.phase = 'night';
+      const count = 4 + state.day * 3;
+      for (let i = 0; i < count; i++) {
+        const edge = Math.floor(Math.random() * 4);
+        let x = 0, y = 0;
+        if (edge === 0) { x = Math.random() * COLS; y = -0.5; }
+        else if (edge === 1) { x = COLS + 0.5; y = Math.random() * ROWS; }
+        else if (edge === 2) { x = Math.random() * COLS; y = ROWS + 0.5; }
+        else { x = -0.5; y = Math.random() * ROWS; }
+
+        const isBrute = state.day >= 2 && i % 4 === 0;
+        enemies.push({
+          x, y,
+          hp: (isBrute ? 110 : 45) + state.day * 15,
+          maxHp: (isBrute ? 110 : 45) + state.day * 15,
+          speed: isBrute ? 0.65 : 1.05,
+          slowTimer: 0,
+          dmg: isBrute ? 18 : 10,
+          isBrute,
+          hitCooldown: 0,
+        });
+      }
+      playTone(220, 0.3, 'sawtooth', 0.08);
+      showToast(`👾 NACHT ${state.day}: ${count} Aliens greifen an!`);
+    }
+
+    function spawnParticles(x, y, color, count = 6) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * 6.28;
+        const s = 0.5 + Math.random() * 2.5;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, color });
+      }
+    }
+
+    // ==========================================
+    // CANVAS & INPUT
+    // ==========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let tileSize = 48;
+
+    function resizeCanvas() {
+      const wrap = document.getElementById('canvasWrap');
+      const w = wrap.clientWidth - 20;
+      const h = wrap.clientHeight - 20;
+      tileSize = Math.max(28, Math.floor(Math.min(w / COLS, h / ROWS)));
+      canvas.width = COLS * tileSize;
+      canvas.height = ROWS * tileSize;
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    canvas.addEventListener('click', (e) => {
+      if (gameOver) return;
+      const rect = canvas.getBoundingClientRect();
+      const gx = Math.floor((e.clientX - rect.left) / tileSize);
+      const gy = Math.floor((e.clientY - rect.top) / tileSize);
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+
+      const cell = state.grid[gy][gx];
+      if (selectedTool === 'demolish') {
+        if (cell.building && cell.building.type !== 'core') {
+          const cfg = BUILDINGS.find((i) => i.id === cell.building.type);
+          if (cfg) {
+            state.iron += Math.round(cfg.iron * 0.7);
+            state.crystal += Math.round(cfg.crystal * 0.7);
+          }
+          cell.building = null;
+          syncDrones();
+          playTone(300, 0.1, 'square', 0.05);
+          saveGame();
+        }
+        return;
+      }
+
+      if (cell.building) {
+        showToast('Hier steht bereits ein Gebäude!');
+        return;
+      }
+
+      const cfg = BUILDINGS.find((b) => b.id === selectedTool);
+      if (!cfg) return;
+      if (!state.sandbox && (state.iron < cfg.iron || state.crystal < cfg.crystal)) {
+        showToast('Nicht genug Eisen/Kristall!');
+        return;
+      }
+      if (!state.sandbox) {
+        state.iron -= cfg.iron;
+        state.crystal -= cfg.crystal;
+      }
+      cell.building = { type: cfg.id, hp: 120, maxHp: 120, cooldown: 0 };
+      syncDrones();
+      spawnParticles(gx + 0.5, gy + 0.5, cfg.color, 8);
+      playTone(520, 0.1, 'triangle', 0.06);
+      unlockMichAchievement('orbital_first_build', 'Erster Spatenstich', 'Erstes Gebäude in Colony 9 gebaut', '🏗️', 'bronze', 25);
+      if (cfg.id === 'dronehub') {
+        unlockMichAchievement('orbital_drone', 'Automatisierung', 'Drohnen-Hub in Colony 9 gebaut', '🤖', 'silver', 50);
+      }
+      saveGame();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const idx = e.key === '0' ? 9 : parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < BUILDINGS.length) {
+        selectedTool = BUILDINGS[idx].id;
+        renderDock();
+      }
+    });
+
+    // ==========================================
+    // MAIN LOOP
+    // ==========================================
+    let lastTime = performance.now();
+    let saveTick = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (!gameOver) {
+        update(dt);
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function update(dt) {
+      const rates = calcRates();
+      state.iron += rates.ironRate * dt;
+      state.crystal += rates.crystalRate * dt;
+      state.research += rates.researchRate * dt;
+
+      if (orbitalCooldown > 0) {
+        orbitalCooldown = Math.max(0, orbitalCooldown - dt);
+        const btn = document.getElementById('btnOrbital');
+        btn.textContent = orbitalCooldown > 0 ? `🌌 ${Math.ceil(orbitalCooldown)}s` : '🌌 Orbital-Schlag';
+      }
+
+      // Shield healing
+      let shieldCount = 0;
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (state.grid[y][x].building?.type === 'shield') shieldCount++;
+        }
+      }
+      if (shieldCount > 0 && state.coreHp < state.maxCoreHp) {
+        state.coreHp = Math.min(state.maxCoreHp, state.coreHp + shieldCount * 4 * dt);
+      }
+
+      // Phase Timer
+      if (state.phase === 'day') {
+        state.phaseTimer -= dt;
+        document.getElementById('phaseBanner').textContent = `☀️ TAG ${state.day} • Bau-Phase (${Math.ceil(state.phaseTimer)}s)`;
+        if (state.phaseTimer <= 0) {
+          startNightWave();
+        }
+      } else {
+        document.getElementById('phaseBanner').textContent = `👾 NACHT ${state.day} • ${enemies.length} Aliens übrig`;
+        if (enemies.length === 0) {
+          unlockMichAchievement('orbital_night_1', 'Erste Nacht überlebt', 'Nacht 1 in Colony 9 erfolgreich abgewehrt', '🛡️', 'bronze', 35);
+          if (state.day >= 5) {
+            unlockMichAchievement('orbital_wave_5', 'Kolonie-Legende', 'Welle 5 in ORBITAL TYCOON: COLONY 9 überlebt', '👑', 'gold', 100);
+          }
+          state.day += 1;
+          state.phase = 'day';
+          state.phaseTimer = 25;
+          showToast(`☀️ Tag ${state.day} bricht an! +40 ⚙️ Bonus`);
+          state.iron += 40;
+          saveGame();
+        }
+      }
+
+      // Turrets Shooting
+      const dmgMult = state.techs.overcharge ? 1.5 : 1;
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const b = state.grid[y][x].building;
+          if (!b || (b.type !== 'laser' && b.type !== 'frost')) continue;
+          b.cooldown = Math.max(0, (b.cooldown || 0) - dt);
+          if (b.cooldown > 0) continue;
+
+          const range = b.type === 'laser' ? 4.2 : 3.5;
+          let target = null;
+          let bestDist = range;
+          for (const en of enemies) {
+            const d = Math.hypot(en.x - (x + 0.5), en.y - (y + 0.5));
+            if (d < bestDist) {
+              bestDist = d;
+              target = en;
+            }
+          }
+          if (target) {
+            b.cooldown = b.type === 'laser' ? 0.45 : 0.75;
+            const dmg = (b.type === 'laser' ? 22 : 12) * dmgMult;
+            target.hp -= dmg;
+            if (b.type === 'frost') target.slowTimer = 2.0;
+            lasers.push({
+              x1: x + 0.5, y1: y + 0.5,
+              x2: target.x, y2: target.y,
+              color: b.type === 'laser' ? '#22d3ee' : '#bae6fd',
+              life: 0.14
+            });
+            playTone(b.type === 'laser' ? 760 : 480, 0.05, 'sine', 0.025);
+          }
+        }
+      }
+
+      // Enemies Movement & Attack
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        if (en.hp <= 0) {
+          spawnParticles(en.x, en.y, '#f43f5e', 10);
+          state.iron += en.isBrute ? 14 : 6;
+          state.crystal += en.isBrute ? 5 : 2;
+          floatTexts.push({ x: en.x, y: en.y, text: `+${en.isBrute ? 14 : 6}⚙️`, life: 0.8 });
+          enemies.splice(i, 1);
+          continue;
+        }
+        en.slowTimer = Math.max(0, en.slowTimer - dt);
+        const spd = en.speed * (en.slowTimer > 0 ? 0.5 : 1);
+        const dx = CORE_X + 0.5 - en.x;
+        const dy = CORE_Y + 0.5 - en.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.7) {
+          en.x += (dx / dist) * spd * dt;
+          en.y += (dy / dist) * spd * dt;
+        } else {
+          en.hitCooldown -= dt;
+          if (en.hitCooldown <= 0) {
+            en.hitCooldown = 0.9;
+            state.coreHp = Math.max(0, state.coreHp - en.dmg);
+            spawnParticles(CORE_X + 0.5, CORE_Y + 0.5, '#ef4444', 6);
+            if (state.coreHp <= 0) {
+              gameOver = true;
+              openDemoModal('💥 Kolonie gefallen!', `Deine Kolonie wurde in Nacht ${state.day} überrannt. Starte eine neue Runde und baue mehr Laser- & Frost-Türme!`, false);
+            }
+          }
+        }
+      }
+
+      // Drones
+      const droneSpd = state.techs.turbo_drones ? 4.5 : 2.2;
+      drones.forEach((d) => {
+        d.angle += dt * droneSpd;
+        const tx = CORE_X + 0.5 + Math.cos(d.angle) * 3.2;
+        const ty = CORE_Y + 0.5 + Math.sin(d.angle) * 2.4;
+        d.x += (tx - d.x) * 2.5 * dt;
+        d.y += (ty - d.y) * 2.5 * dt;
+      });
+
+      // FX Decay
+      lasers = lasers.filter((l) => { l.life -= dt; return l.life > 0; });
+      particles = particles.filter((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; return p.life > 0; });
+      floatTexts = floatTexts.filter((f) => { f.y -= 0.7 * dt; f.life -= dt; return f.life > 0; });
+
+      // Update HUD
+      document.getElementById('resIron').textContent = Math.floor(state.iron);
+      document.getElementById('rateIron').textContent = `+${rates.ironRate.toFixed(1)}/s`;
+      document.getElementById('resCrystal').textContent = Math.floor(state.crystal);
+      document.getElementById('rateCrystal').textContent = `+${rates.crystalRate.toFixed(1)}/s`;
+      document.getElementById('resEnergy').textContent = (rates.energy >= 0 ? '+' : '') + rates.energy;
+      document.getElementById('resEnergy').style.color = rates.energy >= 0 ? '#6ee7b7' : '#fca5a5';
+      document.getElementById('resResearch').textContent = Math.floor(state.research);
+      document.getElementById('rateResearch').textContent = `+${rates.researchRate.toFixed(1)}/s`;
+      document.getElementById('resCoreHp').textContent = `${Math.ceil(state.coreHp)}/${state.maxCoreHp}`;
+
+      saveTick += dt;
+      if (saveTick >= 5) {
+        saveTick = 0;
+        saveGame();
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = state.phase === 'night' ? '#040610' : '#080e1e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Grid & Terrain
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          const cell = state.grid[y][x];
+          const px = x * tileSize;
+          const py = y * tileSize;
+
+          if (cell.terrain === 'iron') ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+          else if (cell.terrain === 'crystal') ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          else if (cell.terrain === 'solar') ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+          else ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+
+          ctx.fillRect(px + 1, py + 1, tileSize - 2, tileSize - 2);
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.strokeRect(px, py, tileSize, tileSize);
+
+          if (!cell.building && cell.terrain !== 'normal') {
+            ctx.font = `${Math.floor(tileSize * 0.34)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.globalAlpha = 0.55;
+            ctx.fillText(cell.terrain === 'iron' ? '⛰️' : cell.terrain === 'crystal' ? '💠' : '☀️', px + tileSize / 2, py + tileSize / 2);
+            ctx.globalAlpha = 1;
+          }
+
+          if (cell.building) {
+            if (cell.building.type === 'core') {
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+              ctx.fillRect(px + 3, py + 3, tileSize - 6, tileSize - 6);
+              ctx.font = `${Math.floor(tileSize * 0.58)}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('🏛️', px + tileSize / 2, py + tileSize / 2);
+            } else {
+              const cfg = BUILDINGS.find((b) => b.id === cell.building.type);
+              if (cfg) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.fillRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+                ctx.strokeStyle = cfg.color;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(px + 4, py + 4, tileSize - 8, tileSize - 8);
+                ctx.font = `${Math.floor(tileSize * 0.5)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(cfg.icon, px + tileSize / 2, py + tileSize / 2);
+              }
+            }
+          }
+        }
+      }
+
+      // Drones
+      drones.forEach((d) => {
+        ctx.font = `${Math.floor(tileSize * 0.4)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🤖', d.x * tileSize, d.y * tileSize);
+      });
+
+      // Enemies
+      enemies.forEach((en) => {
+        const ex = en.x * tileSize;
+        const ey = en.y * tileSize;
+        ctx.fillStyle = en.slowTimer > 0 ? '#7dd3fc' : en.isBrute ? '#f97316' : '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(ex, ey, tileSize * (en.isBrute ? 0.3 : 0.22), 0, Math.PI * 2);
+        ctx.fill();
+
+        // HP bar
+        const bw = tileSize * 0.55;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(ex - bw / 2, ey - tileSize * 0.36, bw, 4);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(ex - bw / 2, ey - tileSize * 0.36, bw * Math.max(0, en.hp / en.maxHp), 4);
+      });
+
+      // Lasers
+      lasers.forEach((l) => {
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(l.x1 * tileSize, l.y1 * tileSize);
+        ctx.lineTo(l.x2 * tileSize, l.y2 * tileSize);
+        ctx.stroke();
+      });
+
+      // Particles
+      particles.forEach((p) => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life * 2);
+        ctx.fillRect(p.x * tileSize - 2, p.y * tileSize - 2, 4, 4);
+        ctx.globalAlpha = 1;
+      });
+
+      // Float texts
+      floatTexts.forEach((f) => {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(f.text, f.x * tileSize, f.y * tileSize);
+      });
+    }
+
+    // Boot
+    if (!loadGame()) initGrid();
+    if (state.techs.orbital_strike) {
+      document.getElementById('btnOrbital').style.display = 'inline-block';
+    }
+    resizeCanvas();
+    renderDock();
+    updateEditionBadge();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
