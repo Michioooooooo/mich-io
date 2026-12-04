@@ -293,6 +293,19 @@
   <!-- Bottom Build Dock -->
   <div class="dock" id="buildDock"></div>
 
+  <!-- Start Screen / Hauptmenü -->
+  <div class="modal-backdrop open" id="startBackdrop">
+    <div class="modal" style="max-width:480px;">
+      <div style="font-size:48px;">🏭</div>
+      <h2>ORBITAL TYCOON: COLONY 9</h2>
+      <p>Baue Solarkraftwerke, Erz-Minen, Kristall-Bohrer &amp; Drohnen-Hubs. Verteidige deinen Kolonie-Kern mit Laser- &amp; Frost-Türmen gegen nächtliche Alien-Wellen!</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px;">
+        <button class="btn btn-primary" id="btnStartGame" style="padding:11px 22px;font-size:13px;">🚀 Kolonie starten</button>
+        <button class="btn" id="btnStartNew" style="padding:11px 16px;font-size:12px;display:none;">↺ Neu beginnen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Demo / GameOver Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
@@ -429,6 +442,7 @@
     let drones = [];
     let orbitalCooldown = 0;
     let gameOver = false;
+    let gameStarted = false;
 
     function initGrid() {
       state.grid = [];
@@ -804,7 +818,7 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (!gameOver) {
+      if (gameStarted && !gameOver) {
         update(dt);
       }
       draw();
@@ -1066,7 +1080,37 @@
     }
 
     // Boot
-    if (!loadGame()) initGrid();
+    const hasSave = loadGame();
+    if (!hasSave) initGrid();
+    if (hasSave) {
+      document.getElementById('btnStartGame').textContent = '▶ Kolonie fortsetzen';
+      document.getElementById('btnStartNew').style.display = 'inline-block';
+    }
+    document.getElementById('btnStartGame').onclick = () => {
+      gameStarted = true;
+      lastTime = performance.now();
+      document.getElementById('startBackdrop').classList.remove('open');
+      playTone(520, 0.15, 'triangle', 0.08);
+    };
+    document.getElementById('btnStartNew').onclick = () => {
+      localStorage.removeItem('orbital_tycoon_colony9_save_v1');
+      initGrid();
+      state.iron = 140;
+      state.crystal = 40;
+      state.research = 0;
+      state.coreHp = 500;
+      state.maxCoreHp = 500;
+      state.day = 1;
+      state.phase = 'day';
+      state.phaseTimer = 25;
+      state.techs = {};
+      enemies = [];
+      drones = [];
+      gameStarted = true;
+      lastTime = performance.now();
+      document.getElementById('startBackdrop').classList.remove('open');
+      playTone(520, 0.15, 'triangle', 0.08);
+    };
     if (state.techs.orbital_strike) {
       document.getElementById('btnOrbital').style.display = 'inline-block';
     }
