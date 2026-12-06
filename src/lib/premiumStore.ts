@@ -26,16 +26,16 @@ const MEDIA_PREFIX = 'mich_game_media_v1_';
 
 export function getPremiumStatus(): PremiumStatus {
   if (typeof window === 'undefined') {
-    return { isPremium: false, planName: 'Free', priceMonthly: '11,99 €' };
+    return { isPremium: false, planName: 'Free', priceMonthly: '13,79 €' };
   }
   try {
     const raw = localStorage.getItem(PREMIUM_KEY);
     if (!raw) {
-      return { isPremium: false, planName: 'Free', priceMonthly: '11,99 €' };
+      return { isPremium: false, planName: 'Free', priceMonthly: '13,79 €' };
     }
     return JSON.parse(raw);
   } catch {
-    return { isPremium: false, planName: 'Free', priceMonthly: '11,99 €' };
+    return { isPremium: false, planName: 'Free', priceMonthly: '13,79 €' };
   }
 }
 
@@ -55,7 +55,7 @@ export function activatePremium(sessionId?: string): PremiumStatus {
     activatedAt: new Date().toISOString(),
     sessionId,
     planName: 'mich.io PRO',
-    priceMonthly: '11,99 € / Monat',
+    priceMonthly: '13,79 € / Monat',
   };
   if (typeof window !== 'undefined') {
     localStorage.setItem(PREMIUM_KEY, JSON.stringify(status));
@@ -71,7 +71,7 @@ export function activateStudioVip(sessionId?: string): PremiumStatus {
     activatedAt: new Date().toISOString(),
     sessionId,
     planName: 'Studio VIP / Ultra',
-    priceMonthly: '19,99 € / Woche',
+    priceMonthly: '22,99 € / Woche',
   };
   if (typeof window !== 'undefined') {
     localStorage.setItem(PREMIUM_KEY, JSON.stringify(status));

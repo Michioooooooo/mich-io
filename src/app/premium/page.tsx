@@ -473,7 +473,7 @@ export default function PremiumPage() {
             <div>
               <h2 className="text-2xl font-black text-white">mich.io PRO</h2>
               <div className="flex items-baseline gap-1.5 mt-2">
-                <span className="text-4xl font-black text-amber-300">11,99 €</span>
+                <span className="text-4xl font-black text-amber-300">13,79 €</span>
                 <span className="text-xs text-zinc-400">/ Monat</span>
               </div>
               <p className="text-[11px] text-zinc-400 mt-1">
@@ -546,7 +546,7 @@ export default function PremiumPage() {
             <div>
               <h2 className="text-2xl font-black text-white">Studio VIP / Ultra</h2>
               <div className="flex items-baseline gap-1.5 mt-2">
-                <span className="text-4xl font-black text-cyan-300">19,99 €</span>
+                <span className="text-4xl font-black text-cyan-300">22,99 €</span>
                 <span className="text-xs text-zinc-400">/ Woche</span>
               </div>
               <p className="text-[11px] text-zinc-400 mt-1">

@@ -808,7 +808,7 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
               <span>MichCoins mit Echtgeld aufladen</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              5 Pakete von 0,99 € bis 19,99 € – sichere Bezahlung per Karte, Apple Pay oder Google Pay über Stripe.
+              5 Pakete von 1,14 € bis 22,99 € – sichere Bezahlung per Karte, Apple Pay oder Google Pay über Stripe.
             </p>
           </div>
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 rounded-full self-start sm:self-auto">
