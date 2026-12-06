@@ -231,6 +231,15 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [dlcDownloadUrl, setDlcDownloadUrl] = useState('');
   const [savingDlc, setSavingDlc] = useState(false);
 
+  // Inline Build / Download Edit State
+  const [editingFileId, setEditingFileId] = useState<string | null>(null);
+  const [editFileName, setEditFileName] = useState('');
+  const [editFileVersion, setEditFileVersion] = useState('');
+  const [editFilePlatform, setEditFilePlatform] = useState<GameFile['platform']>('web');
+  const [editFileUrl, setEditFileUrl] = useState('');
+  const [editFileWebPlayable, setEditFileWebPlayable] = useState(false);
+  const [savingFileEdit, setSavingFileEdit] = useState(false);
+
   // Dev Coupons & Rabattcodes State
   const [devCoupons, setDevCoupons] = useState<DevCoupon[]>([]);
   const [newCouponCode, setNewCouponCode] = useState('');
@@ -1026,92 +1035,216 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               existingFiles.map((file) => (
                 <div
                   key={file.id}
-                  className="bg-black/30 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-3"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300">
-                      {file.platform === 'web' || file.is_web_playable ? (
-                        <Globe className="w-5 h-5 text-[#fa5c5c]" />
-                      ) : file.platform === 'windows' ? (
-                        <Monitor className="w-5 h-5 text-sky-400" />
-                      ) : file.platform === 'mac' ? (
-                        <Apple className="w-5 h-5 text-zinc-300" />
-                      ) : (
-                        <Terminal className="w-5 h-5 text-emerald-400" />
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-white text-sm">
-                          {file.display_name}
-                        </span>
-                        <span className="bg-white/10 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                          {file.version || 'v1.0.0'}
-                        </span>
-                        {file.is_web_playable && (
-                          <span className="bg-[#fa5c5c]/20 text-[#fa5c5c] text-[10px] font-bold px-2 py-0.5 rounded">
-                            HTML5 Web Playable
-                          </span>
-                        )}
-                        {isFileMarkedDemo(file, game?.id) && (
-                          <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold px-2 py-0.5 rounded">
-                            🎮 Demo-Build (Gratis)
-                          </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300">
+                        {file.platform === 'web' || file.is_web_playable ? (
+                          <Globe className="w-5 h-5 text-[#fa5c5c]" />
+                        ) : file.platform === 'windows' ? (
+                          <Monitor className="w-5 h-5 text-sky-400" />
+                        ) : file.platform === 'mac' ? (
+                          <Apple className="w-5 h-5 text-zinc-300" />
+                        ) : (
+                          <Terminal className="w-5 h-5 text-emerald-400" />
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3 text-xs text-zinc-400 mt-1">
-                        <span>Plattform: {file.platform}</span>
-                        {file.file_size > 0 && <span>• {formatBytes(file.file_size)}</span>}
-                        <span>• Hinzugefügt am {new Date(file.created_at).toLocaleDateString()}</span>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-white text-sm">
+                            {file.display_name}
+                          </span>
+                          <span className="bg-white/10 text-zinc-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
+                            {file.version || 'v1.0.0'}
+                          </span>
+                          {file.is_web_playable && (
+                            <span className="bg-[#fa5c5c]/20 text-[#fa5c5c] text-[10px] font-bold px-2 py-0.5 rounded">
+                              HTML5 Web Playable
+                            </span>
+                          )}
+                          {isFileMarkedDemo(file, game?.id) && (
+                            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold px-2 py-0.5 rounded">
+                              🎮 Demo-Build (Gratis)
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3 text-xs text-zinc-400 mt-1">
+                          <span>Plattform: {file.platform}</span>
+                          {file.file_size > 0 && <span>• {formatBytes(file.file_size)}</span>}
+                          <span>• Hinzugefügt am {new Date(file.created_at).toLocaleDateString()}</span>
+                        </div>
                       </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingFileId === file.id) {
+                            setEditingFileId(null);
+                            return;
+                          }
+                          setEditingFileId(file.id);
+                          setEditFileName(file.display_name || '');
+                          setEditFileVersion(file.version || '1.0.0');
+                          setEditFilePlatform(file.platform || 'web');
+                          setEditFileUrl(file.file_url || '');
+                          setEditFileWebPlayable(Boolean(file.is_web_playable));
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 cursor-pointer"
+                      >
+                        {editingFileId === file.id ? 'Abbrechen' : '✏️ Bearbeiten'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!game) return;
+                          const nextDemo = !isFileMarkedDemo(file, game.id);
+                          setDemoFileOverride(game.id, file.id, nextDemo);
+                          setExistingFiles((prev) =>
+                            prev.map((f) => (f.id === file.id ? { ...f, is_demo: nextDemo } : f))
+                          );
+                          try {
+                            await supabase
+                              .from('game_files')
+                              .update({ is_demo: nextDemo })
+                              .eq('id', file.id);
+                          } catch {}
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+                          isFileMarkedDemo(file, game?.id)
+                            ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30'
+                            : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {isFileMarkedDemo(file, game?.id) ? 'Demo ✓' : 'Als Demo'}
+                      </button>
+                      <a
+                        href={file.file_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-2 text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-colors text-xs flex items-center gap-1 font-semibold"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Link</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFile(file.id)}
+                        className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer"
+                        title="Build löschen"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!game) return;
-                        const nextDemo = !isFileMarkedDemo(file, game.id);
-                        setDemoFileOverride(game.id, file.id, nextDemo);
-                        setExistingFiles((prev) =>
-                          prev.map((f) => (f.id === file.id ? { ...f, is_demo: nextDemo } : f))
-                        );
-                        try {
-                          await supabase
-                            .from('game_files')
-                            .update({ is_demo: nextDemo })
-                            .eq('id', file.id);
-                        } catch {}
-                      }}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
-                        isFileMarkedDemo(file, game?.id)
-                          ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30'
-                          : 'bg-white/5 border-white/10 text-zinc-300 hover:bg-white/10'
-                      }`}
-                    >
-                      {isFileMarkedDemo(file, game?.id) ? 'Demo ✓' : 'Als Demo'}
-                    </button>
-                    <a
-                      href={file.file_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-2 text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl transition-colors text-xs flex items-center gap-1 font-semibold"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Link</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteFile(file.id)}
-                      className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer"
-                      title="Build löschen"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {editingFileId === file.id && (
+                    <div className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      <div className="sm:col-span-4 space-y-1">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                          Anzeigename
+                        </label>
+                        <input
+                          type="text"
+                          value={editFileName}
+                          onChange={(e) => setEditFileName(e.target.value)}
+                          className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-400"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 space-y-1">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                          Version
+                        </label>
+                        <input
+                          type="text"
+                          value={editFileVersion}
+                          onChange={(e) => setEditFileVersion(e.target.value)}
+                          className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-400"
+                        />
+                      </div>
+                      <div className="sm:col-span-3 space-y-1">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                          Plattform
+                        </label>
+                        <select
+                          value={editFilePlatform}
+                          onChange={(e) => setEditFilePlatform(e.target.value as GameFile['platform'])}
+                          className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-400"
+                        >
+                          <option value="web">Web (Browser / HTML5)</option>
+                          <option value="windows">Windows (.exe / .zip)</option>
+                          <option value="mac">macOS</option>
+                          <option value="linux">Linux</option>
+                          <option value="android">Android (.apk)</option>
+                          <option value="ios">iOS</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-3 flex items-end">
+                        <label className="flex items-center gap-2 text-xs font-bold text-zinc-200 cursor-pointer pb-2">
+                          <input
+                            type="checkbox"
+                            checked={editFileWebPlayable}
+                            onChange={(e) => setEditFileWebPlayable(e.target.checked)}
+                            className="rounded border-white/20"
+                          />
+                          <span>HTML5 Web Playable</span>
+                        </label>
+                      </div>
+
+                      <div className="sm:col-span-9 space-y-1">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                          Neuer Download- / Build-Link (URL)
+                        </label>
+                        <input
+                          type="url"
+                          value={editFileUrl}
+                          onChange={(e) => setEditFileUrl(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
+                        />
+                      </div>
+                      <div className="sm:col-span-3 flex items-end">
+                        <button
+                          type="button"
+                          disabled={savingFileEdit || !editFileUrl.trim()}
+                          onClick={async () => {
+                            setSavingFileEdit(true);
+                            try {
+                              const payload = {
+                                display_name: editFileName.trim() || file.display_name,
+                                version: editFileVersion.trim() || '1.0.0',
+                                platform: editFilePlatform,
+                                file_url: editFileUrl.trim(),
+                                is_web_playable: editFileWebPlayable,
+                              };
+                              const { error: updErr } = await supabase
+                                .from('game_files')
+                                .update(payload)
+                                .eq('id', file.id);
+                              if (updErr) {
+                                alert('Fehler beim Aktualisieren des Builds: ' + updErr.message);
+                                return;
+                              }
+                              setExistingFiles((prev) =>
+                                prev.map((f) => (f.id === file.id ? { ...f, ...payload } : f))
+                              );
+                              setEditingFileId(null);
+                            } finally {
+                              setSavingFileEdit(false);
+                            }
+                          }}
+                          className="w-full py-2 px-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>{savingFileEdit ? 'Speichere...' : 'Build speichern'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))
             )}
