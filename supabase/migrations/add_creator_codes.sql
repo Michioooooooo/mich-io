@@ -3,7 +3,7 @@
 
 create table if not exists public.creator_codes (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references public.profiles(id) on delete cascade,
+  user_id uuid,
   code text not null unique,
   creator_name text not null,
   is_active boolean not null default true,
