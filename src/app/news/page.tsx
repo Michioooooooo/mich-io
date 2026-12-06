@@ -28,6 +28,7 @@ interface NewsPost {
   ctaLabel: string;
   ctaHref: string;
   icon: 'slots' | 'shop' | 'redesign';
+  bannerImageUrl?: string;
   embedUrl?: string;
   embedLabel?: string;
 }
@@ -35,6 +36,24 @@ interface NewsPost {
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
+  {
+    id: 'mineblock-infinite-s1-2026',
+    date: '6. Dezember 2026',
+    badge: '∞ NEUE ÄRA · MINEBLOCK INFINITE S1',
+    badgeColor: 'bg-purple-500/25 text-purple-200 border-purple-400/50',
+    title: 'Keine Chapters mehr: Mineblock startet in INFINITE SEASON 1 (∞ | S1)!',
+    summary:
+      'Schluss mit klassischen Chapters! Mineblock startet in eine komplett neue Ära: Ab sofort erwartet dich „MINEBLOCK INFINITE · SEASON 1“ mit neuem Look, frischen Inhalten und Cloud-Fortschritt auf mich.io!',
+    highlights: [
+      '∞ Keine Chapters mehr: Ab sofort gibt es nur noch INFINITE SEASON 1 – größer, moderner und grenzenlos.',
+      '✨ Brandneues ∞ | S1 Branding: Frisches Infinite-Logo und neuer Saison-Start.',
+      '🚀 Direkt loslegen: Jetzt kostenlos auf mich.io entdecken und weiterspielen!',
+    ],
+    ctaLabel: 'Mineblock Infinite S1 spielen',
+    ctaHref: '/games/mineblock',
+    icon: 'redesign',
+    bannerImageUrl: `${BASE_PATH}/mineblock-infinite-s1.jpg`,
+  },
   {
     id: 'advent-2-2026',
     date: '6. Dezember 2026',
@@ -291,6 +310,16 @@ export default function NewsPage() {
               <h2 className="text-xl sm:text-2xl font-black text-white">{post.title}</h2>
               <p className="text-sm text-zinc-300 leading-relaxed">{post.summary}</p>
             </div>
+
+            {post.bannerImageUrl && (
+              <div className="rounded-2xl overflow-hidden border-2 border-purple-400/40 bg-gradient-to-r from-[#090818] via-[#161030] to-[#081326] p-3 sm:p-5 shadow-[0_0_50px_rgba(168,85,247,0.22)]">
+                <img
+                  src={post.bannerImageUrl}
+                  alt={post.title}
+                  className="w-full max-h-64 object-contain mx-auto rounded-xl"
+                />
+              </div>
+            )}
 
             {post.embedUrl && (
               <div className="rounded-2xl overflow-hidden border-2 border-sky-400/35 bg-[#050814] shadow-2xl">
