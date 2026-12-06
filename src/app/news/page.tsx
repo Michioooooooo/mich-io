@@ -36,6 +36,24 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'advent-2-2026',
+    date: '6. Dezember 2026',
+    badge: '🕯️🕯️ 2. ADVENT & NIKOLAUS',
+    badgeColor: 'bg-red-500/25 text-red-200 border-red-400/50',
+    title: 'Frohen 2. Advent & Nikolaus! Türchen 6, Colony 9 & TEAM VIP News',
+    summary:
+      'Heute brennt die zweite Kerze – und passend zum Nikolaus-Tag gibt es im Adventskalender ein besonderes Geschenk sowie viele neue Highlights auf mich.io!',
+    highlights: [
+      '🎅 Nikolaus-Special (/advent): Öffne heute Türchen 6 und sichere dir den exklusiven Nikolaus-Rahmen + 75 🪙 MichCoins!',
+      '🏭 Neues Sci-Fi Highlight: ORBITAL TYCOON: COLONY 9 (Fabrik- & Aufbau-Simulation mit Drohnen, Tech-Tree & Alien-Wellen) ist jetzt für 9,99 € verfügbar.',
+      '💎 TEAM VIP & Creator-Tools: 6 exklusive VIP-Theme-Presets im Editor, Dev-Coupons & Rabattcodes sowie das neue JavaScript-SDK für DLCs!',
+      '🎁 Shop-Aktion läuft weiter: Alle 5 Echtgeld-Coin-Bundles kannst du weiterhin 1× mit 100 % Rabatt gratis im Shop abholen!',
+    ],
+    ctaLabel: 'Nikolaus-Türchen öffnen',
+    ctaHref: '/advent',
+    icon: 'redesign',
+  },
+  {
     id: 'mineblock-time-fracture-2026',
     date: '3. Dezember 2026',
     badge: '🎬 GROSSE ANKÜNDIGUNG · MINEBLOCK',
