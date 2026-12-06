@@ -33,6 +33,8 @@ import { REAL_MONEY_ITEMS, RealMoneyShopItem } from '@/lib/realMoneyItems';
 import { isPremiumUser } from '@/lib/premiumStore';
 import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { getWinterEventState } from '@/lib/winterEventStore';
+import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
+import SupportCreatorBar from '@/components/SupportCreatorBar';
 import { Snowflake } from 'lucide-react';
 import {
   Coins,
@@ -338,6 +340,7 @@ export default function MichShopPage() {
       localStorage.setItem('mich_reopening_free_packs_v1', JSON.stringify(next));
     } catch {}
     showToast('success', `🎁 100 % Reopening-Rabatt! +${pack.coins} 🪙 MichCoins gratis erhalten!`);
+    recordCreatorPurchaseSupport(supabase, pack.coins);
     refreshState();
   };
 
@@ -678,6 +681,8 @@ export default function MichShopPage() {
       </div>
 
       {/* Pending Stripe Payment Claim Banner */}
+      <SupportCreatorBar />
+
       {pendingPackClaim && (
         <div className="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
           <div className="space-y-0.5">

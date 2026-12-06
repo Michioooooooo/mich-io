@@ -13,6 +13,9 @@ import { canClaimMonthlyProLoot, claimMonthlyProLoot } from '@/lib/coinsStore';
 import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { playAchievementSound } from '@/lib/achievements';
 import TeamVipCelebrationModal from '@/components/TeamVipCelebrationModal';
+import SupportCreatorBar from '@/components/SupportCreatorBar';
+import { createClient } from '@/lib/supabase/client';
+import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
 import {
   Crown,
   BarChart3,
@@ -392,6 +395,7 @@ export default function PremiumPage() {
               } catch {}
               playAchievementSound();
               refreshStatus();
+              recordCreatorPurchaseSupport(createClient(), 500);
               setShowTeamVipCelebration(true);
               setFeedback({
                 type: 'success',
@@ -404,6 +408,9 @@ export default function PremiumPage() {
           </button>
         </div>
       )}
+
+      {/* Support-a-Creator Bar */}
+      <SupportCreatorBar />
 
       {/* 3-Column Pricing Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">

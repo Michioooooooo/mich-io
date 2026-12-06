@@ -9,6 +9,11 @@ import { DevCoupon, getGameCoupons } from '@/lib/devCouponsStore';
 import { GameDlc, fetchGameDlcs, getOwnedDlcIds } from '@/lib/dlcStore';
 import { GameReport, getLocalGameReports, REPORT_REASONS } from '@/lib/reportsStore';
 import {
+  CreatorCodeRecord,
+  fetchMyCreatorCode,
+  claimCreatorEarnedCoins,
+} from '@/lib/creatorCodeStore';
+import {
   Gamepad2,
   BarChart3,
   Tag,
@@ -23,6 +28,7 @@ import {
   Sparkles,
   Loader2,
   ArrowLeft,
+  Heart,
 } from 'lucide-react';
 
 interface GameSummary {
@@ -50,6 +56,8 @@ export default function CreatorDashboardPage() {
   const [isPro, setIsPro] = useState(false);
   const [isVip, setIsVip] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [creatorCode, setCreatorCode] = useState<CreatorCodeRecord | null>(null);
+  const [creatorClaimMsg, setCreatorClaimMsg] = useState<string | null>(null);
 
   useEffect(() => {
     setIsPro(isPremiumUser());
@@ -93,6 +101,8 @@ export default function CreatorDashboardPage() {
         );
 
         setSummaries(nextSummaries);
+        const myCode = await fetchMyCreatorCode(supabase, currentUser.id);
+        setCreatorCode(myCode);
       } finally {
         setLoading(false);
       }
@@ -189,6 +199,77 @@ export default function CreatorDashboardPage() {
             <span>Profil &amp; Design</span>
           </Link>
         </div>
+      </div>
+
+      {/* Support-a-Creator Card */}
+      <div className="rounded-3xl bg-gradient-to-r from-[#1f1328] via-[#171529] to-[#121c2c] border border-pink-400/30 p-6 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Heart className="w-5 h-5 text-pink-400 fill-pink-400/40" />
+            <h2 className="text-lg font-black text-white">🌟 Support-a-Creator Code</h2>
+            {creatorCode && (
+              <span
+                className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
+                  creatorCode.is_active
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+                    : 'bg-zinc-500/20 text-zinc-300 border-zinc-400/30'
+                }`}
+              >
+                {creatorCode.is_active ? 'AKTIV' : 'PAUSIERT'}
+              </span>
+            )}
+          </div>
+          {creatorCode ? (
+            <p className="text-xs text-zinc-300">
+              Dein Code: <strong className="font-mono text-pink-300">{creatorCode.code}</strong> ·{' '}
+              <strong>{creatorCode.supporters_count}</strong> Unterstützer ·{' '}
+              <strong>{creatorCode.purchases_count}</strong> Käufe ·{' '}
+              Verdient: <strong className="text-amber-300">{creatorCode.earned_coins} 🪙</strong>
+            </p>
+          ) : (
+            <p className="text-xs text-zinc-400">
+              Du hast aktuell noch keinen Creator-Code. Creator-Codes werden zentral über Supabase (<code className="text-pink-300">creator_codes</code>) vergeben &amp; benannt.
+            </p>
+          )}
+          {creatorClaimMsg && (
+            <p className="text-xs font-bold text-emerald-300">{creatorClaimMsg}</p>
+          )}
+        </div>
+
+        {creatorCode && (
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const url = `https://michioooooooo.github.io/mich-io/shop/?creator=${creatorCode.code}`;
+                navigator.clipboard?.writeText(url);
+                setCreatorClaimMsg(`🔗 Link kopiert: ${url}`);
+              }}
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Creator-Link kopieren</span>
+            </button>
+            <button
+              type="button"
+              disabled={creatorCode.earned_coins <= 0}
+              onClick={async () => {
+                const res = await claimCreatorEarnedCoins(supabase, creatorCode);
+                if (res.success) {
+                  setCreatorCode((prev) => (prev ? { ...prev, earned_coins: 0 } : prev));
+                  setCreatorClaimMsg(`🎉 +${res.coinsClaimed} 🪙 Creator-Coins abgeholt!`);
+                }
+              }}
+              className={`px-4 py-2.5 rounded-xl text-xs font-black cursor-pointer ${
+                creatorCode.earned_coins > 0
+                  ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-black hover:brightness-110'
+                  : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
+              }`}
+            >
+              🪙 {creatorCode.earned_coins} Coins abholen
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 4 KPI Cards */}
