@@ -471,12 +471,20 @@ export default function Navbar() {
                     <span>Mein Creator-Profil</span>
                   </Link>
                   <Link
+                    href="/dashboard"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <Compass className="w-4 h-4 text-sky-400" />
+                    <span>Creator-Dashboard</span>
+                  </Link>
+                  <Link
                     href="/dashboard/upload"
                     onClick={() => setIsUserMenuOpen(false)}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                   >
                     <UploadCloud className="w-4 h-4 text-[#fa5c5c]" />
-                    <span>Entwickler-Studio</span>
+                    <span>Spiel hochladen</span>
                   </Link>
                   <Link
                     href="/dashboard/profile"
