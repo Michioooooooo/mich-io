@@ -83,7 +83,7 @@ export default function MichShopPage() {
     'all' | 'frame' | 'title' | 'name_glow' | 'gadget' | 'boost'
   >('all');
   const [sectionTab, setSectionTab] = useState<
-    'all' | 'coins' | 'upgrades' | 'mystery' | 'cosmetics'
+    'all' | 'coins' | 'mystery' | 'cosmetics'
   >('all');
   const [gamesList, setGamesList] = useState<SimpleGame[]>([]);
   const [selectedBoostSlug, setSelectedBoostSlug] = useState('');
@@ -765,7 +765,6 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
         {[
           { id: 'all' as const, label: '✨ Komplett-Übersicht' },
           { id: 'coins' as const, label: `💳 Coin-Pakete (${COIN_PACKS.length})` },
-          { id: 'upgrades' as const, label: `💎 Echtgeld-Upgrades (${REAL_MONEY_ITEMS.length})` },
           { id: 'mystery' as const, label: '🎁 Glücks-Truhe' },
           { id: 'cosmetics' as const, label: '🎨 Cosmetics & Gadgets' },
         ].map((tab) => {
@@ -965,96 +964,6 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                     </button>
                   </div>
                 )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      )}
-
-      {/* Exklusive Echtgeld-Items via Stripe */}
-      {(sectionTab === 'all' || sectionTab === 'upgrades') && (
-      <div className="bg-gradient-to-br from-[#19162b] via-[#151522] to-[#12121b] border border-cyan-400/25 rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
-          <div>
-            <h2 className="text-xl font-black text-white flex items-center gap-2">
-              <Crown className="w-5 h-5 text-cyan-300" />
-              <span>Exklusive Echtgeld-Items & Creator-Upgrades</span>
-              <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/35">
-                COMING SOON
-              </span>
-            </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Direktkauf per Stripe – inklusive exklusivem Diamant-Rahmen, VIP-Truhe, Extra Game-Slots ({extraSlots} extra) & Startseiten-Spotlight.
-            </p>
-          </div>
-          <Link
-            href="/news"
-            className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 bg-cyan-500/10 border border-cyan-400/25 px-3 py-1.5 rounded-full self-start sm:self-auto"
-          >
-            📰 Mehr in den News →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {REAL_MONEY_ITEMS.map((rm) => {
-            const isBuying = buyingRealItemId === rm.id;
-            const alreadyOwnedMythic =
-              rm.kind === 'mythic_frame' && ownedIds.includes('frame-diamond-mythic');
-
-            return (
-              <div
-                key={rm.id}
-                className="relative rounded-2xl bg-black/40 border border-white/10 hover:border-cyan-400/40 p-5 flex flex-col justify-between gap-4 transition-all"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">
-                      {rm.badge}
-                    </span>
-                    <div className="text-right">
-                      {rm.originalPriceEur && (
-                        <span className="text-[10px] font-bold text-zinc-500 line-through mr-1.5">
-                          {rm.originalPriceEur}
-                        </span>
-                      )}
-                      <span className="text-base font-black text-emerald-300">{rm.priceEur}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 pt-1">
-                    <span className="text-2xl">{rm.icon}</span>
-                    <h3 className="font-extrabold text-sm text-white leading-tight">{rm.name}</h3>
-                  </div>
-
-                  <p className="text-xs text-zinc-400 leading-relaxed">{rm.description}</p>
-
-                  {rm.kind === 'spotlight_boost' && (
-                    <select
-                      value={selectedBoostSlug}
-                      onChange={(e) => setSelectedBoostSlug(e.target.value)}
-                      className="w-full bg-[#11111a] border border-[#2d2d3f] rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                    >
-                      {gamesList.length === 0 ? (
-                        <option value="">Spiele werden geladen...</option>
-                      ) : (
-                        gamesList.map((g) => (
-                          <option key={g.id} value={g.slug}>
-                            {g.title}
-                          </option>
-                        ))
-                      )}
-                    </select>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  disabled
-                  className="w-full py-2.5 rounded-xl font-black text-xs flex items-center justify-center gap-2 bg-white/5 text-amber-300 border border-amber-400/30 cursor-not-allowed"
-                >
-                  <span>⏳ COMING SOON</span>
-                </button>
               </div>
             );
           })}
