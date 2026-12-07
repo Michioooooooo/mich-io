@@ -28,6 +28,7 @@ import { getGameDemoEnabled, isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 import WebGamePlayer from '@/components/WebGamePlayer';
 import DevlogSection from '@/components/DevlogSection';
 import GameAchievements from '@/components/GameAchievements';
+import GameReviewsSection from '@/components/GameReviewsSection';
 import {
   Download,
   Monitor,
@@ -1310,6 +1311,13 @@ export default function GameHubClient({
               gameId={game.id}
               creatorId={game.creator_id}
               initialDevlogs={devlogs}
+              accentColor={accentColor}
+            />
+
+            {/* Live Comments, 5-Star Ratings & Creator Replies */}
+            <GameReviewsSection
+              gameId={game.id}
+              isOwner={isOwner}
               accentColor={accentColor}
             />
           </div>
