@@ -266,13 +266,18 @@ export default function MichShopPage() {
       window.history.replaceState({}, '', '/shop');
     }
 
-    // Load active Admin Sale Event
-    fetch('/api/admin/site-config', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((cfg) => {
-        if (cfg?.saleEvent) setSaleEvent(cfg.saleEvent);
-      })
-      .catch(() => {});
+    // Load active Admin Sale Event (only when Next.js API routes exist)
+    if (
+      !process.env.NEXT_PUBLIC_BASE_PATH &&
+      !window.location.hostname.includes('github.io')
+    ) {
+      fetch('/api/admin/site-config', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((cfg) => {
+          if (cfg?.saleEvent) setSaleEvent(cfg.saleEvent);
+        })
+        .catch(() => {});
+    }
 
     // Load published games for the Game Boost selector
     supabase

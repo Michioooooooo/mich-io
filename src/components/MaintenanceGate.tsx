@@ -20,6 +20,12 @@ export default function MaintenanceGate() {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const fetchAll = async () => {
+    if (
+      process.env.NEXT_PUBLIC_BASE_PATH ||
+      (typeof window !== 'undefined' && window.location.hostname.includes('github.io'))
+    ) {
+      return;
+    }
     try {
       const [mRes, cRes] = await Promise.all([
         fetch('/api/admin/maintenance', { cache: 'no-store' }),
