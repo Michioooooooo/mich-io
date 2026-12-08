@@ -90,6 +90,7 @@ import {
   resellPurchasedGame,
 } from '@/lib/gamePurchasesStore';
 import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
+import { evaluateGameMaintenance, EvaluatedMaintenance } from '@/lib/maintenanceScheduleStore';
 import { playAchievementSound } from '@/lib/achievements';
 
 interface GameHubClientProps {
@@ -153,6 +154,34 @@ export default function GameHubClient({
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
   const [dlcNotice, setDlcNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [viewerIsPro, setViewerIsPro] = useState(false);
+  const [maintEval, setMaintEval] = useState<EvaluatedMaintenance>(() => ({
+    isDowntimeActive: Boolean(game.is_downtime),
+    reason: game.downtime_reason || null,
+    estimatedEnd: game.downtime_estimated_end || null,
+    isScheduledWindow: false,
+    warningBeforeStart: false,
+    minutesUntilStart: 0,
+  }));
+
+  useEffect(() => {
+    const syncMaint = () => {
+      setMaintEval(
+        evaluateGameMaintenance(
+          game.id,
+          Boolean(game.is_downtime),
+          game.downtime_reason,
+          game.downtime_estimated_end
+        )
+      );
+    };
+    syncMaint();
+    const id = setInterval(syncMaint, 10000);
+    window.addEventListener('mich-game-maint-updated', syncMaint);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('mich-game-maint-updated', syncMaint);
+    };
+  }, [game.id, game.is_downtime, game.downtime_reason, game.downtime_estimated_end]);
 
   useEffect(() => {
     try {
@@ -539,8 +568,19 @@ export default function GameHubClient({
         </div>
       )}
 
+      {/* 15-Min Advance Scheduled Maintenance Warning */}
+      {maintEval.warningBeforeStart && !maintEval.isDowntimeActive && (
+        <div className="rounded-2xl border border-amber-400/45 bg-amber-500/15 px-5 py-3.5 text-xs sm:text-sm font-bold text-amber-200 flex items-center gap-3">
+          <Clock className="w-5 h-5 text-amber-300 shrink-0 animate-pulse" />
+          <span>
+            ⚠️ Geplante Wartung startet in <strong>{maintEval.minutesUntilStart} Min</strong>
+            {maintEval.reason ? ` (${maintEval.reason})` : ''} — bitte speichere deinen Fortschritt!
+          </span>
+        </div>
+      )}
+
       {/* 1. DOWNTIME / MAINTENANCE BANNER (if active) */}
-      {game.is_downtime && (
+      {maintEval.isDowntimeActive && (
         <div className="rounded-3xl border-2 border-amber-500/50 bg-[#191612]/95 p-6 sm:p-8 backdrop-blur-md shadow-2xl space-y-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 shadow-lg shadow-amber-500/15">
@@ -569,18 +609,18 @@ export default function GameHubClient({
               Wartungsgrund:
             </span>
             <p className="leading-relaxed">
-              {game.downtime_reason ||
+              {maintEval.reason ||
                 'Der Entwickler führt aktuell wichtige Updates und Wartungsarbeiten durch. Das Spiel ist in Kürze wieder erreichbar!'}
             </p>
           </div>
 
-          {game.downtime_estimated_end && (
+          {maintEval.estimatedEnd && (
             <div className="flex items-center gap-2 text-xs text-zinc-300">
               <Clock className="w-4 h-4 text-amber-400" />
               <span>
-                Voraussichtlich wieder online:{' '}
+                Voraussichtlich wieder online (Auto-Ende):{' '}
                 <strong className="text-white">
-                  {new Date(game.downtime_estimated_end).toLocaleString()}
+                  {new Date(maintEval.estimatedEnd).toLocaleString()}
                 </strong>
               </span>
             </div>
@@ -842,7 +882,7 @@ export default function GameHubClient({
             </div>
           </div>
         </div>
-      ) : webPlayableFile && (!game.is_downtime || isOwner) ? (
+      ) : webPlayableFile && (!maintEval.isDowntimeActive || isOwner) ? (
         <WebGamePlayer
           fileId={webPlayableFile.id}
           fileUrl={webPlayableFile.file_url}
@@ -1439,7 +1479,7 @@ export default function GameHubClient({
                   Builds &amp; Downloads ({downloadableFiles.length})
                 </span>
 
-                {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (!game.is_downtime || isOwner) && (
+                {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (!maintEval.isDowntimeActive || isOwner) && (
                   <div className="space-y-2 pb-2 border-b border-white/10">
                     <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300 block">
                       🎮 Kostenlose Demo-Downloads ({demoFiles.length})
@@ -1478,7 +1518,7 @@ export default function GameHubClient({
                   </div>
                 )}
 
-                {game.is_downtime && !isOwner ? (
+                {maintEval.isDowntimeActive && !isOwner ? (
                   <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl p-3 flex items-center gap-2">
                     <Wrench className="w-3.5 h-3.5 shrink-0" />
                     <span>
@@ -1564,8 +1604,8 @@ export default function GameHubClient({
               </div>
               <div className="flex items-center justify-between">
                 <span className="opacity-65">Status</span>
-                <span className={`font-bold flex items-center gap-1 ${game.is_downtime ? 'text-amber-400' : statusConfig.textColor}`}>
-                  {game.is_downtime ? '🛠️ Wartungsmodus' : `${statusConfig.icon} ${statusConfig.label}`}
+                <span className={`font-bold flex items-center gap-1 ${maintEval.isDowntimeActive ? 'text-amber-400' : statusConfig.textColor}`}>
+                  {maintEval.isDowntimeActive ? '🛠️ Wartungsmodus' : `${statusConfig.icon} ${statusConfig.label}`}
                 </span>
               </div>
               <div className="flex items-center justify-between">

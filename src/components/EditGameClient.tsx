@@ -74,6 +74,10 @@ import {
 } from '@/lib/discountStore';
 import { getOwnedItemIds } from '@/lib/coinsStore';
 import {
+  getGameMaintenanceWindow,
+  saveGameMaintenanceWindow,
+} from '@/lib/maintenanceScheduleStore';
+import {
   getGameReleaseAt,
   saveGameReleaseAt,
   toDatetimeLocalValue,
@@ -256,6 +260,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [vipPromoPreset, setVipPromoPreset] = useState<QuickPreset | null>(null);
   const [ownedShopIds, setOwnedShopIds] = useState<string[]>([]);
   const [shopThemePromo, setShopThemePromo] = useState<QuickPreset | null>(null);
+  const [schedStart, setSchedStart] = useState('');
+  const [schedEnd, setSchedEnd] = useState('');
+  const [schedReason, setSchedReason] = useState('');
+  const [schedSavedMsg, setSchedSavedMsg] = useState<string | null>(null);
+  const [endDevlogText, setEndDevlogText] = useState('');
+  const [endingWithDevlog, setEndingWithDevlog] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<GameAnalyticsData>({
     plays: 0,
     totalSeconds: 0,
@@ -283,6 +293,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   useEffect(() => {
     if (game?.id) {
       setDevCoupons(getGameCoupons(game.id));
+      const win = getGameMaintenanceWindow(game.id);
+      if (win) {
+        setSchedStart(toDatetimeLocalValue(win.startIso));
+        setSchedEnd(toDatetimeLocalValue(win.endIso));
+        setSchedReason(win.reason || '');
+      }
     }
   }, [game?.id]);
 
@@ -2618,7 +2634,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Voraussichtliches Ende der Downtime (optional)</span>
+                  <span>Voraussichtliches Ende der Downtime (optional · Auto-Ende)</span>
                 </label>
                 <input
                   type="datetime-local"
@@ -2627,12 +2643,147 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                   className="w-full sm:w-72 bg-[#11111a] border border-[#2d2d3f] rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
+
+              {/* 1-Klick: Wartung beenden + Update-Devlog */}
+              <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-4 space-y-3">
+                <div className="text-xs font-black text-emerald-300 flex items-center gap-1.5">
+                  <span>🔄 Wartung beenden &amp; Update-Devlog in 1 Klick</span>
+                </div>
+                <input
+                  type="text"
+                  value={endDevlogText}
+                  onChange={(e) => setEndDevlogText(e.target.value)}
+                  placeholder="Was wurde im Update geändert? (z. B. v1.2: Neue Level & Bugfixes)"
+                  className="w-full bg-[#11111a] border border-emerald-400/30 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                />
+                <button
+                  type="button"
+                  disabled={endingWithDevlog}
+                  onClick={async () => {
+                    if (!game) return;
+                    setEndingWithDevlog(true);
+                    try {
+                      await supabase
+                        .from('games')
+                        .update({
+                          is_downtime: false,
+                          downtime_reason: null,
+                          downtime_estimated_end: null,
+                        })
+                        .eq('id', game.id);
+                      saveGameMaintenanceWindow(game.id, null);
+                      setIsDowntime(false);
+                      setDowntimeReason('');
+                      setDowntimeEstimatedEnd('');
+                      setSchedStart('');
+                      setSchedEnd('');
+
+                      await supabase.from('devlogs').insert({
+                        game_id: game.id,
+                        creator_id: game.creator_id,
+                        title: '🛠️ Update & Wartung abgeschlossen',
+                        content:
+                          endDevlogText.trim() ||
+                          'Die Wartungsarbeiten wurden erfolgreich abgeschlossen. Viel Spaß beim Spielen!',
+                      });
+                      setEndDevlogText('');
+                      setStatusMessage('✅ Wartung beendet & Update-Devlog veröffentlicht!');
+                    } finally {
+                      setEndingWithDevlog(false);
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs cursor-pointer disabled:opacity-50"
+                >
+                  {endingWithDevlog ? 'Speichere...' : '✅ Wartung beenden & Devlog posten'}
+                </button>
+              </div>
             </div>
           ) : (
             <p className="text-xs text-zinc-400 leading-relaxed">
               Wartungsmodus ist aktuell deaktiviert. Dein Spiel kann normal von allen Besuchern gespielt und heruntergeladen werden.
             </p>
           )}
+
+          {/* Geplantes Wartungsfenster (Auto-Start & Auto-Ende) */}
+          <div className="pt-4 border-t border-white/10 space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                <Clock className="w-4 h-4" />
+                <span>📅 Geplantes Wartungsfenster (Auto-Start &amp; Auto-Ende)</span>
+              </div>
+              <span className="text-[11px] text-zinc-400">
+                15 Min vorher erscheint automatisch ein Warnbanner für Spieler
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-zinc-400">Start</label>
+                <input
+                  type="datetime-local"
+                  value={schedStart}
+                  onChange={(e) => setSchedStart(e.target.value)}
+                  className="w-full bg-[#11111a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-zinc-400">Ende</label>
+                <input
+                  type="datetime-local"
+                  value={schedEnd}
+                  onChange={(e) => setSchedEnd(e.target.value)}
+                  className="w-full bg-[#11111a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-zinc-400">Grund</label>
+                <input
+                  type="text"
+                  value={schedReason}
+                  onChange={(e) => setSchedReason(e.target.value)}
+                  placeholder="z. B. Patch v1.3"
+                  className="w-full bg-[#11111a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!game || !schedStart || !schedEnd) return;
+                  saveGameMaintenanceWindow(game.id, {
+                    startIso: new Date(schedStart).toISOString(),
+                    endIso: new Date(schedEnd).toISOString(),
+                    reason: schedReason.trim() || 'Geplante Wartung',
+                  });
+                  setSchedSavedMsg('📅 Wartungsfenster gespeichert (Auto-Start & Auto-Ende aktiv)!');
+                  setTimeout(() => setSchedSavedMsg(null), 3000);
+                }}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs cursor-pointer"
+              >
+                📅 Wartungsfenster speichern
+              </button>
+              {schedStart && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!game) return;
+                    saveGameMaintenanceWindow(game.id, null);
+                    setSchedStart('');
+                    setSchedEnd('');
+                    setSchedReason('');
+                    setSchedSavedMsg('🗑️ Geplantes Wartungsfenster gelöscht.');
+                    setTimeout(() => setSchedSavedMsg(null), 2500);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-300 cursor-pointer"
+                >
+                  Löschen
+                </button>
+              )}
+              {schedSavedMsg && (
+                <span className="text-xs font-bold text-emerald-300">{schedSavedMsg}</span>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* SECTION 7: In-Game Achievements & Custom Trophies */}
