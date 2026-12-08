@@ -131,9 +131,9 @@ export default function GiftPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
       {/* Bento Hero */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2d152a] via-[#151424] to-[#11192a] border border-pink-400/25 p-6 sm:p-8 shadow-2xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b1328] via-[#12121e] to-[#0f1728] border border-pink-400/25 p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <Link
             href="/"

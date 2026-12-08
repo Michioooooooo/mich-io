@@ -484,9 +484,9 @@ export default function HiddenAdminPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
       {/* Header */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#231225] via-[#151524] to-[#11111a] border border-white/15 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xl">
+      <div className="rounded-3xl bg-gradient-to-r from-[#231225] via-[#12121e] to-[#0f1422] border border-white/12 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xl">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#fa5c5c]">
             <ShieldAlert className="w-4 h-4" />

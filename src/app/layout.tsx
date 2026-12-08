@@ -46,7 +46,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Bungee&family=Cinzel:wght@700;900&family=Creepster&family=Fredoka:wght@600;700&family=Orbitron:wght@700;900&family=Press+Start+2P&family=VT323&display=swap"
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#12121a] text-zinc-100 selection:bg-[#fa5c5c] selection:text-white">
+      <body className="min-h-full flex flex-col bg-[#090910] text-zinc-100 selection:bg-[#fa5c5c] selection:text-white">
         <ChristmasAtmosphere />
         <MaintenanceGate />
         <Navbar />

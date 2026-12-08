@@ -188,9 +188,9 @@ export default function NewsPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1630] via-[#151524] to-[#101018] border border-white/15 p-6 sm:p-9 shadow-2xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1630] via-[#12121e] to-[#0e1320] border border-white/12 p-6 sm:p-9 shadow-2xl">
         <div className="absolute -right-12 -top-12 w-56 h-56 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div className="space-y-3 max-w-2xl">

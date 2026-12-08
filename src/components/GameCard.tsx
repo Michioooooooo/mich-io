@@ -90,7 +90,7 @@ export default function GameCard({ game }: GameCardProps) {
   return (
     <Link
       href={`/games/${game.slug}`}
-      className="group flex flex-col bg-[#141422]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/60 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-[#fa5c5c]/15"
+      className="group flex flex-col bg-[#12121e]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/55 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_40px_rgba(250,92,92,0.14)]"
     >
       {/* Cover Image */}
       <div className="relative aspect-[16/10] bg-[#0e0e16] overflow-hidden">

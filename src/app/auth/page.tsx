@@ -64,10 +64,10 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-24">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Platform Showcase */}
-        <div className="hidden lg:flex lg:col-span-6 rounded-3xl bg-gradient-to-br from-[#231538] via-[#141422] to-[#0f1c2e] border border-white/12 p-8 sm:p-10 flex-col justify-between shadow-2xl relative overflow-hidden">
+        <div className="hidden lg:flex lg:col-span-6 rounded-3xl bg-gradient-to-br from-[#231538] via-[#12121e] to-[#0f1c2e] border border-white/10 p-8 sm:p-10 flex-col justify-between shadow-2xl relative overflow-hidden">
           <div className="absolute -right-16 -top-16 w-64 h-64 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
           <div className="space-y-4 relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#ff8585] text-xs font-black uppercase tracking-wider">
