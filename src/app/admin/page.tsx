@@ -200,27 +200,35 @@ export default function HiddenAdminPage() {
 
   const handleSaveMaintenance = async (nextEnabled = maintEnabled) => {
     setSavingMaint(true);
+    const payload = {
+      enabled: nextEnabled,
+      message: maintMessage,
+      estimatedEnd: maintEnd,
+    };
+    try {
+      localStorage.setItem('mich_global_maintenance_v1', JSON.stringify(payload));
+    } catch {}
     try {
       const res = await fetch('/api/admin/maintenance', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          enabled: nextEnabled,
-          message: maintMessage,
-          estimatedEnd: maintEnd,
-        }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         const data = await res.json();
         setMaintEnabled(Boolean(data.enabled));
-        window.dispatchEvent(new CustomEvent('mich-maintenance-updated'));
-        showNotice(
-          data.enabled
-            ? '🔧 Globaler Wartungsmodus AKTIVIERT!'
-            : '✅ Website ist wieder normal online!'
-        );
+      } else {
+        setMaintEnabled(Boolean(nextEnabled));
       }
+    } catch {
+      setMaintEnabled(Boolean(nextEnabled));
     } finally {
+      window.dispatchEvent(new CustomEvent('mich-maintenance-updated'));
+      showNotice(
+        nextEnabled
+          ? '🔧 Globaler Wartungsmodus AKTIVIERT!'
+          : '✅ Website ist wieder normal online!'
+      );
       setSavingMaint(false);
     }
   };

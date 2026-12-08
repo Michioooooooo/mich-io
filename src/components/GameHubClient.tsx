@@ -1439,7 +1439,7 @@ export default function GameHubClient({
                   Builds &amp; Downloads ({downloadableFiles.length})
                 </span>
 
-                {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (
+                {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (!game.is_downtime || isOwner) && (
                   <div className="space-y-2 pb-2 border-b border-white/10">
                     <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300 block">
                       🎮 Kostenlose Demo-Downloads ({demoFiles.length})
@@ -1478,7 +1478,14 @@ export default function GameHubClient({
                   </div>
                 )}
 
-                {isDownloadsLockedBySchedule ? (
+                {game.is_downtime && !isOwner ? (
+                  <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-400/30 rounded-xl p-3 flex items-center gap-2">
+                    <Wrench className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      Wartungsmodus aktiv: Downloads &amp; Käufe sind vorübergehend pausiert.
+                    </span>
+                  </p>
+                ) : isDownloadsLockedBySchedule ? (
                   <p className="text-xs text-indigo-300 bg-indigo-500/10 border border-indigo-400/30 rounded-xl p-3 flex items-center gap-2">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>

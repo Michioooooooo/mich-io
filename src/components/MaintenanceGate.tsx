@@ -20,10 +20,17 @@ export default function MaintenanceGate() {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const fetchAll = async () => {
-    if (
-      process.env.NEXT_PUBLIC_BASE_PATH ||
-      (typeof window !== 'undefined' && window.location.hostname.includes('github.io'))
-    ) {
+    const isStaticHost =
+      Boolean(process.env.NEXT_PUBLIC_BASE_PATH) ||
+      (typeof window !== 'undefined' && window.location.hostname.includes('github.io'));
+
+    if (isStaticHost) {
+      try {
+        const localMaint = localStorage.getItem('mich_global_maintenance_v1');
+        if (localMaint) setState(JSON.parse(localMaint));
+        const localCfg = localStorage.getItem('mich_site_config_v1');
+        if (localCfg) setSiteConfig(JSON.parse(localCfg));
+      } catch {}
       return;
     }
     try {
@@ -81,6 +88,15 @@ export default function MaintenanceGate() {
               <span>Voraussichtlich wieder online: {state.estimatedEnd}</span>
             </div>
           )}
+
+          <div className="pt-2">
+            <Link
+              href="/admin"
+              className="text-[11px] font-bold text-zinc-500 hover:text-amber-300 underline"
+            >
+              Admin-Bereich öffnen →
+            </Link>
+          </div>
         </div>
       </div>
     );

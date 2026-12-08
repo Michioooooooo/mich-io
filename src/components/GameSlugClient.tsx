@@ -32,12 +32,6 @@ export default function GameSlugClient({ slug }: { slug: string }) {
         }
 
         const typedGame = gameData as Game;
-        if (
-          typedGame.slug === 'mineblock' &&
-          typedGame.downtime_reason === 'Season 3 wird aufgespielt'
-        ) {
-          typedGame.is_downtime = false;
-        }
         setGame(typedGame);
 
         try {
