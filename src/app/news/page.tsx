@@ -37,6 +37,24 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'creative-ai-studio-update-2026',
+    date: '8. Dezember 2026',
+    badge: '🤖 MEGA-UPDATE · CREATIVE KI & REDESIGN',
+    badgeColor: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/50',
+    title: 'NEU: Creative KI Game-Studio, Follow-System, Creator-Code Dashboard & Komplett-Redesign!',
+    summary:
+      'mich.io bekommt eines der größten Plattform-Updates bisher: Programmiere eigene Spiele mit der neuen Creative KI, folge Creatorn auf ihren Profilen, verwalte deinen Creator-Code im eigenen Dashboard und entdecke den komplett neu gebauten Games-Marktplatz & Shop!',
+    highlights: [
+      '🤖 Creative KI Studio (/ai-studio): Spiele per Text-Prompt erstellen, sofort live spielen & als .html exportieren — Free: 500 Codes · PRO: 3.000 Codes · TEAM VIP: ∞ Unendlich!',
+      '👥 Follow-Button & Follower-Zähler: Folge deinen Lieblings-Creatorn direkt auf deren Profilseite.',
+      '❤️ Creator-Code Dashboard (/creator-code): Eigene Unterstützer, Käufe, abholbare MichCoins (15 %), Promo-Vorlagen & Live-Rangliste an einem Ort.',
+      '✨ Komplett-Redesign: Neu gebaute Games-Startseite (/), moderner Shop (/shop) & einheitlicher Next-Gen Dark-Glass-Look auf allen Seiten.',
+    ],
+    ctaLabel: 'Creative KI Studio öffnen',
+    ctaHref: '/ai-studio',
+    icon: 'redesign',
+  },
+  {
     id: 'mineblock-infinite-s1-2026',
     date: '6. Dezember 2026',
     badge: '∞ NEUE ÄRA · MINEBLOCK INFINITE S1',
