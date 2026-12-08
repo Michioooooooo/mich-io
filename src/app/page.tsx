@@ -18,6 +18,8 @@ import {
   ArrowRight,
   Globe,
   Wrench,
+  Search,
+  LayoutDashboard,
 } from 'lucide-react';
 
 const GENRES = ['All', 'Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
@@ -32,6 +34,12 @@ function HomeContent() {
 
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
+  const [localSearch, setLocalSearch] = useState(q);
+  const [sortBy, setSortBy] = useState<'newest' | 'free_first' | 'paid_first'>('newest');
+
+  useEffect(() => {
+    setLocalSearch(q);
+  }, [q]);
 
   useEffect(() => {
     async function loadGames() {
@@ -54,7 +62,7 @@ function HomeContent() {
   }, []);
 
   const filteredGames = useMemo(() => {
-    let list = games;
+    let list = [...games];
 
     if (genre && genre !== 'All') {
       list = list.filter((g) => g.genre?.toLowerCase() === genre.toLowerCase());
@@ -73,220 +81,202 @@ function HomeContent() {
     if (filter === 'web') {
       list = list.filter((g) => g.files?.some((f) => f.is_web_playable));
     }
-    if (q.trim()) {
-      const needle = q.trim().toLowerCase();
+    const activeQ = localSearch.trim().toLowerCase();
+    if (activeQ) {
       list = list.filter(
         (g) =>
-          g.title.toLowerCase().includes(needle) ||
-          (g.tagline || '').toLowerCase().includes(needle) ||
-          g.genre.toLowerCase().includes(needle) ||
-          (g.creator?.username || '').toLowerCase().includes(needle) ||
-          (g.creator?.display_name || '').toLowerCase().includes(needle) ||
-          (g.tags || []).some((t) => t.toLowerCase().includes(needle))
+          g.title.toLowerCase().includes(activeQ) ||
+          (g.tagline || '').toLowerCase().includes(activeQ) ||
+          g.genre.toLowerCase().includes(activeQ) ||
+          (g.creator?.username || '').toLowerCase().includes(activeQ) ||
+          (g.creator?.display_name || '').toLowerCase().includes(activeQ) ||
+          (g.tags || []).some((t) => t.toLowerCase().includes(activeQ))
       );
     }
 
+    if (sortBy === 'free_first') {
+      list.sort((a, b) => (a.pricing_type === 'free' ? -1 : 1) - (b.pricing_type === 'free' ? -1 : 1));
+    } else if (sortBy === 'paid_first') {
+      list.sort((a, b) => (Number(b.min_price) || 0) - (Number(a.min_price) || 0));
+    }
+
     return list;
-  }, [games, genre, tag, status, filter, q]);
+  }, [games, genre, tag, status, filter, localSearch, sortBy]);
 
   const featuredGame = games[0] || null;
+  const webCount = useMemo(
+    () => games.filter((g) => g.files?.some((f) => f.is_web_playable)).length,
+    [games]
+  );
   const hasActiveFilter = Boolean(
-    q || (genre && genre !== 'All') || tag || filter || status
+    localSearch.trim() || (genre && genre !== 'All') || tag || filter || status
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-8">
-      {/* Storefront Bento Hero */}
-      {!hasActiveFilter && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Main Spotlight Hero Card */}
-          <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b182d] via-[#131320] to-[#1a1017] border border-white/10 p-6 sm:p-8 shadow-2xl flex flex-col justify-between min-h-[290px]">
-            <div className="absolute -right-20 -top-20 w-72 h-72 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -left-16 -bottom-16 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7">
+      {/* Quick Portal Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Link
+          href="/advent"
+          className="rounded-2xl bg-gradient-to-br from-[#2a121b] to-[#161322] border border-red-400/30 hover:border-red-400/60 p-4 flex items-center justify-between gap-3 transition-all group"
+        >
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-red-300">🎄 Dezember</div>
+            <div className="text-xs sm:text-sm font-black text-white mt-0.5">Adventskalender</div>
+          </div>
+          <span className="text-2xl group-hover:scale-110 transition-transform">🎁</span>
+        </Link>
 
-            {featuredGame ? (
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center h-full">
-                <div className="md:col-span-7 space-y-4">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#ff8585] text-[11px] font-black uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Featured Spotlight · {featuredGame.genre}</span>
-                  </div>
+        <Link
+          href="/shop"
+          className="rounded-2xl bg-gradient-to-br from-[#261b0e] to-[#151522] border border-amber-400/30 hover:border-amber-400/60 p-4 flex items-center justify-between gap-3 transition-all group"
+        >
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">🎁 -100 % Bundles</div>
+            <div className="text-xs sm:text-sm font-black text-white mt-0.5">MichCoins Shop</div>
+          </div>
+          <ShoppingBag className="w-6 h-6 text-amber-300 group-hover:scale-110 transition-transform shrink-0" />
+        </Link>
 
-                  <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-                    {featuredGame.title}
-                  </h1>
+        <Link
+          href="/premium"
+          className="rounded-2xl bg-gradient-to-br from-[#0e1f32] to-[#171326] border border-cyan-400/30 hover:border-cyan-400/60 p-4 flex items-center justify-between gap-3 transition-all group"
+        >
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-cyan-300">💎 TEAM VIP &amp; PRO</div>
+            <div className="text-xs sm:text-sm font-black text-white mt-0.5">Mitgliedschaften</div>
+          </div>
+          <Crown className="w-6 h-6 text-amber-400 group-hover:scale-110 transition-transform shrink-0" />
+        </Link>
 
-                  <p className="text-sm text-zinc-300 line-clamp-2 leading-relaxed">
-                    {featuredGame.tagline ||
-                      featuredGame.description ||
-                      'Entdecke dieses Indie-Highlight direkt auf mich.io.'}
-                  </p>
+        <Link
+          href="/dashboard"
+          className="rounded-2xl bg-gradient-to-br from-[#1d1527] to-[#131522] border border-white/15 hover:border-[#fa5c5c]/50 p-4 flex items-center justify-between gap-3 transition-all group"
+        >
+          <div>
+            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-400">🛠️ Für Entwickler</div>
+            <div className="text-xs sm:text-sm font-black text-white mt-0.5">Creator-Dashboard</div>
+          </div>
+          <LayoutDashboard className="w-6 h-6 text-[#fa5c5c] group-hover:scale-110 transition-transform shrink-0" />
+        </Link>
+      </div>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <Link
-                      href={`/games/${featuredGame.slug}`}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs shadow-lg shadow-[#fa5c5c]/25 transition-all"
-                    >
-                      <span>Jetzt spielen / ansehen</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                    <Link
-                      href="/dashboard/upload"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs transition-all"
-                    >
-                      <span>Eigenes Spiel hochladen</span>
-                    </Link>
-                  </div>
-                </div>
+      {/* Featured Spotlight Hero */}
+      {!hasActiveFilter && featuredGame && (
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b162d] via-[#131422] to-[#1a1019] border border-white/12 p-6 sm:p-8 shadow-2xl">
+          <div className="absolute -right-24 -top-24 w-80 h-80 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -left-20 -bottom-20 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
 
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fa5c5c]/20 border border-[#fa5c5c]/35 text-[#ff9494] text-[11px] font-black uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Spotlight · {featuredGame.genre}</span>
+                </span>
+                <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-bold text-zinc-200">
+                  {featuredGame.pricing_type === 'paid'
+                    ? `${Number(featuredGame.min_price).toFixed(2).replace('.', ',')} €`
+                    : featuredGame.pricing_type === 'pwyw'
+                    ? 'PWYW'
+                    : 'Kostenlos'}
+                </span>
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+                {featuredGame.title}
+              </h1>
+
+              <p className="text-xs sm:text-sm text-zinc-300 line-clamp-2 max-w-2xl leading-relaxed">
+                {featuredGame.tagline ||
+                  featuredGame.description ||
+                  'Entdecke dieses Indie-Highlight direkt im Browser oder als Download auf mich.io.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href={`/games/${featuredGame.slug}`}
-                  className="md:col-span-5 group relative aspect-[16/10] rounded-2xl overflow-hidden border border-white/15 bg-[#0e0e18] shadow-xl"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs shadow-lg shadow-[#fa5c5c]/25 transition-all"
                 >
-                  {featuredGame.cover_url ? (
-                    <img
-                      src={featuredGame.cover_url}
-                      alt={featuredGame.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-600">
-                      <Gamepad2 className="w-12 h-12" />
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-3">
-                    <span className="text-[11px] font-bold text-white truncate">
-                      von {featuredGame.creator?.display_name || featuredGame.creator?.username || 'Indie Dev'}
-                    </span>
-                  </div>
+                  <span>▶ Jetzt spielen / ansehen</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/dashboard/upload"
+                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs transition-all"
+                >
+                  <UploadCloud className="w-4 h-4 text-[#fa5c5c]" />
+                  <span>Spiel hochladen</span>
                 </Link>
               </div>
-            ) : (
-              <div className="relative z-10 space-y-4 my-auto max-w-xl">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#ff8585] text-[11px] font-black uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>mich.io Storefront</span>
-                </span>
-                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-                  Spiele, teile & entdecke Indie-Games
-                </h1>
-                <p className="text-sm text-zinc-300 leading-relaxed">
-                  Browser-Spiele, Downloads, Demos, Entwickler-Devlogs und Trophäen — alles an einem Ort.
-                </p>
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    href="/dashboard/upload"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs"
-                  >
-                    <UploadCloud className="w-4 h-4" />
-                    <span>Spiel hochladen</span>
-                  </Link>
-                  <Link
-                    href="/shop"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs"
-                  >
-                    <ShoppingBag className="w-4 h-4 text-amber-300" />
-                    <span>Zum Shop</span>
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Right Bento Stack: Advent + 4 Quick Tiles */}
-          <div className="lg:col-span-4 flex flex-col gap-4">
-            <Link
-              href="/advent"
-              className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b1019] via-[#1a1524] to-[#0f2421] border border-amber-400/30 p-5 shadow-xl flex items-center justify-between gap-4 hover:border-amber-300/50 transition-all"
-            >
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-red-200 bg-red-500/20 border border-red-400/30 px-2.5 py-0.5 rounded-full">
-                  <span>🎄</span>
-                  <span>Adventskalender</span>
-                </div>
-                <h2 className="text-base font-black text-white">
-                  Täglich Gratis-MichCoins &amp; Items
-                </h2>
-                <p className="text-xs text-zinc-300">
-                  Öffne dein Türchen für heute →
-                </p>
-              </div>
-              <div className="text-4xl group-hover:scale-110 transition-transform shrink-0">
-                🎁
-              </div>
-            </Link>
-
-            <div className="grid grid-cols-2 gap-3 flex-1">
-              <Link
-                href="/shop"
-                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-amber-400/25 p-4 flex flex-col justify-between transition-all group"
-              >
-                <ShoppingBag className="w-5 h-5 text-amber-300 group-hover:scale-110 transition-transform" />
-                <div className="mt-3">
-                  <div className="text-xs font-black text-white">MichCoins Shop</div>
-                  <div className="text-[11px] text-emerald-300 font-bold">🎁 100 % Bundle-Rabatt!</div>
-                </div>
-              </Link>
-
-              <Link
-                href="/premium"
-                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-amber-400/20 p-4 flex flex-col justify-between transition-all group"
-              >
-                <Crown className="w-5 h-5 text-amber-400 group-hover:scale-110 transition-transform" />
-                <div className="mt-3">
-                  <div className="text-xs font-black text-amber-300">mich.io PRO &amp; VIP</div>
-                  <div className="text-[11px] text-zinc-400">Abos &amp; Unbegrenzt</div>
-                </div>
-              </Link>
-
-              <Link
-                href="/gift"
-                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-white/10 p-4 flex flex-col justify-between transition-all group"
-              >
-                <Gift className="w-5 h-5 text-pink-400 group-hover:scale-110 transition-transform" />
-                <div className="mt-3">
-                  <div className="text-xs font-black text-white">Geschenke</div>
-                  <div className="text-[11px] text-zinc-400">Codes einlösen</div>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/upload"
-                className="rounded-2xl bg-[#141422]/90 hover:bg-[#1a1a2d] border border-white/10 p-4 flex flex-col justify-between transition-all group"
-              >
-                <UploadCloud className="w-5 h-5 text-[#fa5c5c] group-hover:scale-110 transition-transform" />
-                <div className="mt-3">
-                  <div className="text-xs font-black text-white">Creator Studio</div>
-                  <div className="text-[11px] text-zinc-400">Spiel veröffentlichen</div>
-                </div>
-              </Link>
             </div>
+
+            {featuredGame.cover_url && (
+              <Link
+                href={`/games/${featuredGame.slug}`}
+                className="lg:col-span-5 block rounded-2xl overflow-hidden border border-white/15 shadow-2xl group"
+              >
+                <img
+                  src={featuredGame.cover_url}
+                  alt={featuredGame.title}
+                  className="w-full aspect-video object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </Link>
+            )}
           </div>
         </section>
       )}
 
-      {/* Modern Filter Bar */}
-      <section className="bg-[#13131f]/85 border border-white/10 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Flame className="w-4 h-4 text-[#fa5c5c]" />
-          <h2 className="text-sm font-black text-white">
-            {q
-              ? `Suchergebnisse für "${q}"`
-              : tag
-              ? `Tag: #${tag}`
-              : `Spiele entdecken (${filteredGames.length})`}
-          </h2>
-          {hasActiveFilter && (
-            <Link
-              href="/"
-              className="text-[11px] font-bold text-[#fa5c5c] hover:underline ml-2"
+      {/* Search, Sort & Filter Toolbar */}
+      <section className="bg-[#13131f]/90 border border-white/10 rounded-3xl p-4 space-y-3.5 shadow-xl">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Flame className="w-5 h-5 text-[#fa5c5c]" />
+            <h2 className="text-base font-black text-white">
+              {localSearch.trim()
+                ? `Suche: "${localSearch.trim()}" (${filteredGames.length})`
+                : tag
+                ? `Tag: #${tag} (${filteredGames.length})`
+                : `Alle Spiele (${filteredGames.length})`}
+            </h2>
+            <span className="hidden sm:inline-block text-[11px] font-bold text-zinc-400 bg-white/5 px-2.5 py-0.5 rounded-full">
+              {webCount} im Browser spielbar
+            </span>
+            {hasActiveFilter && (
+              <Link
+                href="/"
+                onClick={() => setLocalSearch('')}
+                className="text-xs font-bold text-[#fa5c5c] hover:underline ml-1"
+              >
+                Zurücksetzen
+              </Link>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 md:w-64">
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                placeholder="Spiel oder Creator filtern..."
+                className="w-full bg-black/40 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#fa5c5c]"
+              />
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'newest' | 'free_first' | 'paid_first')}
+              className="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-zinc-200 focus:outline-none focus:border-[#fa5c5c]"
             >
-              Filter zurücksetzen
-            </Link>
-          )}
+              <option value="newest">Neueste zuerst</option>
+              <option value="free_first">Kostenlos zuerst</option>
+              <option value="paid_first">Preis: Höchster zuerst</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
           <Link
             href={filter === 'verified' ? '/' : '/?filter=verified'}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
@@ -347,7 +337,7 @@ function HomeContent() {
       {/* Games Grid */}
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
               className="h-64 rounded-2xl bg-[#141422]/80 border border-white/10 animate-pulse"
