@@ -251,7 +251,8 @@ export default function PremiumPage() {
 
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
               Schalte <strong className="text-amber-300">2x Trophäen-Coins</strong>,{' '}
-              <strong className="text-amber-300">+50 🪙 Daily Bonus</strong>, unbegrenzte Game-Uploads, Pro-Analytics,{' '}
+              <strong className="text-amber-300">+50 🪙 Daily Bonus</strong>, unbegrenzte Game-Uploads,{' '}
+              <strong className="text-indigo-300">Creative KI Studio (3.000 / ∞ Codes)</strong>,{' '}
               <strong className="text-cyan-300">6 exklusive VIP-Theme-Presets</strong> und wöchentliche Startseiten-Spotlights frei.
             </p>
           </div>
@@ -447,6 +448,10 @@ export default function PremiumPage() {
                 <Check className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Adventskalender &amp; Trophäen-Level</span>
               </li>
+              <li className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-indigo-300 shrink-0" />
+                <span>Creative KI Studio: bis zu <strong>500 Codes</strong></span>
+              </li>
             </ul>
           </div>
           <Link
@@ -496,6 +501,10 @@ export default function PremiumPage() {
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-amber-300 shrink-0" />
                 <span>Trailer-Showcase, PRO-Siegel &amp; -10 % Rabatt</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-indigo-300 shrink-0" />
+                <span>🤖 Creative KI Studio: bis zu <strong>3.000 Codes</strong></span>
               </li>
             </ul>
           </div>
@@ -569,6 +578,10 @@ export default function PremiumPage() {
               <li className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-cyan-300 shrink-0" />
                 <span>💎 TEAM VIP Animation &amp; Event Early Access</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-indigo-300 shrink-0" />
+                <span>🤖 Creative KI Studio: <strong>∞ Unendlich Codes</strong></span>
               </li>
             </ul>
           </div>
@@ -689,6 +702,7 @@ export default function PremiumPage() {
             { feat: 'Trophäen-Coin-Belohnung', free: '1x', pro: '2x Doppelt', vip: '2x Doppelt' },
             { feat: 'Monatlicher Loot-Drop', free: false, pro: '+250 🪙 + Item', vip: '+250 🪙 + Item' },
             { feat: 'Kostenlose Game-Slots', free: '2 Spiele', pro: '∞ Unbegrenzt', vip: '∞ Unbegrenzt' },
+            { feat: '🤖 Creative KI Game-Studio (/ai-studio)', free: '500 Codes', pro: '3.000 Codes', vip: '∞ Unendlich' },
             { feat: 'Pro Creator Analytics & Trailer', free: false, pro: true, vip: true },
             { feat: 'DLC- & Spiele-Rabatt', free: '—', pro: '-10 %', vip: '-10 %' },
             { feat: '6 exklusive VIP-Theme-Presets', free: false, pro: false, vip: true },
