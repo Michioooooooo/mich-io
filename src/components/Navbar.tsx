@@ -328,6 +328,18 @@ export default function Navbar() {
               <span>🌌</span>
               <span>Event</span>
             </Link>
+
+            <Link
+              href="/ai-studio"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/ai-studio')
+                  ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40'
+                  : 'text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/10'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Creative KI</span>
+            </Link>
           </nav>
         </div>
 

@@ -8,6 +8,10 @@ import ProfileTrophyShowcase from '@/components/ProfileTrophyShowcase';
 import CreatorHeaderIdentity from '@/components/CreatorHeaderIdentity';
 import { Profile, Game } from '@/types/database';
 import {
+  fetchCreatorFollowState,
+  toggleCreatorFollow,
+} from '@/lib/followStore';
+import {
   Globe,
   Share2,
   Code2,
@@ -18,6 +22,9 @@ import {
   ShoppingBag,
   ArrowLeft,
   User,
+  UserPlus,
+  UserCheck,
+  Users,
 } from 'lucide-react';
 
 export default function CreatorProfileClient({ username }: { username: string }) {
@@ -25,6 +32,10 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [profile, setProfile] = useState<Profile | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   const [isOwner, setIsOwner] = useState(false);
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [togglingFollow, setTogglingFollow] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -56,7 +67,13 @@ export default function CreatorProfileClient({ username }: { username: string })
         setGames((gamesData || []) as Game[]);
 
         const { data: authData } = await supabase.auth.getUser();
-        setIsOwner(Boolean(authData?.user && authData.user.id === typedProfile.id));
+        const uid = authData?.user?.id || null;
+        setViewerId(uid);
+        setIsOwner(Boolean(uid && uid === typedProfile.id));
+
+        const followState = await fetchCreatorFollowState(supabase, typedProfile.id, uid);
+        setIsFollowing(followState.isFollowing);
+        setFollowerCount(followState.followerCount);
       } catch {
         setProfile(null);
       } finally {
@@ -65,6 +82,19 @@ export default function CreatorProfileClient({ username }: { username: string })
     }
     load();
   }, [decodedUsername]);
+
+  const handleToggleFollow = async () => {
+    if (!profile || isOwner || togglingFollow) return;
+    setTogglingFollow(true);
+    try {
+      const supabase = createClient();
+      const next = await toggleCreatorFollow(supabase, profile.id, viewerId);
+      setIsFollowing(next.isFollowing);
+      setFollowerCount(next.followerCount);
+    } finally {
+      setTogglingFollow(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -138,31 +168,66 @@ export default function CreatorProfileClient({ username }: { username: string })
               gamesCount={games.length}
             />
 
-            {isOwner && (
-              <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                <Link
-                  href="/dashboard/upload"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-[#fa5c5c] hover:bg-[#e04848] px-4 py-2.5 rounded-xl text-xs font-black text-white shadow-lg shadow-[#fa5c5c]/20 transition-all"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>+ Spiel hochladen</span>
-                </Link>
-                <Link
-                  href="/shop"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-4 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 transition-all"
-                >
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Shop</span>
-                </Link>
-                <Link
-                  href="/dashboard/profile"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-all"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>Einstellungen</span>
-                </Link>
+            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs font-black text-zinc-200">
+                <Users className="w-3.5 h-3.5 text-sky-400" />
+                <span>{followerCount.toLocaleString('de-DE')}</span>
+                <span className="text-zinc-400 font-semibold">
+                  {followerCount === 1 ? 'Follower' : 'Follower'}
+                </span>
               </div>
-            )}
+
+              {!isOwner && (
+                <button
+                  type="button"
+                  disabled={togglingFollow}
+                  onClick={handleToggleFollow}
+                  className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
+                    isFollowing
+                      ? 'bg-emerald-500/20 hover:bg-red-500/20 border border-emerald-400/40 hover:border-red-400/40 text-emerald-200 hover:text-red-200'
+                      : 'bg-[#fa5c5c] hover:bg-[#e04848] text-white shadow-lg shadow-[#fa5c5c]/25'
+                  }`}
+                >
+                  {isFollowing ? (
+                    <>
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>Gefolgt</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Folgen</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {isOwner && (
+                <>
+                  <Link
+                    href="/dashboard/upload"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-[#fa5c5c] hover:bg-[#e04848] px-4 py-2.5 rounded-xl text-xs font-black text-white shadow-lg shadow-[#fa5c5c]/20 transition-all"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>+ Spiel hochladen</span>
+                  </Link>
+                  <Link
+                    href="/shop"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 px-4 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 transition-all"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>Shop</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/profile"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-all"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>Einstellungen</span>
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
 
           {(profile.bio ||
