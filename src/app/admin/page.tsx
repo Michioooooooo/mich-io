@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { addCoins, addExtraGameSlots, playCoinSound } from '@/lib/coinsStore';
 import { activatePremium, deactivatePremium, isPremiumUser } from '@/lib/premiumStore';
+import { createClient } from '@/lib/supabase/client';
 import type { SiteConfig, AdminNewsItem } from '@/lib/siteConfigStore';
 import {
   MAINTENANCE_AREAS,
@@ -69,6 +70,8 @@ type AdminTab = 'maintenance' | 'events' | 'news' | 'games' | 'users' | 'tools';
 
 export default function HiddenAdminPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [accountAllowed, setAccountAllowed] = useState(false);
+  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -170,10 +173,35 @@ export default function HiddenAdminPage() {
       if (gRes.ok) {
         const g = await gRes.json();
         setGames(g.games || []);
+      } else {
+        try {
+          const supabase = createClient();
+          const { data: sbGames } = await supabase
+            .from('games')
+            .select('*, creator:profiles(username, display_name)')
+            .order('created_at', { ascending: false });
+          if (sbGames) setGames(sbGames as AdminGameRow[]);
+        } catch {}
       }
       if (uRes.ok) {
         const u = await uRes.json();
         setUsers(u.users || []);
+      } else {
+        try {
+          const supabase = createClient();
+          const { data: sbUsers } = await supabase
+            .from('profiles')
+            .select('id, username, display_name, avatar_url, created_at')
+            .order('created_at', { ascending: false });
+          if (sbUsers) {
+            setUsers(
+              sbUsers.map((u: any) => ({
+                ...u,
+                games_count: 0,
+              }))
+            );
+          }
+        } catch {}
       }
     } catch {}
     setIsPro(isPremiumUser());
@@ -181,32 +209,100 @@ export default function HiddenAdminPage() {
   };
 
   useEffect(() => {
-    fetch('/api/admin/auth', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.authenticated) {
+    async function initAdminGate() {
+      try {
+        const supabase = createClient();
+        const { data: authData } = await supabase.auth.getUser();
+        const user = authData?.user || null;
+        let resolvedUsername = '';
+
+        if (user) {
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('username')
+            .eq('id', user.id)
+            .maybeSingle();
+          resolvedUsername = (
+            prof?.username ||
+            user.user_metadata?.username ||
+            user.email?.split('@')[0] ||
+            ''
+          ).toLowerCase();
+        }
+
+        setCurrentUsername(resolvedUsername || null);
+        const isTimAdmin = resolvedUsername === 'timadmin';
+        setAccountAllowed(isTimAdmin);
+
+        if (!isTimAdmin) {
+          setCheckingAuth(false);
+          return;
+        }
+
+        let authed = false;
+        try {
+          const res = await fetch('/api/admin/auth', { cache: 'no-store' });
+          if (res.ok) {
+            const d = await res.json();
+            authed = Boolean(d.authenticated);
+          }
+        } catch {}
+
+        if (!authed) {
+          try {
+            authed = sessionStorage.getItem('mich_admin_timadmin_session') === '1';
+          } catch {}
+        }
+
+        if (authed) {
           setAuthenticated(true);
           loadAdminData();
         }
-      })
-      .finally(() => setCheckingAuth(false));
+      } catch {
+        setAccountAllowed(false);
+      } finally {
+        setCheckingAuth(false);
+      }
+    }
+    initAdminGate();
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!accountAllowed) {
+      setAuthError('Zugriff verweigert: Nur der Account "timadmin" hat Admin-Rechte.');
+      return;
+    }
     setLoggingIn(true);
     setAuthError(null);
     try {
-      const res = await fetch('/api/admin/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.authenticated) {
-        setAuthError(data.error || 'Zugriff verweigert.');
-        return;
+      let apiHandled = false;
+      try {
+        const res = await fetch('/api/admin/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        if (res.status !== 404 && res.status !== 405) {
+          const data = await res.json();
+          apiHandled = true;
+          if (!res.ok || !data.authenticated) {
+            setAuthError(data.error || 'Falsches Admin-Passwort.');
+            return;
+          }
+        }
+      } catch {}
+
+      if (!apiHandled) {
+        if (password !== '123456') {
+          setAuthError('Falsches Admin-Passwort.');
+          return;
+        }
       }
+
+      try {
+        sessionStorage.setItem('mich_admin_timadmin_session', '1');
+      } catch {}
       setAuthenticated(true);
       setPassword('');
       loadAdminData();
@@ -218,7 +314,12 @@ export default function HiddenAdminPage() {
   };
 
   const handleLogout = async () => {
-    await fetch('/api/admin/auth', { method: 'DELETE' });
+    try {
+      sessionStorage.removeItem('mich_admin_timadmin_session');
+    } catch {}
+    try {
+      await fetch('/api/admin/auth', { method: 'DELETE' });
+    } catch {}
     setAuthenticated(false);
     setGames([]);
     setUsers([]);
@@ -405,6 +506,39 @@ export default function HiddenAdminPage() {
       <div className="min-h-[70vh] flex items-center justify-center text-zinc-400 text-sm">
         <Loader2 className="w-5 h-5 animate-spin mr-2" />
         Prüfe Sitzung...
+      </div>
+    );
+  }
+
+  if (!accountAllowed) {
+    return (
+      <div className="min-h-[75vh] flex items-center justify-center px-4">
+        <div className="w-full max-w-md rounded-3xl bg-[#12121e]/95 border border-red-500/30 p-7 sm:p-8 space-y-5 shadow-2xl text-center">
+          <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-black text-white">Admin-Zugriff verweigert</h1>
+            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+              Dieser Bereich ist exklusiv für den Account <strong className="text-white">@timadmin</strong> freigegeben.
+              {currentUsername ? ` Du bist aktuell als @${currentUsername} angemeldet.` : ' Du bist aktuell nicht angemeldet.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <Link
+              href="/auth"
+              className="px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs transition-colors"
+            >
+              Mit @timadmin anmelden
+            </Link>
+            <Link
+              href="/"
+              className="px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs transition-colors"
+            >
+              Zur Startseite
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
