@@ -78,6 +78,10 @@ import {
   saveGameMaintenanceWindow,
 } from '@/lib/maintenanceScheduleStore';
 import {
+  fetchGameDevBuildConfig,
+  saveGameDevBuildConfig,
+} from '@/lib/devBuildStore';
+import {
   getGameReleaseAt,
   saveGameReleaseAt,
   toDatetimeLocalValue,
@@ -246,6 +250,16 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [editBuildUploadFile, setEditBuildUploadFile] = useState<File | null>(null);
   const [savingFileEdit, setSavingFileEdit] = useState(false);
 
+  // Dev Build (2. ZIP mit Passwort) State
+  const [devZipEnabled, setDevZipEnabled] = useState(false);
+  const [devZipUrl, setDevZipUrl] = useState('');
+  const [devZipName, setDevZipName] = useState('dev-build.zip');
+  const [devZipPassword, setDevZipPassword] = useState('');
+  const [devZipVersion, setDevZipVersion] = useState('dev-1.0');
+  const [devZipFile, setDevZipFile] = useState<File | null>(null);
+  const [savingDevZip, setSavingDevZip] = useState(false);
+  const [devZipNotice, setDevZipNotice] = useState<string | null>(null);
+
   // Dev Coupons & Rabattcodes State
   const [devCoupons, setDevCoupons] = useState<DevCoupon[]>([]);
   const [newCouponCode, setNewCouponCode] = useState('');
@@ -299,6 +313,15 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         setSchedEnd(toDatetimeLocalValue(win.endIso));
         setSchedReason(win.reason || '');
       }
+      fetchGameDevBuildConfig(game.id).then((cfg) => {
+        if (cfg) {
+          setDevZipEnabled(cfg.enabled);
+          setDevZipUrl(cfg.devZipUrl);
+          setDevZipName(cfg.devZipName || 'dev-build.zip');
+          setDevZipPassword(cfg.devZipPassword);
+          setDevZipVersion(cfg.version || 'dev');
+        }
+      });
     }
   }, [game?.id]);
 
@@ -931,6 +954,60 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
     return null;
   }
 
+  const handleSaveDevBuild = async () => {
+    if (!game) return;
+    setSavingDevZip(true);
+    setDevZipNotice(null);
+    setError(null);
+    try {
+      let finalUrl = devZipUrl.trim();
+      let finalName = devZipName.trim() || 'dev-build.zip';
+
+      if (devZipFile) {
+        if (devZipFile.size > 50 * 1024 * 1024) {
+          throw new Error('Die Dev-ZIP-Datei ist größer als 50 MB.');
+        }
+        const ext = devZipFile.name.split('.').pop() || 'zip';
+        const filePath = `${game.id}/dev-${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from('game-files')
+          .upload(filePath, devZipFile);
+        if (upErr) throw upErr;
+        const { data: pubData } = supabase.storage.from('game-files').getPublicUrl(filePath);
+        finalUrl = pubData.publicUrl;
+        finalName = devZipFile.name;
+        setDevZipUrl(finalUrl);
+        setDevZipName(finalName);
+        setDevZipFile(null);
+      }
+
+      if (devZipEnabled && !finalUrl) {
+        throw new Error('Bitte lade zuerst eine Dev-ZIP hoch oder gib eine URL ein.');
+      }
+      if (devZipEnabled && !devZipPassword.trim()) {
+        throw new Error('Bitte lege ein Passwort für den Dev-Build fest.');
+      }
+
+      const { savedToSupabase } = await saveGameDevBuildConfig(game.id, {
+        enabled: devZipEnabled,
+        devZipUrl: finalUrl,
+        devZipName: finalName,
+        devZipPassword: devZipPassword.trim(),
+        version: devZipVersion.trim() || 'dev',
+      });
+
+      setDevZipNotice(
+        devZipEnabled
+          ? `🔒 Dev-Build gespeichert & aktiv! Tester können ihn mit dem Passwort "${devZipPassword.trim()}" im Browser starten.${savedToSupabase ? '' : ' (Lokal gespeichert)'}`
+          : 'Dev-Build deaktiviert.'
+      );
+    } catch (err: any) {
+      setError(err?.message || 'Fehler beim Speichern des Dev-Builds.');
+    } finally {
+      setSavingDevZip(false);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
       {/* Sleek Studio Hero Header */}
@@ -1503,6 +1580,114 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               </div>
             </div>
           )}
+
+          {/* 2. ZIP: Password-Protected Dev Build */}
+          <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#1f1630]/80 to-[#12121e] border border-purple-400/30 p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-black text-white flex items-center gap-2">
+                  <span>🔒 2. ZIP: Passwort-geschützter Dev-Build</span>
+                  <span
+                    className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                      devZipEnabled
+                        ? 'bg-purple-500/20 text-purple-200 border-purple-400/40'
+                        : 'bg-white/5 text-zinc-400 border-white/10'
+                    }`}
+                  >
+                    {devZipEnabled ? 'Aktiv' : 'Aus'}
+                  </span>
+                </h4>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Lade zusätzlich zur öffentlichen ZIP eine interne Dev-ZIP hoch. Nur wer das Passwort kennt, kann sie auswählen und im Browser auf „Run“ drücken.
+                </p>
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-purple-200 cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={devZipEnabled}
+                  onChange={(e) => setDevZipEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-purple-400 cursor-pointer"
+                />
+                <span>Dev-Build aktivieren</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Dev-ZIP Datei auswählen (max. 50 MB)
+                </label>
+                <input
+                  type="file"
+                  accept=".zip,.html,.htm"
+                  onChange={(e) => setDevZipFile(e.target.files?.[0] || null)}
+                  className="w-full bg-[#11111a] border border-white/10 rounded-xl p-2 text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-500 file:text-white hover:file:bg-purple-400 cursor-pointer"
+                />
+                {devZipUrl && (
+                  <p className="text-[11px] text-emerald-300 mt-1 truncate">
+                    Aktuelle Dev-ZIP: {devZipName}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Oder Dev-ZIP URL (optional)
+                </label>
+                <input
+                  type="url"
+                  value={devZipUrl}
+                  onChange={(e) => setDevZipUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-[#11111a] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Passwort für Dev-Build *
+                </label>
+                <input
+                  type="text"
+                  value={devZipPassword}
+                  onChange={(e) => setDevZipPassword(e.target.value)}
+                  placeholder="z. B. test1234"
+                  className="w-full bg-[#11111a] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-purple-200 focus:outline-none focus:border-purple-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                  Dev-Version Label
+                </label>
+                <input
+                  type="text"
+                  value={devZipVersion}
+                  onChange={(e) => setDevZipVersion(e.target.value)}
+                  placeholder="z. B. dev-0.9.5"
+                  className="w-full bg-[#11111a] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-400"
+                />
+              </div>
+            </div>
+
+            {devZipNotice && (
+              <div className="p-3 rounded-xl bg-purple-500/15 border border-purple-400/35 text-xs font-bold text-purple-200">
+                {devZipNotice}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingDevZip}
+                onClick={handleSaveDevBuild}
+                className="px-5 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-black text-xs transition-all cursor-pointer disabled:opacity-50"
+              >
+                {savingDevZip ? 'Speichere Dev-Build...' : '🔒 Dev-Build & Passwort speichern'}
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* SECTION 2: General Information */}

@@ -91,6 +91,12 @@ import {
 } from '@/lib/gamePurchasesStore';
 import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
 import { evaluateGameMaintenance, EvaluatedMaintenance } from '@/lib/maintenanceScheduleStore';
+import {
+  fetchGameDevBuildConfig,
+  isDevBuildUnlocked,
+  unlockDevBuildWithPassword,
+  GameDevBuildConfig,
+} from '@/lib/devBuildStore';
 import { playAchievementSound } from '@/lib/achievements';
 
 interface GameHubClientProps {
@@ -109,6 +115,11 @@ export default function GameHubClient({
   accentColor,
 }: GameHubClientProps) {
   const [activeTab, setActiveTab] = useState<HubTab>('overview');
+  const [devBuildConfig, setDevBuildConfig] = useState<GameDevBuildConfig | null>(null);
+  const [selectedBuildChannel, setSelectedBuildChannel] = useState<'public' | 'dev'>('public');
+  const [devBuildUnlocked, setDevBuildUnlocked] = useState(false);
+  const [devPasswordInput, setDevPasswordInput] = useState('');
+  const [devPasswordError, setDevPasswordError] = useState<string | null>(null);
   const [copiedShare, setCopiedShare] = useState(false);
   const [mediaShowcase, setMediaShowcase] = useState<GameMediaShowcase>({
     trailerUrl: '',
@@ -292,6 +303,11 @@ export default function GameHubClient({
     const syncPro = () => setViewerIsPro(isPremiumUser());
     syncPro();
     window.addEventListener('mich-premium-updated', syncPro);
+
+    setDevBuildUnlocked(isDevBuildUnlocked(game.id));
+    fetchGameDevBuildConfig(game.id).then((cfg) => {
+      if (cfg) setDevBuildConfig(cfg);
+    });
 
     return () => {
       window.removeEventListener('mich-demo-updated', syncDemo);
@@ -882,27 +898,142 @@ export default function GameHubClient({
             </div>
           </div>
         </div>
-      ) : webPlayableFile && (!maintEval.isDowntimeActive || isOwner) ? (
-        <WebGamePlayer
-          fileId={webPlayableFile.id}
-          fileUrl={webPlayableFile.file_url}
-          gameTitle={game.title}
-          gameSlug={game.slug}
-          accentColor={accentColor}
-          coverUrl={game.cover_url}
-          tagline={game.tagline}
-          version={webPlayableFile.version}
-          isDemoMode={(allowDemoPlay && game.pricing_type === 'paid') || isDemoOnlyComingSoon}
-          hasFullVersion={!requiresPurchase && !isDemoOnlyComingSoon}
-          priceLabel={
-            isDemoOnlyComingSoon
-              ? 'Coming Soon'
-              : `${finalPriceEur.toFixed(2).replace('.', ',')} €`
-          }
-          onRequestUpgrade={() => {
-            if (!isDemoOnlyComingSoon) setShowDemoUpgradeModal(true);
-          }}
-        />
+      ) : (webPlayableFile || (devBuildConfig?.enabled && devBuildConfig.devZipUrl)) && (!maintEval.isDowntimeActive || isOwner) ? (
+        <div className="space-y-3">
+          {devBuildConfig?.enabled && devBuildConfig.devZipUrl && (
+            <div className="rounded-2xl bg-[#12121e]/95 border border-purple-400/30 p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {webPlayableFile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedBuildChannel('public');
+                      setDevPasswordError(null);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      selectedBuildChannel === 'public'
+                        ? 'bg-[#fa5c5c] text-white shadow'
+                        : 'bg-white/[0.06] text-zinc-300 hover:bg-white/10'
+                    }`}
+                  >
+                    🌍 Öffentliche ZIP (Alle)
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedBuildChannel('dev');
+                    setDevPasswordError(null);
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    selectedBuildChannel === 'dev'
+                      ? 'bg-purple-500 text-white shadow'
+                      : 'bg-purple-500/15 border border-purple-400/30 text-purple-200 hover:bg-purple-500/25'
+                  }`}
+                >
+                  🔒 Dev-ZIP ({devBuildConfig.version || 'dev'})
+                </button>
+              </div>
+
+              {selectedBuildChannel === 'dev' && (devBuildUnlocked || isOwner) && (
+                <span className="text-[11px] font-black text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 rounded-full">
+                  🔓 Dev-Build freigeschaltet — bereit für Run!
+                </span>
+              )}
+            </div>
+          )}
+
+          {selectedBuildChannel === 'dev' &&
+          devBuildConfig?.enabled &&
+          devBuildConfig.devZipUrl &&
+          !devBuildUnlocked &&
+          !isOwner ? (
+            <div className="rounded-3xl bg-[#131122] border border-purple-400/35 p-8 sm:p-12 text-center space-y-5 shadow-2xl">
+              <div className="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400/35 text-purple-300 flex items-center justify-center mx-auto">
+                <Key className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-black text-white">
+                  🔒 Passwort für Dev-ZIP eingeben
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
+                  Dieser Entwickler-Build ist geschützt. Gib das vom Creator festgelegte Passwort ein, um ihn im Browser zu starten.
+                </p>
+              </div>
+
+              {devPasswordError && (
+                <p className="text-xs font-bold text-red-300">{devPasswordError}</p>
+              )}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const ok = unlockDevBuildWithPassword(
+                    game.id,
+                    devBuildConfig.devZipPassword,
+                    devPasswordInput
+                  );
+                  if (ok) {
+                    setDevBuildUnlocked(true);
+                    setDevPasswordError(null);
+                    setDevPasswordInput('');
+                  } else {
+                    setDevPasswordError('Falsches Passwort für den Dev-Build.');
+                  }
+                }}
+                className="flex flex-col sm:flex-row items-center justify-center gap-2.5 max-w-md mx-auto"
+              >
+                <input
+                  type="password"
+                  value={devPasswordInput}
+                  onChange={(e) => setDevPasswordInput(e.target.value)}
+                  placeholder="Dev-Passwort eingeben..."
+                  className="w-full bg-[#0b0b14] border border-purple-400/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-400"
+                />
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-black text-xs whitespace-nowrap cursor-pointer"
+                >
+                  🔓 Freischalten &amp; Run
+                </button>
+              </form>
+            </div>
+          ) : (
+            <WebGamePlayer
+              fileId={
+                selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
+                  ? `${game.id}-dev`
+                  : webPlayableFile?.id || `${game.id}-public`
+              }
+              fileUrl={
+                selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
+                  ? devBuildConfig.devZipUrl
+                  : webPlayableFile?.file_url || devBuildConfig?.devZipUrl
+              }
+              gameTitle={game.title}
+              gameSlug={game.slug}
+              accentColor={accentColor}
+              coverUrl={game.cover_url}
+              tagline={game.tagline}
+              version={
+                selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
+                  ? `DEV · ${devBuildConfig.version || 'dev'}`
+                  : webPlayableFile?.version
+              }
+              isDemoMode={(allowDemoPlay && game.pricing_type === 'paid') || isDemoOnlyComingSoon}
+              hasFullVersion={!requiresPurchase && !isDemoOnlyComingSoon}
+              priceLabel={
+                isDemoOnlyComingSoon
+                  ? 'Coming Soon'
+                  : `${finalPriceEur.toFixed(2).replace('.', ',')} €`
+              }
+              onRequestUpgrade={() => {
+                if (!isDemoOnlyComingSoon) setShowDemoUpgradeModal(true);
+              }}
+            />
+          )}
+        </div>
       ) : (
         <div className="relative aspect-[21/9] sm:aspect-[2.4/1] rounded-3xl overflow-hidden shadow-2xl bg-black/40 border border-white/10 game-card-theme">
           {game.cover_url ? (
