@@ -12,7 +12,7 @@ function getSigningSecret(): string {
 }
 
 export function getAdminPassword(): string {
-  return process.env.ADMIN_PANEL_PASSWORD || 'TimCraft123';
+  return process.env.ADMIN_PANEL_PASSWORD || '123456';
 }
 
 export function verifyPasswordMatch(input: string): boolean {
