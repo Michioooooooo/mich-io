@@ -25,8 +25,9 @@ import {
   X,
   ShoppingBag,
   Gift,
-  Compass,
   Sparkles,
+  Bot,
+  LayoutDashboard,
 } from 'lucide-react';
 import TrophyModal from '@/components/TrophyModal';
 import PwaInstallButton from '@/components/PwaInstallButton';
@@ -201,46 +202,45 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#0b0b13]/85 backdrop-blur-xl border-b border-white/10 shadow-lg shadow-black/30 text-white">
+    <header className="sticky top-0 z-50 bg-[#080810]/85 backdrop-blur-2xl border-b border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.45)] text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-        {/* Left: Brand + Clean Pill Nav */}
-        <div className="flex items-center gap-4 lg:gap-6 shrink-0">
+        {/* Left: Brand + Modern Pill Nav */}
+        <div className="flex items-center gap-4 lg:gap-5 shrink-0">
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#fa5c5c] to-[#ff857a] flex items-center justify-center text-white shadow-lg shadow-[#fa5c5c]/25 group-hover:scale-105 transition-transform">
               <Gamepad2 className="w-5 h-5" />
             </div>
             <div className="flex flex-col">
-              <span className="font-black text-lg leading-none tracking-tight text-white flex items-center">
+              <span className="font-black text-lg leading-none tracking-tight text-white">
                 mich<span className="text-[#fa5c5c]">.io</span>
               </span>
-              <span className="text-[10px] text-zinc-400 mt-0.5 font-semibold tracking-wide whitespace-nowrap">
-                🎄 winter edition
+              <span className="text-[10px] text-sky-200/80 mt-0.5 font-bold tracking-wide whitespace-nowrap">
+                ❄️ winter edition
               </span>
             </div>
           </Link>
 
-          {/* Desktop Primary Nav */}
-          <nav className="hidden lg:flex items-center gap-1 bg-white/[0.03] border border-white/10 rounded-xl p-1">
+          {/* Desktop Nav */}
+          <nav className="hidden lg:flex items-center gap-1 bg-white/[0.04] border border-white/10 rounded-2xl p-1">
             <Link
               href="/"
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/')
-                  ? 'bg-white/12 text-white shadow-sm'
-                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                  ? 'bg-white/15 text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
               }`}
             >
               Entdecken
             </Link>
 
-            {/* Genres & More Dropdown */}
             <div ref={categoriesRef} className="relative">
               <button
                 type="button"
                 onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   isCategoriesOpen
-                    ? 'bg-white/12 text-white'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                    ? 'bg-white/15 text-white'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
                 <span>Kategorien</span>
@@ -252,8 +252,8 @@ export default function Navbar() {
               </button>
 
               {isCategoriesOpen && (
-                <div className="absolute left-0 top-full mt-2 w-56 rounded-2xl bg-[#141422]/95 backdrop-blur-xl border border-white/12 shadow-2xl p-2 z-50">
-                  <div className="px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <div className="absolute left-0 top-full mt-2 w-60 rounded-2xl bg-[#12121e]/98 backdrop-blur-xl border border-white/12 shadow-2xl p-2.5 z-50">
+                  <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-500">
                     Genres
                   </div>
                   <div className="grid grid-cols-2 gap-1">
@@ -268,14 +268,14 @@ export default function Navbar() {
                       </Link>
                     ))}
                   </div>
-                  <div className="my-1.5 border-t border-white/10" />
+                  <div className="my-2 border-t border-white/10" />
                   <Link
                     href="/gift"
                     onClick={() => setIsCategoriesOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-pink-300 hover:text-white hover:bg-pink-500/15 transition-colors"
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-pink-300 hover:text-white hover:bg-pink-500/15 transition-colors"
                   >
                     <Gift className="w-3.5 h-3.5" />
-                    <span>Geschenke & Codes</span>
+                    <span>Geschenke &amp; Codes</span>
                   </Link>
                 </div>
               )}
@@ -283,31 +283,30 @@ export default function Navbar() {
 
             <Link
               href="/shop"
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/shop')
-                  ? 'bg-white/12 text-amber-300 shadow-sm'
-                  : 'text-zinc-400 hover:text-amber-300 hover:bg-white/[0.05]'
+                  ? 'bg-amber-400/20 text-amber-200 border border-amber-400/30'
+                  : 'text-zinc-400 hover:text-amber-300 hover:bg-white/[0.06]'
               }`}
             >
               Shop
             </Link>
 
             <Link
-              href="/news"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/news')
-                  ? 'bg-white/12 text-amber-300 shadow-sm'
-                  : 'text-zinc-400 hover:text-amber-200 hover:bg-white/[0.05]'
+              href="/ai-studio"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/ai-studio')
+                  ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/35'
+                  : 'text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/10'
               }`}
             >
-              <Newspaper className="w-3.5 h-3.5 text-amber-400" />
-              <span>News</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#fa5c5c]" />
+              <Bot className="w-3.5 h-3.5" />
+              <span>Creative KI</span>
             </Link>
 
             <Link
               href="/advent"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/advent')
                   ? 'bg-red-500/20 text-red-200 border border-red-400/30'
                   : 'text-red-300/90 hover:text-red-200 hover:bg-red-500/10'
@@ -318,218 +317,125 @@ export default function Navbar() {
             </Link>
 
             <Link
-              href="/event"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/event')
-                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
-                  : 'text-sky-300 hover:text-sky-200 hover:bg-sky-500/10'
+              href="/news"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/news')
+                  ? 'bg-white/15 text-amber-200'
+                  : 'text-zinc-400 hover:text-amber-200 hover:bg-white/[0.06]'
               }`}
             >
-              <span>🌌</span>
-              <span>Event</span>
-            </Link>
-
-            <Link
-              href="/ai-studio"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/ai-studio')
-                  ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40'
-                  : 'text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/10'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Creative KI</span>
+              <Newspaper className="w-3.5 h-3.5 text-amber-400" />
+              <span>News</span>
             </Link>
           </nav>
         </div>
 
         {/* Center: Search */}
-        <form onSubmit={handleSearch} className="flex-1 max-w-sm xl:max-w-md hidden md:block">
+        <form onSubmit={handleSearch} className="flex-1 max-w-xs xl:max-w-sm hidden md:block">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Spiele oder Creators suchen..."
-              className="w-full bg-white/[0.04] text-sm text-white placeholder-zinc-500 pl-9 pr-3 py-1.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#fa5c5c]/70 focus:bg-white/[0.07] transition-all"
+              placeholder="Spiele, Genres oder Creators..."
+              className="w-full bg-white/[0.05] hover:bg-white/[0.08] focus:bg-[#12121e] text-xs text-white placeholder-zinc-400 pl-8 pr-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-[#fa5c5c] transition-all"
             />
           </div>
         </form>
 
-        {/* Right: Compact Status + Upload + User Menu */}
+        {/* Right: Wallet, Trophies, Upload, User */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Grouped Status Pill: Level + Coins */}
-          <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/10 rounded-xl p-0.5">
-            <button
-              type="button"
-              onClick={() => setIsTrophyModalOpen(true)}
-              title="Trophäen-Kabinett öffnen"
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-300 hover:bg-white/10 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Trophy className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              <span>Lvl {trophyStats.level}</span>
-            </button>
-            <div className="w-px h-4 bg-white/10" />
-            <Link
-              href="/shop"
-              title="MichCoins Shop öffnen"
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black text-amber-300 hover:bg-white/10 transition-colors whitespace-nowrap"
-            >
-              <span>🪙</span>
-              <span>{coins}</span>
-            </Link>
-          </div>
+          <PwaInstallButton />
 
-          {/* PWA Install Button */}
-          <div className="hidden xl:block">
-            <PwaInstallButton />
-          </div>
-
-          {/* PRO Badge */}
           <Link
-            href="/premium"
-            title="mich.io PRO Mitgliedschaft"
-            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-black transition-all border whitespace-nowrap shrink-0 ${
-              isPremium
-                ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-black border-amber-300 shadow-sm shadow-amber-400/20'
-                : 'bg-white/[0.04] hover:bg-amber-500/15 text-amber-300 border-amber-400/30'
-            }`}
+            href="/shop"
+            title="Zum MichCoins-Shop"
+            className="hidden sm:inline-flex items-center gap-1.5 bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/25 px-2.5 py-1.5 rounded-xl text-xs font-black text-amber-300 transition-colors"
           >
-            <Crown className={`w-3.5 h-3.5 ${isPremium ? 'fill-black' : ''}`} />
-            <span>{isPremium ? 'PRO' : 'PRO'}</span>
+            <span>🪙</span>
+            <span>{coins.toLocaleString('de-DE')}</span>
           </Link>
 
-          {/* Upload CTA */}
+          <button
+            type="button"
+            onClick={() => setIsTrophyModalOpen(true)}
+            title="Trophäen & Level"
+            className="hidden sm:inline-flex items-center gap-1.5 bg-white/[0.05] hover:bg-white/10 border border-white/10 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-300 transition-colors cursor-pointer"
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            <span>Lv.{trophyStats.level}</span>
+            {xpBoostActive && <Zap className="w-3 h-3 text-emerald-400" />}
+          </button>
+
           <Link
             href="/dashboard/upload"
-            className="hidden sm:inline-flex items-center gap-1.5 bg-[#fa5c5c] hover:bg-[#e54b4b] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-md shadow-[#fa5c5c]/20 transition-all whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center gap-1.5 bg-[#fa5c5c] hover:bg-[#e54b4b] text-white px-3.5 py-1.5 rounded-xl text-xs font-black shadow-md shadow-[#fa5c5c]/20 transition-all whitespace-nowrap"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             <span>Upload</span>
           </Link>
 
-          {/* User Account Dropdown or Log In */}
           {user ? (
             <div ref={userMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 transition-all cursor-pointer"
+                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
               >
                 <div
-                  className={`w-7 h-7 rounded-lg bg-[#2a2a3c] overflow-hidden flex items-center justify-center text-zinc-200 shrink-0 ${
-                    equippedFrame?.frameClass || ''
+                  className={`w-7 h-7 rounded-full flex items-center justify-center overflow-hidden text-xs font-black text-white bg-gradient-to-tr from-[#fa5c5c] to-amber-500 ${
+                    equippedFrame?.previewClass || ''
                   }`}
                 >
                   {profile?.avatar_url ? (
                     <img
                       src={profile.avatar_url}
-                      alt={username}
+                      alt={displayName || 'Avatar'}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <User className="w-4 h-4" />
+                    (displayName || 'U').slice(0, 1).toUpperCase()
                   )}
                 </div>
                 <span
-                  className={`hidden md:inline text-xs font-bold max-w-[110px] truncate ${
-                    equippedGlow?.glowClass || 'text-zinc-200'
+                  className={`hidden xl:inline text-xs font-bold max-w-[90px] truncate ${
+                    equippedGlow?.previewClass || 'text-zinc-200'
                   }`}
                 >
                   {displayName}
                 </span>
-                {xpBoostActive && (
-                  <Zap
-                    title="2x XP-Booster aktiv"
-                    className="hidden xl:block w-3 h-3 text-amber-400 fill-amber-400 shrink-0"
-                  />
-                )}
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
-                    isUserMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
+                {isPremium && <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-[#141422]/95 backdrop-blur-xl border border-white/12 shadow-2xl p-2 z-50">
-                  <div className="px-3 py-2.5 border-b border-white/10 mb-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-sm font-black truncate ${equippedGlow?.glowClass || 'text-white'}`}>
-                        {displayName}
-                      </span>
-                      {isPremium && (
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-400 text-black">
-                          PRO
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-zinc-400 truncate">@{username}</p>
-                    {xpBoostActive && (
-                      <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">
-                        <Zap className="w-2.5 h-2.5" />
-                        2x XP-Booster aktiv
-                      </div>
-                    )}
+                <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-[#12121e]/98 backdrop-blur-xl border border-white/12 shadow-2xl p-2 z-50">
+                  <div className="px-3 py-2 border-b border-white/10 mb-1.5">
+                    <div className="text-xs font-black text-white truncate">{displayName}</div>
+                    <div className="text-[11px] text-zinc-400 truncate">@{username}</div>
                   </div>
 
-                  <Link
-                    href={`/creator/${username}`}
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <User className="w-4 h-4 text-zinc-400" />
-                    <span>Mein Creator-Profil</span>
-                  </Link>
+                  {username && (
+                    <Link
+                      href={`/creator/${username}`}
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-[#fa5c5c]" />
+                      <span>Mein Profil</span>
+                    </Link>
+                  )}
+
                   <Link
                     href="/dashboard"
                     onClick={() => setIsUserMenuOpen(false)}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                   >
-                    <Compass className="w-4 h-4 text-sky-400" />
+                    <LayoutDashboard className="w-4 h-4 text-sky-400" />
                     <span>Creator-Dashboard</span>
                   </Link>
-                  <Link
-                    href="/dashboard/upload"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <UploadCloud className="w-4 h-4 text-[#fa5c5c]" />
-                    <span>Spiel hochladen</span>
-                  </Link>
-                  <Link
-                    href="/dashboard/profile"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <Settings className="w-4 h-4 text-zinc-400" />
-                    <span>Profil & Design</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      setIsTrophyModalOpen(true);
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Trophy className="w-4 h-4 text-amber-400" />
-                      <span>Trophäen-Kabinett</span>
-                    </span>
-                    <span className="text-[10px] font-bold text-amber-300">
-                      {trophyStats.unlockedCount} 🏆
-                    </span>
-                  </button>
-                  <Link
-                    href="/gift"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <Gift className="w-4 h-4 text-pink-400" />
-                    <span>Geschenke & Codes</span>
-                  </Link>
+
                   <Link
                     href="/creator-code"
                     onClick={() => setIsUserMenuOpen(false)}
@@ -538,6 +444,25 @@ export default function Navbar() {
                     <Sparkles className="w-4 h-4" />
                     <span>Creator-Code Dashboard</span>
                   </Link>
+
+                  <Link
+                    href="/dashboard/profile"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <Settings className="w-4 h-4 text-zinc-400" />
+                    <span>Profil &amp; Einstellungen</span>
+                  </Link>
+
+                  <Link
+                    href="/gift"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    <Gift className="w-4 h-4 text-pink-400" />
+                    <span>Geschenke &amp; Codes</span>
+                  </Link>
+
                   <Link
                     href="/premium"
                     onClick={() => setIsUserMenuOpen(false)}
@@ -563,7 +488,7 @@ export default function Navbar() {
           ) : (
             <Link
               href="/auth"
-              className="text-xs font-bold text-white bg-white/10 hover:bg-white/15 border border-white/10 px-3.5 py-2 rounded-xl transition-colors whitespace-nowrap"
+              className="text-xs font-black text-white bg-white/10 hover:bg-white/15 border border-white/12 px-3.5 py-2 rounded-xl transition-colors whitespace-nowrap"
             >
               Anmelden
             </Link>
@@ -574,7 +499,7 @@ export default function Navbar() {
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-label="Menü öffnen"
-            className="lg:hidden p-2 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/10 text-zinc-200 cursor-pointer"
+            className="lg:hidden p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-zinc-200 cursor-pointer"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -583,7 +508,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#0d0d17]/95 backdrop-blur-xl px-4 py-4 space-y-4">
+        <div className="lg:hidden border-t border-white/10 bg-[#0b0b14]/98 backdrop-blur-2xl px-4 py-4 space-y-4">
           <form onSubmit={handleSearch} className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
             <input
@@ -599,55 +524,53 @@ export default function Navbar() {
             <Link
               href="/"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-white"
+              className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-bold text-white"
             >
-              <Compass className="w-4 h-4 text-[#fa5c5c]" />
-              <span>Entdecken</span>
+              🎮 Entdecken
             </Link>
             <Link
               href="/shop"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-amber-300"
+              className="px-3 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/25 text-xs font-bold text-amber-300 flex items-center gap-1.5"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-3.5 h-3.5" />
               <span>Shop ({coins} 🪙)</span>
             </Link>
             <Link
-              href="/news"
+              href="/ai-studio"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-amber-200"
+              className="px-3 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-200 flex items-center gap-1.5"
             >
-              <Newspaper className="w-4 h-4 text-amber-400" />
-              <span>News</span>
+              <Bot className="w-3.5 h-3.5" />
+              <span>Creative KI</span>
             </Link>
             <Link
               href="/advent"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-400/25 text-xs font-bold text-red-200"
+              className="px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-400/25 text-xs font-bold text-red-200"
             >
-              <span>🎄</span>
-              <span>Adventskalender</span>
+              🎄 Adventskalender
+            </Link>
+            <Link
+              href="/news"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5"
+            >
+              <Newspaper className="w-3.5 h-3.5 text-amber-400" />
+              <span>News</span>
             </Link>
             <Link
               href="/gift"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-bold text-pink-300"
+              className="px-3 py-2.5 rounded-xl bg-pink-500/10 border border-pink-400/25 text-xs font-bold text-pink-200 flex items-center gap-1.5"
             >
-              <Gift className="w-4 h-4" />
+              <Gift className="w-3.5 h-3.5" />
               <span>Geschenke</span>
-            </Link>
-            <Link
-              href="/premium"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs font-bold text-amber-300"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>mich.io PRO</span>
             </Link>
           </div>
 
-          <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-500 mb-2">
+          <div className="space-y-1.5">
+            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
               Genres
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -656,7 +579,7 @@ export default function Navbar() {
                   key={genre}
                   href={`/?genre=${encodeURIComponent(genre)}`}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-xs font-semibold text-zinc-300"
+                  className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-semibold text-zinc-300"
                 >
                   {genre}
                 </Link>
@@ -668,7 +591,7 @@ export default function Navbar() {
             <Link
               href="/dashboard/upload"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex-1 flex items-center justify-center gap-2 bg-[#fa5c5c] text-white py-2.5 rounded-xl text-xs font-bold"
+              className="flex-1 flex items-center justify-center gap-2 bg-[#fa5c5c] text-white py-2.5 rounded-xl text-xs font-black"
             >
               <UploadCloud className="w-4 h-4" />
               <span>Spiel hochladen</span>
@@ -682,7 +605,7 @@ export default function Navbar() {
               className="px-3.5 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-bold text-amber-300 flex items-center gap-1.5"
             >
               <Trophy className="w-4 h-4" />
-              <span>Lvl {trophyStats.level}</span>
+              <span>Lv.{trophyStats.level}</span>
             </button>
           </div>
         </div>

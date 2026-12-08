@@ -163,7 +163,7 @@ function HomeContent() {
 
       {/* Featured Spotlight Hero */}
       {!hasActiveFilter && featuredGame && (
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b162d] via-[#131422] to-[#1a1019] border border-white/12 p-6 sm:p-8 shadow-2xl">
+        <section className="xmas-snow-cap relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b162d] via-[#131422] to-[#1a1019] border border-white/12 p-6 sm:p-8 shadow-2xl">
           <div className="absolute -right-24 -top-24 w-80 h-80 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -left-20 -bottom-20 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
 
