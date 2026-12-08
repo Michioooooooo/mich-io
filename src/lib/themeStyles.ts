@@ -183,6 +183,7 @@ export interface QuickPreset {
   pattern: string;
   borderStyle: string;
   vipOnly?: boolean;
+  shopItemId?: string;
 }
 
 export const QUICK_THEME_PRESETS: QuickPreset[] = [
@@ -323,6 +324,54 @@ export const QUICK_THEME_PRESETS: QuickPreset[] = [
     pattern: 'pixel-tiles',
     borderStyle: 'glow',
     vipOnly: true,
+  },
+  {
+    id: 'shop-synthwave',
+    name: 'Synthwave Horizon',
+    icon: '🌆',
+    bgColor: '#120624',
+    textColor: '#fdf2f8',
+    accentColor: '#f472b6',
+    font: 'orbitron',
+    pattern: 'cyber-grid',
+    borderStyle: 'glow',
+    shopItemId: 'theme-synthwave',
+  },
+  {
+    id: 'shop-arctic',
+    name: 'Polar-Eiswelt',
+    icon: '🏔️',
+    bgColor: '#061426',
+    textColor: '#e0f2fe',
+    accentColor: '#38bdf8',
+    font: 'orbitron',
+    pattern: 'stars',
+    borderStyle: 'glass',
+    shopItemId: 'theme-arctic',
+  },
+  {
+    id: 'shop-matrix',
+    name: 'Matrix-Code',
+    icon: '📟',
+    bgColor: '#030b05',
+    textColor: '#bbf7d0',
+    accentColor: '#22c55e',
+    font: 'vt323',
+    pattern: 'scanlines',
+    borderStyle: 'sharp',
+    shopItemId: 'theme-matrix',
+  },
+  {
+    id: 'shop-volcano',
+    name: 'Vulkan-Schmiede',
+    icon: '🌋',
+    bgColor: '#180705',
+    textColor: '#ffedd5',
+    accentColor: '#f97316',
+    font: 'bungee',
+    pattern: 'bricks',
+    borderStyle: 'glow',
+    shopItemId: 'theme-volcano',
   },
 ];
 

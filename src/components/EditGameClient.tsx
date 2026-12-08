@@ -72,6 +72,7 @@ import {
   saveGameDiscount,
   calculateDiscountedPrice,
 } from '@/lib/discountStore';
+import { getOwnedItemIds } from '@/lib/coinsStore';
 import {
   getGameReleaseAt,
   saveGameReleaseAt,
@@ -253,6 +254,8 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [isPremium, setIsPremium] = useState(false);
   const [isStudioVip, setIsStudioVip] = useState(false);
   const [vipPromoPreset, setVipPromoPreset] = useState<QuickPreset | null>(null);
+  const [ownedShopIds, setOwnedShopIds] = useState<string[]>([]);
+  const [shopThemePromo, setShopThemePromo] = useState<QuickPreset | null>(null);
   const [analyticsData, setAnalyticsData] = useState<GameAnalyticsData>({
     plays: 0,
     totalSeconds: 0,
@@ -266,10 +269,15 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
     const updatePrem = () => {
       setIsPremium(isPremiumUser());
       setIsStudioVip(isStudioVipUser());
+      setOwnedShopIds(getOwnedItemIds());
     };
     updatePrem();
     window.addEventListener('mich-premium-updated', updatePrem);
-    return () => window.removeEventListener('mich-premium-updated', updatePrem);
+    window.addEventListener('mich-coins-updated', updatePrem);
+    return () => {
+      window.removeEventListener('mich-premium-updated', updatePrem);
+      window.removeEventListener('mich-coins-updated', updatePrem);
+    };
   }, []);
 
   useEffect(() => {
@@ -1633,14 +1641,21 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
               {QUICK_THEME_PRESETS.map((p) => {
-                const lockedForUser = Boolean(p.vipOnly && !isStudioVip);
+                const lockedVip = Boolean(p.vipOnly && !isStudioVip);
+                const lockedShop = Boolean(p.shopItemId && !ownedShopIds.includes(p.shopItemId));
                 return (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => {
-                      if (lockedForUser) {
+                      if (lockedVip) {
+                        setShopThemePromo(null);
                         setVipPromoPreset(p);
+                        return;
+                      }
+                      if (lockedShop) {
+                        setVipPromoPreset(null);
+                        setShopThemePromo(p);
                         return;
                       }
                       setBgColor(p.bgColor);
@@ -1653,13 +1668,21 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                     className={`relative p-3 rounded-2xl border transition-all text-left flex flex-col items-start gap-1 cursor-pointer group hover:scale-[1.02] ${
                       p.vipOnly
                         ? 'border-cyan-400/35 bg-gradient-to-br from-[#0b1f33]/80 to-[#141422] hover:border-cyan-300/60'
+                        : p.shopItemId
+                        ? 'border-amber-400/35 bg-gradient-to-br from-[#23190c]/80 to-[#141422] hover:border-amber-300/60'
                         : 'border-white/10 bg-black/40 hover:bg-white/10 hover:border-white/20'
                     }`}
                   >
                     {p.vipOnly && (
                       <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/40 text-cyan-200">
-                        {lockedForUser ? <Lock className="w-2.5 h-2.5" /> : '💎'}
+                        {lockedVip ? <Lock className="w-2.5 h-2.5" /> : '💎'}
                         <span>VIP</span>
+                      </span>
+                    )}
+                    {p.shopItemId && (
+                      <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200">
+                        {lockedShop ? <Lock className="w-2.5 h-2.5" /> : '✓'}
+                        <span>SHOP</span>
                       </span>
                     )}
                     <span className="text-lg group-hover:scale-110 transition-transform">{p.icon}</span>
@@ -1672,6 +1695,43 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 );
               })}
             </div>
+
+            {shopThemePromo && (
+              <div className="mt-4 rounded-2xl bg-gradient-to-r from-[#261a0c] via-[#1b1525] to-[#141828] border-2 border-amber-400/45 p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400 text-black">
+                      🪙 SHOP SPIEL-THEME
+                    </span>
+                    <span className="text-xs font-bold text-amber-200">
+                      {shopThemePromo.icon} {shopThemePromo.name}
+                    </span>
+                  </div>
+                  <h4 className="text-sm sm:text-base font-black text-white">
+                    Dieses Spiel-Hintergrund-Theme gibt es im MichCoins-Shop!
+                  </h4>
+                  <p className="text-xs text-zinc-300 max-w-xl leading-relaxed">
+                    Schalte das Theme <strong>{shopThemePromo.name}</strong> einmalig mit MichCoins im Shop frei – danach kannst du es für alle deine Spiele nutzen!
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href="/shop"
+                    className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs shadow-lg whitespace-nowrap"
+                  >
+                    🪙 Im Shop freischalten →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShopThemePromo(null)}
+                    className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-zinc-300 cursor-pointer"
+                  >
+                    Später
+                  </button>
+                </div>
+              </div>
+            )}
 
             {vipPromoPreset && (
               <div className="mt-4 rounded-2xl bg-gradient-to-r from-[#0a2239] via-[#13182d] to-[#1a1030] border-2 border-cyan-400/45 p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in">

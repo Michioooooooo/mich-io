@@ -80,7 +80,7 @@ export default function MichShopPage() {
   const [xpBoostActive, setXpBoostActive] = useState(false);
   const [canClaimDaily, setCanClaimDaily] = useState(false);
   const [filter, setFilter] = useState<
-    'all' | 'frame' | 'title' | 'name_glow' | 'gadget' | 'boost'
+    'all' | 'frame' | 'title' | 'name_glow' | 'game_theme' | 'gadget' | 'boost'
   >('all');
   const [sectionTab, setSectionTab] = useState<
     'all' | 'coins' | 'mystery' | 'cosmetics'
@@ -1037,6 +1037,7 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
           { id: 'frame' as const, label: 'Avatar-Rahmen', icon: Crown },
           { id: 'name_glow' as const, label: 'Leuchtende Namen', icon: Wand2 },
           { id: 'title' as const, label: 'Gamer-Titel', icon: Coins },
+          { id: 'game_theme' as const, label: 'Spiel-Themes', icon: ShoppingBag },
           { id: 'gadget' as const, label: 'Player & XP-Gadgets', icon: Tv },
           { id: 'boost' as const, label: 'Game-Boosts', icon: Rocket },
         ].map((t) => {
@@ -1136,6 +1137,24 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                       <span>{item.icon}</span>
                       <span>{item.name}</span>
                     </span>
+                  )}
+
+                  {item.type === 'game_theme' && (
+                    <div
+                      style={{
+                        backgroundColor: item.previewBg || '#12121d',
+                        borderColor: item.previewAccent || '#38bdf8',
+                      }}
+                      className="w-full h-full rounded-xl border-2 flex items-center justify-center gap-2 px-3 shadow-inner"
+                    >
+                      <span className="text-xl">{item.icon}</span>
+                      <span
+                        style={{ color: item.previewAccent || '#fff' }}
+                        className="text-xs font-black tracking-wide"
+                      >
+                        SPIEL-HINTERGRUND
+                      </span>
+                    </div>
                   )}
 
                   {item.type === 'gadget' && item.id === 'gadget-crt' && (
@@ -1255,6 +1274,14 @@ STRIPE_SECRET_KEY=sk_test_dein_stripe_key_hier
                     >
                       <span>{canAfford ? `Kaufen für ${item.price} 🪙` : `Zu wenig Coins (${item.price} 🪙)`}</span>
                     </button>
+                  ) : item.type === 'game_theme' ? (
+                    <Link
+                      href="/dashboard"
+                      className="w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Freigeschaltet · Im Editor nutzen →</span>
+                    </Link>
                   ) : item.type === 'gadget' ? (
                     <div className="w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                       <Check className="w-4 h-4" />

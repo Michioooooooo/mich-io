@@ -14,7 +14,7 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
 
 export interface ShopItem {
   id: string;
-  type: 'frame' | 'title' | 'boost' | 'name_glow' | 'gadget';
+  type: 'frame' | 'title' | 'boost' | 'name_glow' | 'gadget' | 'game_theme';
   name: string;
   description: string;
   icon: string;
@@ -26,6 +26,8 @@ export interface ShopItem {
   frameClass?: string;
   badgeColor?: string;
   glowClass?: string;
+  previewBg?: string;
+  previewAccent?: string;
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
@@ -92,6 +94,46 @@ export const SHOP_ITEMS: ShopItem[] = [
     realMoneyOnly: true,
     rarity: 'platinum',
     frameClass: 'ring-2 ring-cyan-300 shadow-[0_0_30px_rgba(34,211,238,0.95)]',
+  },
+  {
+    id: 'frame-frost-crystal',
+    type: 'frame',
+    name: 'Eis-Kristall-Rahmen',
+    description: 'Funkelnder Frost-Rahmen mit polarblauem Leuchten.',
+    icon: '❄️',
+    price: 240,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-sky-300 shadow-[0_0_22px_rgba(125,211,252,0.9)]',
+  },
+  {
+    id: 'frame-emerald-toxic',
+    type: 'frame',
+    name: 'Toxic-Smaragd',
+    description: 'Leuchtend grüner Smaragd-Rahmen für echte Gamer.',
+    icon: '🧪',
+    price: 220,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.85)]',
+  },
+  {
+    id: 'frame-crimson-pulse',
+    type: 'frame',
+    name: 'Blutmond-Aura',
+    description: 'Tiefroter Energie-Ring für Horror- & Action-Fans.',
+    icon: '🩸',
+    price: 280,
+    rarity: 'platinum',
+    frameClass: 'ring-2 ring-rose-500 shadow-[0_0_24px_rgba(244,63,94,0.9)]',
+  },
+  {
+    id: 'frame-rainbow-prism',
+    type: 'frame',
+    name: 'Prisma-Regenbogen',
+    description: 'Schillernder Magenta-Violett-Schimmer für Sammler.',
+    icon: '🌈',
+    price: 450,
+    rarity: 'platinum',
+    frameClass: 'ring-2 ring-fuchsia-400 shadow-[0_0_26px_rgba(232,121,249,0.95)]',
   },
   {
     id: 'frame-santa',
@@ -177,6 +219,36 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'silver',
     badgeColor: '#fbbf24',
   },
+  {
+    id: 'title-winter-king',
+    type: 'title',
+    name: 'Frost-Meister',
+    description: 'Eiskalter Ehrentitel für Winter-Veteranen.',
+    icon: '❄️',
+    price: 160,
+    rarity: 'gold',
+    badgeColor: '#7dd3fc',
+  },
+  {
+    id: 'title-creator-pro',
+    type: 'title',
+    name: 'Indie-Architekt',
+    description: 'Zeigt deinen Status als leidenschaftlicher Spiele-Erbauer.',
+    icon: '🛠️',
+    price: 220,
+    rarity: 'gold',
+    badgeColor: '#a78bfa',
+  },
+  {
+    id: 'title-speedrunner',
+    type: 'title',
+    name: 'Speedrun-Ass',
+    description: 'Für alle, die jeden Rekord brechen wollen.',
+    icon: '⏱️',
+    price: 180,
+    rarity: 'silver',
+    badgeColor: '#34d399',
+  },
 
   // --- GLOWING NAMES ---
   {
@@ -221,6 +293,72 @@ export const SHOP_ITEMS: ShopItem[] = [
     discountBadge: '🔥 DEAL -30%',
     rarity: 'silver',
     glowClass: 'bg-gradient-to-r from-emerald-300 via-green-400 to-lime-300 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'glow-ice',
+    type: 'name_glow',
+    name: 'Polar-Eis Name',
+    description: 'Kristallblauer Eis-Farbverlauf für deinen Namen.',
+    icon: '❄️',
+    price: 220,
+    rarity: 'gold',
+    glowClass: 'bg-gradient-to-r from-sky-200 via-cyan-300 to-blue-400 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'glow-inferno',
+    type: 'name_glow',
+    name: 'Lava-Glut Name',
+    description: 'Feuriger Rot-Orange-Gold Verlauf über deinem Namen.',
+    icon: '🔥',
+    price: 260,
+    rarity: 'platinum',
+    glowClass: 'bg-gradient-to-r from-red-400 via-orange-400 to-amber-300 bg-clip-text text-transparent font-black',
+  },
+
+  // --- GAME BACKGROUND THEMES (FOR EDITORS) ---
+  {
+    id: 'theme-synthwave',
+    type: 'game_theme',
+    name: 'Synthwave Horizon (Spiel-Theme)',
+    description: 'Schaltet das leuchtende 80er-Synthwave Hintergrund-Theme für deine Spieleseiten im Editor frei!',
+    icon: '🌆',
+    price: 250,
+    rarity: 'gold',
+    previewBg: '#120624',
+    previewAccent: '#f472b6',
+  },
+  {
+    id: 'theme-arctic',
+    type: 'game_theme',
+    name: 'Polar-Eiswelt (Spiel-Theme)',
+    description: 'Schaltet das eisblaue Polar-Hintergrund-Theme für deine Spieleseiten im Editor frei!',
+    icon: '🏔️',
+    price: 250,
+    rarity: 'gold',
+    previewBg: '#061426',
+    previewAccent: '#38bdf8',
+  },
+  {
+    id: 'theme-matrix',
+    type: 'game_theme',
+    name: 'Matrix-Code (Spiel-Theme)',
+    description: 'Schaltet das grüne Terminal-Scanline Hintergrund-Theme für deine Spieleseiten im Editor frei!',
+    icon: '📟',
+    price: 220,
+    rarity: 'silver',
+    previewBg: '#030b05',
+    previewAccent: '#22c55e',
+  },
+  {
+    id: 'theme-volcano',
+    type: 'game_theme',
+    name: 'Vulkan-Schmiede (Spiel-Theme)',
+    description: 'Schaltet das feurige Lava-Hintergrund-Theme für deine Spieleseiten im Editor frei!',
+    icon: '🌋',
+    price: 280,
+    rarity: 'platinum',
+    previewBg: '#180705',
+    previewAccent: '#f97316',
   },
 
   // --- PLAYER & XP GADGETS ---
