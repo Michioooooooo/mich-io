@@ -3,14 +3,21 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Wrench, Clock, ShieldAlert, Megaphone, X } from 'lucide-react';
+import { Wrench, Clock, ShieldAlert, Megaphone, X, Gamepad2 } from 'lucide-react';
 import type { SiteConfig } from '@/lib/siteConfigStore';
+import {
+  matchMaintenanceArea,
+  type MaintenanceAreasMap,
+  type MaintenanceAreaMessagesMap,
+} from '@/lib/maintenanceAreas';
 
 interface MaintenanceData {
   enabled: boolean;
   message: string;
   estimatedEnd: string;
   isAdmin?: boolean;
+  areas?: MaintenanceAreasMap;
+  areaMessages?: MaintenanceAreaMessagesMap;
 }
 
 export default function MaintenanceGate() {
@@ -59,8 +66,9 @@ export default function MaintenanceGate() {
   }, [pathname]);
 
   const isAdminPage = pathname?.startsWith('/admin');
+  const matchedArea = !state?.enabled ? matchMaintenanceArea(pathname, state?.areas) : null;
 
-  // 1. Fullscreen Maintenance Gate for normal visitors
+  // 1. Fullscreen Maintenance Gate for normal visitors (global or matched area)
   if (state?.enabled && !isAdminPage && !state.isAdmin) {
     return (
       <div className="fixed inset-0 z-[9999] bg-[#090910] text-white flex items-center justify-center p-6">
@@ -102,6 +110,59 @@ export default function MaintenanceGate() {
     );
   }
 
+  if (matchedArea && !isAdminPage && !state?.isAdmin) {
+    const areaMsg =
+      state?.areaMessages?.[matchedArea.id]?.trim() ||
+      state?.message ||
+      'Dieser Bereich wird gerade gewartet. Alle anderen Bereiche und Spiele bleiben weiter erreichbar!';
+
+    return (
+      <div className="fixed inset-0 z-[9998] bg-[#090910]/95 backdrop-blur-md text-white flex items-center justify-center p-6">
+        <div className="max-w-lg w-full rounded-3xl bg-[#141422] border border-amber-400/35 p-8 sm:p-10 text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-300 flex items-center justify-center mx-auto">
+            <Wrench className="w-8 h-8 animate-pulse" />
+          </div>
+
+          <div className="space-y-2">
+            <span className="inline-block text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+              Bereichs-Wartung: {matchedArea.label}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+              {matchedArea.label} pausiert kurz
+            </h1>
+            <p className="text-sm text-zinc-300 leading-relaxed pt-1">{areaMsg}</p>
+            <p className="text-xs text-emerald-300/90 font-semibold pt-1">
+              Alle Spiele und übrigen Bereiche auf mich.io sind weiterhin normal nutzbar!
+            </p>
+          </div>
+
+          {state?.estimatedEnd && (
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-200 bg-black/40 border border-white/10 px-4 py-2 rounded-xl">
+              <Clock className="w-4 h-4 text-amber-300" />
+              <span>Voraussichtlich wieder online: {state.estimatedEnd}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col items-center gap-3 pt-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#fa5c5c] hover:bg-[#ff6d6d] text-white text-xs font-black transition-colors"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              <span>Zurück zu den Spielen (Startseite)</span>
+            </Link>
+            <Link
+              href="/admin"
+              className="text-[11px] font-bold text-zinc-500 hover:text-amber-300 underline"
+            >
+              Admin-Bereich öffnen →
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const ann = siteConfig?.announcement;
   const showAnnouncement = Boolean(ann?.enabled && ann.text && !bannerDismissed && !isAdminPage);
   const annStyles =
@@ -117,6 +178,15 @@ export default function MaintenanceGate() {
         <div className="bg-amber-400 text-black text-xs font-black px-4 py-1.5 text-center flex items-center justify-center gap-2 z-[60]">
           <ShieldAlert className="w-3.5 h-3.5" />
           <span>GLOBALER WARTUNGSMODUS IST AKTIV — Normale Besucher sehen aktuell die Wartungsseite.</span>
+        </div>
+      )}
+
+      {!state?.enabled && matchedArea && !isAdminPage && state?.isAdmin && (
+        <div className="bg-amber-400/90 text-black text-xs font-black px-4 py-1.5 text-center flex items-center justify-center gap-2 z-[60]">
+          <ShieldAlert className="w-3.5 h-3.5" />
+          <span>
+            BEREICHS-WARTUNG AKTIV ({matchedArea.label}) — Besucher sehen für diesen Bereich aktuell die Wartungsseite.
+          </span>
         </div>
       )}
 

@@ -31,6 +31,12 @@ import {
 import { addCoins, addExtraGameSlots, playCoinSound } from '@/lib/coinsStore';
 import { activatePremium, deactivatePremium, isPremiumUser } from '@/lib/premiumStore';
 import type { SiteConfig, AdminNewsItem } from '@/lib/siteConfigStore';
+import {
+  MAINTENANCE_AREAS,
+  type MaintenanceAreaId,
+  type MaintenanceAreasMap,
+  type MaintenanceAreaMessagesMap,
+} from '@/lib/maintenanceAreas';
 
 interface AdminGameRow {
   id: string;
@@ -73,6 +79,8 @@ export default function HiddenAdminPage() {
   const [maintEnabled, setMaintEnabled] = useState(false);
   const [maintMessage, setMaintMessage] = useState('');
   const [maintEnd, setMaintEnd] = useState('');
+  const [maintAreas, setMaintAreas] = useState<MaintenanceAreasMap>({});
+  const [maintAreaMessages, setMaintAreaMessages] = useState<MaintenanceAreaMessagesMap>({});
   const [savingMaint, setSavingMaint] = useState(false);
 
   // Site Config (Announcement, Sale Event, Spotlight, Custom News)
@@ -137,6 +145,24 @@ export default function HiddenAdminPage() {
         setMaintEnabled(Boolean(m.enabled));
         setMaintMessage(m.message || '');
         setMaintEnd(m.estimatedEnd || '');
+        setMaintAreas(m.areas && typeof m.areas === 'object' ? m.areas : {});
+        setMaintAreaMessages(
+          m.areaMessages && typeof m.areaMessages === 'object' ? m.areaMessages : {}
+        );
+      } else {
+        try {
+          const localMaint = localStorage.getItem('mich_global_maintenance_v1');
+          if (localMaint) {
+            const m = JSON.parse(localMaint);
+            setMaintEnabled(Boolean(m.enabled));
+            setMaintMessage(m.message || '');
+            setMaintEnd(m.estimatedEnd || '');
+            setMaintAreas(m.areas && typeof m.areas === 'object' ? m.areas : {});
+            setMaintAreaMessages(
+              m.areaMessages && typeof m.areaMessages === 'object' ? m.areaMessages : {}
+            );
+          }
+        } catch {}
       }
       if (cRes.ok) {
         setSiteConfig(await cRes.json());
@@ -198,12 +224,19 @@ export default function HiddenAdminPage() {
     setUsers([]);
   };
 
-  const handleSaveMaintenance = async (nextEnabled = maintEnabled) => {
+  const handleSaveMaintenance = async (
+    nextEnabled = maintEnabled,
+    nextAreas: MaintenanceAreasMap = maintAreas,
+    nextAreaMessages: MaintenanceAreaMessagesMap = maintAreaMessages,
+    customNotice?: string
+  ) => {
     setSavingMaint(true);
     const payload = {
       enabled: nextEnabled,
       message: maintMessage,
       estimatedEnd: maintEnd,
+      areas: nextAreas,
+      areaMessages: nextAreaMessages,
     };
     try {
       localStorage.setItem('mich_global_maintenance_v1', JSON.stringify(payload));
@@ -217,20 +250,55 @@ export default function HiddenAdminPage() {
       if (res.ok) {
         const data = await res.json();
         setMaintEnabled(Boolean(data.enabled));
+        setMaintAreas(data.areas && typeof data.areas === 'object' ? data.areas : nextAreas);
+        setMaintAreaMessages(
+          data.areaMessages && typeof data.areaMessages === 'object'
+            ? data.areaMessages
+            : nextAreaMessages
+        );
       } else {
         setMaintEnabled(Boolean(nextEnabled));
+        setMaintAreas(nextAreas);
+        setMaintAreaMessages(nextAreaMessages);
       }
     } catch {
       setMaintEnabled(Boolean(nextEnabled));
+      setMaintAreas(nextAreas);
+      setMaintAreaMessages(nextAreaMessages);
     } finally {
       window.dispatchEvent(new CustomEvent('mich-maintenance-updated'));
       showNotice(
-        nextEnabled
-          ? '🔧 Globaler Wartungsmodus AKTIVIERT!'
-          : '✅ Website ist wieder normal online!'
+        customNotice ??
+          (nextEnabled
+            ? '🔧 Globaler Wartungsmodus AKTIVIERT!'
+            : '✅ Website ist wieder normal online!')
       );
       setSavingMaint(false);
     }
+  };
+
+  const handleToggleAreaMaintenance = (areaId: MaintenanceAreaId, label: string) => {
+    const nextValue = !maintAreas[areaId];
+    const nextAreas: MaintenanceAreasMap = { ...maintAreas, [areaId]: nextValue };
+    setMaintAreas(nextAreas);
+    handleSaveMaintenance(
+      maintEnabled,
+      nextAreas,
+      maintAreaMessages,
+      nextValue
+        ? `🔧 Bereichs-Wartung für "${label}" aktiviert.`
+        : `✅ Bereich "${label}" wieder freigegeben.`
+    );
+  };
+
+  const handleClearAllAreaMaintenance = () => {
+    setMaintAreas({});
+    handleSaveMaintenance(
+      maintEnabled,
+      {},
+      maintAreaMessages,
+      '✅ Alle Bereichs-Wartungen beendet.'
+    );
   };
 
   const saveSiteConfigPatch = async (patch: Partial<SiteConfig>, notice: string) => {
@@ -568,6 +636,121 @@ export default function HiddenAdminPage() {
                 <Save className="w-4 h-4" />
                 <span>Wartungstexte speichern</span>
               </button>
+            </div>
+          </section>
+
+          {/* Partial / Area Maintenance */}
+          <section className="rounded-3xl bg-[#141422] border border-amber-400/20 p-6 sm:p-8 space-y-5 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-xl font-black text-white flex items-center gap-2">
+                    <Wrench className="w-5 h-5 text-amber-300" />
+                    <span>Bereichs-Wartung (Teil-Wartung)</span>
+                  </h2>
+                  <span
+                    className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${
+                      Object.values(maintAreas).filter(Boolean).length > 0
+                        ? 'bg-amber-400/15 text-amber-300 border-amber-400/35'
+                        : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                    }`}
+                  >
+                    {Object.values(maintAreas).filter(Boolean).length} / {MAINTENANCE_AREAS.length} gesperrt
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400">
+                  Sperrt gezielt nur einzelne Bereiche (z. B. Shop oder Uploads). Spiele auf der Startseite bleiben weiterhin spielbar.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {Object.values(maintAreas).some(Boolean) && (
+                  <button
+                    type="button"
+                    disabled={savingMaint}
+                    onClick={handleClearAllAreaMaintenance}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs transition-all cursor-pointer"
+                  >
+                    Alle Bereiche freigeben
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={savingMaint}
+                  onClick={() =>
+                    handleSaveMaintenance(
+                      maintEnabled,
+                      maintAreas,
+                      maintAreaMessages,
+                      '💾 Bereichs-Wartungstexte gespeichert!'
+                    )
+                  }
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Texte speichern</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {MAINTENANCE_AREAS.map((area) => {
+                const active = Boolean(maintAreas[area.id]);
+                return (
+                  <div
+                    key={area.id}
+                    className={`rounded-2xl border p-4 space-y-3 transition-all ${
+                      active
+                        ? 'bg-amber-400/[0.07] border-amber-400/40'
+                        : 'bg-[#0c0c14] border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-black text-white">{area.label}</span>
+                          <span
+                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                              active
+                                ? 'bg-amber-400 text-black'
+                                : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+                            }`}
+                          >
+                            {active ? 'In Wartung' : 'Online'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-zinc-400 mt-0.5">{area.description}</p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={savingMaint}
+                        onClick={() => handleToggleAreaMaintenance(area.id, area.label)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition-all cursor-pointer ${
+                          active
+                            ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                            : 'bg-amber-400 hover:bg-amber-300 text-black'
+                        }`}
+                      >
+                        {active ? 'Freigeben' : 'Sperren'}
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={maintAreaMessages[area.id] ?? ''}
+                      onChange={(e) =>
+                        setMaintAreaMessages((prev) => ({
+                          ...prev,
+                          [area.id]: e.target.value,
+                        }))
+                      }
+                      placeholder="Eigener Hinweis für diesen Bereich (optional, sonst globaler Text)"
+                      className="w-full bg-[#141422] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                );
+              })}
             </div>
           </section>
 

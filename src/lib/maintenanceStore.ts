@@ -1,11 +1,17 @@
 import fs from 'fs';
 import path from 'path';
+import type {
+  MaintenanceAreasMap,
+  MaintenanceAreaMessagesMap,
+} from './maintenanceAreas';
 
 export interface MaintenanceState {
   enabled: boolean;
   message: string;
   estimatedEnd: string;
   updatedAt: string;
+  areas: MaintenanceAreasMap;
+  areaMessages: MaintenanceAreaMessagesMap;
 }
 
 const DEFAULT_STATE: MaintenanceState = {
@@ -14,6 +20,8 @@ const DEFAULT_STATE: MaintenanceState = {
     'Wir führen gerade geplante Wartungsarbeiten an mich.io durch. Bitte schau in Kürze wieder vorbei!',
   estimatedEnd: '',
   updatedAt: '',
+  areas: {},
+  areaMessages: {},
 };
 
 let memoryState: MaintenanceState = { ...DEFAULT_STATE };
@@ -36,6 +44,11 @@ export function readMaintenanceState(): MaintenanceState {
           message: parsed.message || DEFAULT_STATE.message,
           estimatedEnd: parsed.estimatedEnd || '',
           updatedAt: parsed.updatedAt || '',
+          areas: parsed.areas && typeof parsed.areas === 'object' ? parsed.areas : {},
+          areaMessages:
+            parsed.areaMessages && typeof parsed.areaMessages === 'object'
+              ? parsed.areaMessages
+              : {},
         };
         return memoryState;
       }
@@ -52,6 +65,9 @@ export function writeMaintenanceState(next: Partial<MaintenanceState>): Maintena
     estimatedEnd:
       next.estimatedEnd !== undefined ? String(next.estimatedEnd) : current.estimatedEnd,
     updatedAt: new Date().toISOString(),
+    areas: next.areas !== undefined ? { ...next.areas } : current.areas,
+    areaMessages:
+      next.areaMessages !== undefined ? { ...next.areaMessages } : current.areaMessages,
   };
   memoryState = updated;
 
