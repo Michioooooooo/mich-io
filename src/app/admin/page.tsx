@@ -38,6 +38,11 @@ import {
   type MaintenanceAreasMap,
   type MaintenanceAreaMessagesMap,
 } from '@/lib/maintenanceAreas';
+import {
+  fetchMaintenanceClient,
+  isStaticHostEnvironment,
+  saveMaintenanceClient,
+} from '@/lib/platformMaintenanceClient';
 
 interface AdminGameRow {
   id: string;
@@ -136,7 +141,42 @@ export default function HiddenAdminPage() {
 
   const loadAdminData = async () => {
     setLoadingGames(true);
+    const isStatic = isStaticHostEnvironment();
     try {
+      if (isStatic) {
+        const m = await fetchMaintenanceClient();
+        if (m) {
+          setMaintEnabled(Boolean(m.enabled));
+          setMaintMessage(m.message || '');
+          setMaintEnd(m.estimatedEnd || '');
+          setMaintAreas(m.areas || {});
+          setMaintAreaMessages(m.areaMessages || {});
+        }
+        try {
+          const localCfg = localStorage.getItem('mich_site_config_v1');
+          if (localCfg) setSiteConfig(JSON.parse(localCfg));
+        } catch {}
+
+        const supabase = createClient();
+        const [{ data: sbGames }, { data: sbUsers }] = await Promise.all([
+          supabase
+            .from('games')
+            .select('*, creator:profiles(username, display_name)')
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('profiles')
+            .select('id, username, display_name, avatar_url, created_at')
+            .order('created_at', { ascending: false }),
+        ]);
+        if (sbGames) setGames(sbGames as AdminGameRow[]);
+        if (sbUsers) {
+          setUsers(sbUsers.map((u: any) => ({ ...u, games_count: 0 })));
+        }
+        setIsPro(isPremiumUser());
+        setLoadingGames(false);
+        return;
+      }
+
       const [mRes, cRes, gRes, uRes] = await Promise.all([
         fetch('/api/admin/maintenance', { cache: 'no-store' }),
         fetch('/api/admin/site-config', { cache: 'no-store' }),
@@ -153,19 +193,14 @@ export default function HiddenAdminPage() {
           m.areaMessages && typeof m.areaMessages === 'object' ? m.areaMessages : {}
         );
       } else {
-        try {
-          const localMaint = localStorage.getItem('mich_global_maintenance_v1');
-          if (localMaint) {
-            const m = JSON.parse(localMaint);
-            setMaintEnabled(Boolean(m.enabled));
-            setMaintMessage(m.message || '');
-            setMaintEnd(m.estimatedEnd || '');
-            setMaintAreas(m.areas && typeof m.areas === 'object' ? m.areas : {});
-            setMaintAreaMessages(
-              m.areaMessages && typeof m.areaMessages === 'object' ? m.areaMessages : {}
-            );
-          }
-        } catch {}
+        const m = await fetchMaintenanceClient();
+        if (m) {
+          setMaintEnabled(Boolean(m.enabled));
+          setMaintMessage(m.message || '');
+          setMaintEnd(m.estimatedEnd || '');
+          setMaintAreas(m.areas || {});
+          setMaintAreaMessages(m.areaMessages || {});
+        }
       }
       if (cRes.ok) {
         setSiteConfig(await cRes.json());
@@ -173,35 +208,10 @@ export default function HiddenAdminPage() {
       if (gRes.ok) {
         const g = await gRes.json();
         setGames(g.games || []);
-      } else {
-        try {
-          const supabase = createClient();
-          const { data: sbGames } = await supabase
-            .from('games')
-            .select('*, creator:profiles(username, display_name)')
-            .order('created_at', { ascending: false });
-          if (sbGames) setGames(sbGames as AdminGameRow[]);
-        } catch {}
       }
       if (uRes.ok) {
         const u = await uRes.json();
         setUsers(u.users || []);
-      } else {
-        try {
-          const supabase = createClient();
-          const { data: sbUsers } = await supabase
-            .from('profiles')
-            .select('id, username, display_name, avatar_url, created_at')
-            .order('created_at', { ascending: false });
-          if (sbUsers) {
-            setUsers(
-              sbUsers.map((u: any) => ({
-                ...u,
-                games_count: 0,
-              }))
-            );
-          }
-        } catch {}
       }
     } catch {}
     setIsPro(isPremiumUser());
@@ -240,13 +250,15 @@ export default function HiddenAdminPage() {
         }
 
         let authed = false;
-        try {
-          const res = await fetch('/api/admin/auth', { cache: 'no-store' });
-          if (res.ok) {
-            const d = await res.json();
-            authed = Boolean(d.authenticated);
-          }
-        } catch {}
+        if (!isStaticHostEnvironment()) {
+          try {
+            const res = await fetch('/api/admin/auth', { cache: 'no-store' });
+            if (res.ok) {
+              const d = await res.json();
+              authed = Boolean(d.authenticated);
+            }
+          } catch {}
+        }
 
         if (!authed) {
           try {
@@ -277,21 +289,23 @@ export default function HiddenAdminPage() {
     setAuthError(null);
     try {
       let apiHandled = false;
-      try {
-        const res = await fetch('/api/admin/auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password }),
-        });
-        if (res.status !== 404 && res.status !== 405) {
-          const data = await res.json();
-          apiHandled = true;
-          if (!res.ok || !data.authenticated) {
-            setAuthError(data.error || 'Falsches Admin-Passwort.');
-            return;
+      if (!isStaticHostEnvironment()) {
+        try {
+          const res = await fetch('/api/admin/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password }),
+          });
+          if (res.status !== 404 && res.status !== 405) {
+            const data = await res.json();
+            apiHandled = true;
+            if (!res.ok || !data.authenticated) {
+              setAuthError(data.error || 'Falsches Admin-Passwort.');
+              return;
+            }
           }
-        }
-      } catch {}
+        } catch {}
+      }
 
       if (!apiHandled) {
         if (password !== '123456') {
@@ -317,9 +331,11 @@ export default function HiddenAdminPage() {
     try {
       sessionStorage.removeItem('mich_admin_timadmin_session');
     } catch {}
-    try {
-      await fetch('/api/admin/auth', { method: 'DELETE' });
-    } catch {}
+    if (!isStaticHostEnvironment()) {
+      try {
+        await fetch('/api/admin/auth', { method: 'DELETE' });
+      } catch {}
+    }
     setAuthenticated(false);
     setGames([]);
     setUsers([]);
@@ -339,43 +355,41 @@ export default function HiddenAdminPage() {
       areas: nextAreas,
       areaMessages: nextAreaMessages,
     };
-    try {
-      localStorage.setItem('mich_global_maintenance_v1', JSON.stringify(payload));
-    } catch {}
-    try {
-      const res = await fetch('/api/admin/maintenance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setMaintEnabled(Boolean(data.enabled));
-        setMaintAreas(data.areas && typeof data.areas === 'object' ? data.areas : nextAreas);
-        setMaintAreaMessages(
-          data.areaMessages && typeof data.areaMessages === 'object'
-            ? data.areaMessages
-            : nextAreaMessages
-        );
-      } else {
-        setMaintEnabled(Boolean(nextEnabled));
-        setMaintAreas(nextAreas);
-        setMaintAreaMessages(nextAreaMessages);
-      }
-    } catch {
-      setMaintEnabled(Boolean(nextEnabled));
-      setMaintAreas(nextAreas);
-      setMaintAreaMessages(nextAreaMessages);
-    } finally {
-      window.dispatchEvent(new CustomEvent('mich-maintenance-updated'));
-      showNotice(
-        customNotice ??
-          (nextEnabled
-            ? '🔧 Globaler Wartungsmodus AKTIVIERT!'
-            : '✅ Website ist wieder normal online!')
-      );
-      setSavingMaint(false);
+
+    const { savedToSupabase } = await saveMaintenanceClient(payload);
+    setMaintEnabled(Boolean(nextEnabled));
+    setMaintAreas(nextAreas);
+    setMaintAreaMessages(nextAreaMessages);
+
+    if (!isStaticHostEnvironment()) {
+      try {
+        const res = await fetch('/api/admin/maintenance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setMaintEnabled(Boolean(data.enabled));
+          setMaintAreas(data.areas && typeof data.areas === 'object' ? data.areas : nextAreas);
+          setMaintAreaMessages(
+            data.areaMessages && typeof data.areaMessages === 'object'
+              ? data.areaMessages
+              : nextAreaMessages
+          );
+        }
+      } catch {}
     }
+
+    window.dispatchEvent(new CustomEvent('mich-maintenance-updated'));
+    showNotice(
+      (customNotice ??
+        (nextEnabled
+          ? '🔧 Globaler Wartungsmodus AKTIVIERT!'
+          : '✅ Website ist wieder normal online!')) +
+        (savedToSupabase ? '' : ' (Lokal aktiv – führe platform_settings SQL für alle Nutzer aus)')
+    );
+    setSavingMaint(false);
   };
 
   const handleToggleAreaMaintenance = (areaId: MaintenanceAreaId, label: string) => {

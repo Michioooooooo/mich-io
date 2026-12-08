@@ -3,13 +3,19 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Wrench, Clock, ShieldAlert, Megaphone, X, Gamepad2 } from 'lucide-react';
+import { Wrench, Clock, ShieldAlert, Megaphone, X, Gamepad2, Eye } from 'lucide-react';
 import type { SiteConfig } from '@/lib/siteConfigStore';
 import {
   matchMaintenanceArea,
   type MaintenanceAreasMap,
   type MaintenanceAreaMessagesMap,
 } from '@/lib/maintenanceAreas';
+import {
+  fetchMaintenanceClient,
+  isStaticHostEnvironment,
+  readLocalMaintenance,
+} from '@/lib/platformMaintenanceClient';
+import { createClient } from '@/lib/supabase/client';
 
 interface MaintenanceData {
   enabled: boolean;
@@ -25,51 +31,81 @@ export default function MaintenanceGate() {
   const [state, setState] = useState<MaintenanceData | null>(null);
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [isTimAdmin, setIsTimAdmin] = useState(false);
+  const [previewAsVisitor, setPreviewAsVisitor] = useState(false);
+
+  const checkAdminAccount = async () => {
+    try {
+      const supabase = createClient();
+      const { data: authData } = await supabase.auth.getUser();
+      const user = authData?.user;
+      if (!user) {
+        setIsTimAdmin(false);
+        return;
+      }
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('username')
+        .eq('id', user.id)
+        .maybeSingle();
+      const resolved = (
+        prof?.username ||
+        user.user_metadata?.username ||
+        user.email?.split('@')[0] ||
+        ''
+      ).toLowerCase();
+      setIsTimAdmin(resolved === 'timadmin');
+    } catch {
+      setIsTimAdmin(false);
+    }
+  };
 
   const fetchAll = async () => {
-    const isStaticHost =
-      Boolean(process.env.NEXT_PUBLIC_BASE_PATH) ||
-      (typeof window !== 'undefined' && window.location.hostname.includes('github.io'));
-
-    if (isStaticHost) {
+    if (isStaticHostEnvironment()) {
+      const local = readLocalMaintenance();
+      if (local) setState(local);
       try {
-        const localMaint = localStorage.getItem('mich_global_maintenance_v1');
-        if (localMaint) setState(JSON.parse(localMaint));
         const localCfg = localStorage.getItem('mich_site_config_v1');
         if (localCfg) setSiteConfig(JSON.parse(localCfg));
       } catch {}
+
+      const remote = await fetchMaintenanceClient();
+      if (remote) setState(remote);
       return;
     }
+
     try {
       const [mRes, cRes] = await Promise.all([
         fetch('/api/admin/maintenance', { cache: 'no-store' }),
         fetch('/api/admin/site-config', { cache: 'no-store' }),
       ]);
-      if (mRes.ok) {
-        setState(await mRes.json());
-      }
-      if (cRes.ok) {
-        setSiteConfig(await cRes.json());
-      }
+      if (mRes.ok) setState(await mRes.json());
+      if (cRes.ok) setSiteConfig(await cRes.json());
     } catch {}
   };
 
   useEffect(() => {
+    checkAdminAccount();
     fetchAll();
     const handler = () => fetchAll();
     window.addEventListener('mich-maintenance-updated', handler);
     window.addEventListener('mich-site-config-updated', handler);
+    window.addEventListener('storage', handler);
+    window.addEventListener('focus', handler);
     return () => {
       window.removeEventListener('mich-maintenance-updated', handler);
       window.removeEventListener('mich-site-config-updated', handler);
+      window.removeEventListener('storage', handler);
+      window.removeEventListener('focus', handler);
     };
   }, [pathname]);
 
   const isAdminPage = pathname?.startsWith('/admin');
+  const effectiveAdmin = Boolean((state?.isAdmin || isTimAdmin) && !previewAsVisitor);
   const matchedArea = !state?.enabled ? matchMaintenanceArea(pathname, state?.areas) : null;
 
-  // 1. Fullscreen Maintenance Gate for normal visitors (global or matched area)
-  if (state?.enabled && !isAdminPage && !state.isAdmin) {
+  // 1. Fullscreen Global Maintenance Gate
+  if (state?.enabled && !isAdminPage && !effectiveAdmin) {
     return (
       <div className="fixed inset-0 z-[9999] bg-[#090910] text-white flex items-center justify-center p-6">
         <div className="max-w-lg w-full rounded-3xl bg-[#141422] border border-amber-400/35 p-8 sm:p-10 text-center space-y-6 shadow-2xl">
@@ -97,7 +133,16 @@ export default function MaintenanceGate() {
             </div>
           )}
 
-          <div className="pt-2">
+          <div className="flex flex-col items-center gap-3 pt-2">
+            {previewAsVisitor && (
+              <button
+                type="button"
+                onClick={() => setPreviewAsVisitor(false)}
+                className="px-4 py-2 rounded-xl bg-amber-400 text-black text-xs font-black cursor-pointer"
+              >
+                Admin-Vorschau beenden
+              </button>
+            )}
             <Link
               href="/admin"
               className="text-[11px] font-bold text-zinc-500 hover:text-amber-300 underline"
@@ -110,7 +155,8 @@ export default function MaintenanceGate() {
     );
   }
 
-  if (matchedArea && !isAdminPage && !state?.isAdmin) {
+  // 2. Partial / Area Maintenance Gate
+  if (matchedArea && !isAdminPage && !effectiveAdmin) {
     const areaMsg =
       state?.areaMessages?.[matchedArea.id]?.trim() ||
       state?.message ||
@@ -144,6 +190,15 @@ export default function MaintenanceGate() {
           )}
 
           <div className="flex flex-col items-center gap-3 pt-2">
+            {previewAsVisitor && (
+              <button
+                type="button"
+                onClick={() => setPreviewAsVisitor(false)}
+                className="px-4 py-2 rounded-xl bg-amber-400 text-black text-xs font-black cursor-pointer"
+              >
+                Admin-Vorschau beenden
+              </button>
+            )}
             <Link
               href="/"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[#fa5c5c] hover:bg-[#ff6d6d] text-white text-xs font-black transition-colors"
@@ -174,19 +229,35 @@ export default function MaintenanceGate() {
 
   return (
     <>
-      {state?.enabled && !isAdminPage && state.isAdmin && (
-        <div className="bg-amber-400 text-black text-xs font-black px-4 py-1.5 text-center flex items-center justify-center gap-2 z-[60]">
+      {state?.enabled && !isAdminPage && effectiveAdmin && (
+        <div className="bg-amber-400 text-black text-xs font-black px-4 py-1.5 text-center flex flex-wrap items-center justify-center gap-2.5 z-[60]">
           <ShieldAlert className="w-3.5 h-3.5" />
           <span>GLOBALER WARTUNGSMODUS IST AKTIV — Normale Besucher sehen aktuell die Wartungsseite.</span>
+          <button
+            type="button"
+            onClick={() => setPreviewAsVisitor(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-black/15 hover:bg-black/25 text-[11px] font-black cursor-pointer"
+          >
+            <Eye className="w-3 h-3" />
+            <span>Besucher-Vorschau testen</span>
+          </button>
         </div>
       )}
 
-      {!state?.enabled && matchedArea && !isAdminPage && state?.isAdmin && (
-        <div className="bg-amber-400/90 text-black text-xs font-black px-4 py-1.5 text-center flex items-center justify-center gap-2 z-[60]">
+      {!state?.enabled && matchedArea && !isAdminPage && effectiveAdmin && (
+        <div className="bg-amber-400/95 text-black text-xs font-black px-4 py-1.5 text-center flex flex-wrap items-center justify-center gap-2.5 z-[60]">
           <ShieldAlert className="w-3.5 h-3.5" />
           <span>
             BEREICHS-WARTUNG AKTIV ({matchedArea.label}) — Besucher sehen für diesen Bereich aktuell die Wartungsseite.
           </span>
+          <button
+            type="button"
+            onClick={() => setPreviewAsVisitor(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-black/15 hover:bg-black/25 text-[11px] font-black cursor-pointer"
+          >
+            <Eye className="w-3 h-3" />
+            <span>Besucher-Vorschau testen</span>
+          </button>
         </div>
       )}
 
