@@ -519,6 +519,14 @@ export default function Navbar() {
                     <span>Geschenke & Codes</span>
                   </Link>
                   <Link
+                    href="/creator-code"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-pink-300 hover:text-pink-200 hover:bg-pink-500/10 transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Creator-Code Dashboard</span>
+                  </Link>
+                  <Link
                     href="/premium"
                     onClick={() => setIsUserMenuOpen(false)}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 transition-colors"

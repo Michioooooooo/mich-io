@@ -163,3 +163,38 @@ export async function claimCreatorEarnedCoins(
   } catch {}
   return { success: true, coinsClaimed: coinsToClaim };
 }
+
+export async function toggleMyCreatorCodeActive(
+  supabase: any,
+  record: CreatorCodeRecord
+): Promise<{ success: boolean; is_active: boolean }> {
+  const nextActive = !record.is_active;
+  try {
+    const { error } = await supabase
+      .from('creator_codes')
+      .update({ is_active: nextActive })
+      .eq('id', record.id);
+    if (error) return { success: false, is_active: record.is_active };
+    return { success: true, is_active: nextActive };
+  } catch {
+    return { success: false, is_active: record.is_active };
+  }
+}
+
+export async function fetchCreatorCodeLeaderboard(
+  supabase: any,
+  limit = 10
+): Promise<CreatorCodeRecord[]> {
+  try {
+    const { data } = await supabase
+      .from('creator_codes')
+      .select('*')
+      .eq('is_active', true)
+      .order('purchases_count', { ascending: false })
+      .order('supporters_count', { ascending: false })
+      .limit(limit);
+    return (data as CreatorCodeRecord[]) || [];
+  } catch {
+    return [];
+  }
+}

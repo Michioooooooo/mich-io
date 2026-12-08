@@ -194,6 +194,13 @@ export default function CreatorDashboardPage() {
             <span>+ Neues Spiel hochladen</span>
           </Link>
           <Link
+            href="/creator-code"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/30 text-pink-200 font-bold text-xs"
+          >
+            <Heart className="w-4 h-4 text-pink-400" />
+            <span>Creator-Code</span>
+          </Link>
+          <Link
             href="/dashboard/profile"
             className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs"
           >
