@@ -970,10 +970,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         const ext = devZipFile.name.split('.').pop() || 'zip';
         const filePath = `${game.id}/dev-${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
-          .from('game-files')
+          .from('game-builds')
           .upload(filePath, devZipFile);
         if (upErr) throw upErr;
-        const { data: pubData } = supabase.storage.from('game-files').getPublicUrl(filePath);
+        const { data: pubData } = supabase.storage.from('game-builds').getPublicUrl(filePath);
         finalUrl = pubData.publicUrl;
         finalName = devZipFile.name;
         setDevZipUrl(finalUrl);
