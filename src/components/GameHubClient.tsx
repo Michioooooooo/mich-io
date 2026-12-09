@@ -105,8 +105,8 @@ import GameWebsiteRenderer from '@/components/GameWebsiteRenderer';
 import {
   fetchPublicGameAnalytics,
   formatPublicPlaytime,
+  PublicGameAnalytics,
 } from '@/lib/publicAnalyticsStore';
-import type { GameAnalyticsData } from '@/lib/premiumStore';
 import { playAchievementSound } from '@/lib/achievements';
 
 interface GameHubClientProps {
@@ -126,10 +126,12 @@ export default function GameHubClient({
 }: GameHubClientProps) {
   const [activeTab, setActiveTab] = useState<HubTab>('overview');
   const [websiteConfig, setWebsiteConfig] = useState<GameWebsiteConfig | null>(null);
-  const [publicAnalytics, setPublicAnalytics] = useState<GameAnalyticsData>({
+  const [publicAnalytics, setPublicAnalytics] = useState<PublicGameAnalytics>({
     plays: 0,
     totalSeconds: 0,
     daily: {},
+    livePlayers: 0,
+    liveBots: 0,
   });
   const [devBuildConfig, setDevBuildConfig] = useState<GameDevBuildConfig | null>(null);
   const [selectedBuildChannel, setSelectedBuildChannel] = useState<'public' | 'dev'>('public');
@@ -1785,6 +1787,24 @@ export default function GameHubClient({
                   </div>
                 </div>
               </div>
+
+              {(Number(publicAnalytics.livePlayers || 0) > 0 || Number(publicAnalytics.liveBots || 0) > 0) && (
+                <div className="rounded-xl bg-emerald-500/12 border border-emerald-400/30 p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-black uppercase text-emerald-300">
+                      🟢 Live im Spiel
+                    </div>
+                    <div className="text-[11px] text-zinc-300">
+                      {Number(publicAnalytics.liveBots || 0) > 0
+                        ? `inkl. ${publicAnalytics.liveBots} Ingame-Bots`
+                        : 'Aktive Spieler'}
+                    </div>
+                  </div>
+                  <div className="text-xl font-black text-emerald-300">
+                    {Number(publicAnalytics.livePlayers || 0).toLocaleString('de-DE')}
+                  </div>
+                </div>
+              )}
 
               {(() => {
                 const days = Array.from({ length: 7 }, (_, i) => {

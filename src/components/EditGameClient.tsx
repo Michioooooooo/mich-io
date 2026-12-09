@@ -81,6 +81,7 @@ import {
   fetchGameDevBuildConfig,
   saveGameDevBuildConfig,
 } from '@/lib/devBuildStore';
+import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import {
   getGameReleaseAt,
@@ -1689,6 +1690,30 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Live-Spieler & Ingame-Bots JS-SDK */}
+        <div className="bg-[#181826] border border-emerald-400/25 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+            <div>
+              <h3 className="text-lg font-black text-white">
+                🤖 Live-Spieler &amp; Ingame-Bots JavaScript-SDK
+              </h3>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Sende aus deinem Spiel (z. B. Mineblock mit Bots) per 1-Zeilen-JavaScript die aktuellen Spieler- und Bot-Zahlen direkt an die öffentliche Statistik-Karte auf deiner Spieleseite.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigator.clipboard?.writeText(LIVE_PLAYERS_JS_SNIPPET)}
+              className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-xs font-black text-emerald-200 cursor-pointer shrink-0"
+            >
+              JS-Code kopieren
+            </button>
+          </div>
+          <pre className="bg-[#0b0b14] border border-white/10 rounded-2xl p-4 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">
+            {LIVE_PLAYERS_JS_SNIPPET}
+          </pre>
         </div>
 
         {/* KI Website Baukasten (Wix-Style) */}

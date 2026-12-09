@@ -10,6 +10,7 @@ import { isPremiumUser } from '@/lib/premiumStore';
 import { saveGameDiscount } from '@/lib/discountStore';
 import { saveGameReleaseAt, toDatetimeLocalValue } from '@/lib/releaseScheduleStore';
 import { setDemoFileOverride } from '@/lib/demoUpgradeStore';
+import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
 import { Game } from '@/types/database';
 import {
   UploadCloud,
@@ -1156,6 +1157,27 @@ export default function UploadGamePage() {
                 </button>
               </div>
             )}
+
+            <div className="rounded-3xl bg-[#12121e]/95 border border-emerald-400/25 p-5 space-y-3 shadow-xl">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-emerald-300">
+                  🤖 Live-Spieler &amp; Bot-SDK (JS)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(LIVE_PLAYERS_JS_SNIPPET)}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-[10px] font-black text-emerald-200 cursor-pointer"
+                >
+                  Code kopieren
+                </button>
+              </div>
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                Hat dein Spiel Ingame-Bots (wie Mineblock)? Sende die aktuelle Spieler- &amp; Bot-Anzahl per JavaScript an mich.io, damit sie öffentlich sichtbar wird:
+              </p>
+              <pre className="bg-[#090910] border border-white/10 rounded-xl p-3 text-[10px] font-mono text-emerald-300 overflow-x-auto leading-relaxed">
+                {LIVE_PLAYERS_JS_SNIPPET}
+              </pre>
+            </div>
 
             <div className="rounded-3xl bg-[#141422]/90 border border-white/10 p-5 space-y-3 shadow-xl">
               <button

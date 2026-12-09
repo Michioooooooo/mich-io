@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { unlockAchievement, recordGamePlayed } from '@/lib/achievementsStore';
 import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser, isStudioVipUser } from '@/lib/premiumStore';
-import { pushPublicGameAnalytics } from '@/lib/publicAnalyticsStore';
+import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAnalyticsStore';
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { createClient } from '@/lib/supabase/client';
@@ -316,6 +316,13 @@ export default function WebGamePlayer({
         (e.data.type === 'MICH_OPEN_CHECKOUT' || e.data.type === 'MICH_UPGRADE_FULL_VERSION')
       ) {
         onRequestUpgrade?.();
+      } else if (e.data && e.data.type === 'MICH_SET_LIVE_PLAYERS') {
+        const count = Number(e.data.players ?? e.data.count ?? 0);
+        const bots = Number(e.data.bots ?? 0);
+        updatePublicLivePlayers(gameSlug || gameTitle, count, bots);
+      } else if (e.data && e.data.type === 'MICH_ADD_PLAYS') {
+        const addCount = Math.max(1, Math.min(100, Math.round(Number(e.data.count || 1))));
+        pushPublicGameAnalytics(gameSlug || gameTitle, addCount, 0);
       }
     };
 
