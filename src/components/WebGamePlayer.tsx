@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { unlockAchievement, recordGamePlayed } from '@/lib/achievementsStore';
 import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser, isStudioVipUser } from '@/lib/premiumStore';
+import { pushPublicGameAnalytics } from '@/lib/publicAnalyticsStore';
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { createClient } from '@/lib/supabase/client';
@@ -219,6 +220,9 @@ export default function WebGamePlayer({
         if (next % 5 === 0) {
           recordGamePlaySeconds(gameSlug || gameTitle, 5);
         }
+        if (next % 15 === 0) {
+          pushPublicGameAnalytics(gameSlug || gameTitle, 0, 15);
+        }
         return next;
       });
     }, 1000);
@@ -328,6 +332,7 @@ export default function WebGamePlayer({
   const handleStartGame = () => {
     setIsPlaying(true);
     recordGamePlayStart(gameSlug || gameTitle);
+    pushPublicGameAnalytics(gameSlug || gameTitle, 1, 0);
 
     // 1. Unlock first game achievement
     unlockAchievement('play-first-game');

@@ -102,6 +102,11 @@ import {
   GameWebsiteConfig,
 } from '@/lib/gameWebsiteStore';
 import GameWebsiteRenderer from '@/components/GameWebsiteRenderer';
+import {
+  fetchPublicGameAnalytics,
+  formatPublicPlaytime,
+} from '@/lib/publicAnalyticsStore';
+import type { GameAnalyticsData } from '@/lib/premiumStore';
 import { playAchievementSound } from '@/lib/achievements';
 
 interface GameHubClientProps {
@@ -121,6 +126,11 @@ export default function GameHubClient({
 }: GameHubClientProps) {
   const [activeTab, setActiveTab] = useState<HubTab>('overview');
   const [websiteConfig, setWebsiteConfig] = useState<GameWebsiteConfig | null>(null);
+  const [publicAnalytics, setPublicAnalytics] = useState<GameAnalyticsData>({
+    plays: 0,
+    totalSeconds: 0,
+    daily: {},
+  });
   const [devBuildConfig, setDevBuildConfig] = useState<GameDevBuildConfig | null>(null);
   const [selectedBuildChannel, setSelectedBuildChannel] = useState<'public' | 'dev'>('public');
   const [devBuildUnlocked, setDevBuildUnlocked] = useState(false);
@@ -317,8 +327,16 @@ export default function GameHubClient({
     fetchGameWebsiteConfig(game.id).then((wCfg) => {
       if (wCfg) setWebsiteConfig(wCfg);
     });
+    const loadStats = () => {
+      fetchPublicGameAnalytics(game.slug || game.title).then((stats) => {
+        setPublicAnalytics(stats);
+      });
+    };
+    loadStats();
+    window.addEventListener('mich-public-analytics-updated', loadStats);
 
     return () => {
+      window.removeEventListener('mich-public-analytics-updated', loadStats);
       window.removeEventListener('mich-demo-updated', syncDemo);
       window.removeEventListener('mich-release-updated', syncDemo);
       window.removeEventListener('mich-dlc-updated', loadDlcs);
@@ -1739,6 +1757,70 @@ export default function GameHubClient({
                   })
                 )}
               </div>
+            </div>
+
+            {/* Public Player Analytics Card (Visible to Everyone) */}
+            <div className="game-card-theme bg-[#12121e]/90 border border-white/10 rounded-2xl p-5 text-xs space-y-4 shadow-xl">
+              <div className="font-black text-sm text-white pb-2 border-b border-white/10 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-sky-400" />
+                  <span>📊 Öffentliche Spieler-Zahlen</span>
+                </span>
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                  Live
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                  <div className="text-[10px] font-bold uppercase text-zinc-400">Gesamt-Plays</div>
+                  <div className="text-xl font-black text-white mt-0.5">
+                    {publicAnalytics.plays.toLocaleString('de-DE')}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-black/35 border border-white/10 p-3">
+                  <div className="text-[10px] font-bold uppercase text-zinc-400">Spielzeit</div>
+                  <div className="text-sm font-black text-emerald-300 mt-1">
+                    {formatPublicPlaytime(publicAnalytics.totalSeconds)}
+                  </div>
+                </div>
+              </div>
+
+              {(() => {
+                const days = Array.from({ length: 7 }, (_, i) => {
+                  const d = new Date(Date.now() - (6 - i) * 86400000);
+                  const key = d.toISOString().slice(0, 10);
+                  return {
+                    key,
+                    label: d.toLocaleDateString('de-DE', { weekday: 'short' }),
+                    val: Number(publicAnalytics.daily?.[key] || 0),
+                  };
+                });
+                const maxVal = Math.max(1, ...days.map((x) => x.val));
+                return (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-zinc-400">
+                      <span>Plays (Letzte 7 Tage)</span>
+                      <span>Heute: {days[6]?.val || 0}</span>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1.5 items-end h-12 pt-1">
+                      {days.map((d) => (
+                        <div key={d.key} className="flex flex-col items-center gap-1 h-full justify-end">
+                          <div
+                            title={`${d.label}: ${d.val} Plays`}
+                            style={{
+                              height: `${Math.max(12, Math.round((d.val / maxVal) * 100))}%`,
+                              backgroundColor: d.val > 0 ? accentColor : 'rgba(255,255,255,0.12)',
+                            }}
+                            className="w-full rounded-t transition-all"
+                          />
+                          <span className="text-[9px] text-zinc-500">{d.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Game Information & Specs Card */}
