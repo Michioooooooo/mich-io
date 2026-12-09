@@ -19,6 +19,10 @@ import {
   CreditCard,
   Loader2,
   AlertTriangle,
+  ShieldCheck,
+  Zap,
+  Cpu,
+  Moon,
 } from 'lucide-react';
 import { unlockAchievement, recordGamePlayed } from '@/lib/achievementsStore';
 import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser, isStudioVipUser } from '@/lib/premiumStore';
@@ -80,6 +84,7 @@ export default function WebGamePlayer({
 }: WebGamePlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isTheater, setIsTheater] = useState(false);
+  const [isFocusMode, setIsFocusMode] = useState(false);
   const [crtUnlocked, setCrtUnlocked] = useState(false);
   const [crtEnabled, setCrtEnabled] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -354,6 +359,7 @@ export default function WebGamePlayer({
   const handleStopGame = () => {
     setIsPlaying(false);
     setIsTheater(false);
+    setIsFocusMode(false);
   };
 
   const handleFullscreen = () => {
@@ -374,251 +380,340 @@ export default function WebGamePlayer({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className={`game-card-theme bg-[#0c0c14]/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl flex flex-col transition-all duration-300 ${
-        isTheater ? 'ring-2 ring-white/20 shadow-[0_0_80px_rgba(0,0,0,0.9)]' : ''
-      }`}
-    >
-      {/* Arcade HUD Top Bar */}
-      <div className="bg-[#10101a]/95 backdrop-blur-md border-b border-white/10 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-xs text-zinc-300">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            style={{ backgroundColor: `${accentColor}20`, borderColor: `${accentColor}40` }}
-            className="w-7 h-7 rounded-lg border flex items-center justify-center shrink-0"
-          >
-            <Gamepad2 className="w-4 h-4" style={{ color: accentColor }} />
-          </div>
-          <span className="font-bold text-white truncate max-w-[160px] sm:max-w-sm">
-            {gameTitle}
-          </span>
-          <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded-full text-zinc-300 border border-white/10">
-            HTML5 Web
-          </span>
-          {version && (
-            <span className="hidden md:inline-block text-[10px] font-mono bg-black/40 px-2 py-0.5 rounded text-zinc-400 border border-white/5">
-              v{version}
-            </span>
-          )}
-          {isPlaying && (
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>LIVE</span>
-              <span className="text-zinc-400 font-mono ml-0.5 flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {formatPlaytime(elapsedSeconds)}
-              </span>
-            </span>
-          )}
-        </div>
+    <>
+      {isFocusMode && (
+        <div
+          onClick={() => setIsFocusMode(false)}
+          className="fixed inset-0 z-40 bg-black/85 backdrop-blur-sm transition-opacity"
+        />
+      )}
 
-        {/* HUD Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {isDemoMode && !hasFullVersion && onRequestUpgrade && (
-            <button
-              type="button"
-              onClick={onRequestUpgrade}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black rounded-lg text-[11px] shadow-md cursor-pointer transition-all"
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span>Vollversion{priceLabel ? ` (${priceLabel})` : ''}</span>
-            </button>
-          )}
-          {isPlaying ? (
-            <>
-              <button
-                onClick={handleReload}
-                title="Spiel neu starten"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/5 hover:bg-white/15 rounded-lg text-zinc-300 hover:text-white transition-colors border border-white/10 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden md:inline font-semibold">Neustart</span>
-              </button>
-
-              {crtUnlocked && (
-                <button
-                  onClick={() => setCrtEnabled(!crtEnabled)}
-                  title="Retro CRT-Filter umschalten"
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors border cursor-pointer ${
-                    crtEnabled
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                      : 'bg-white/5 hover:bg-white/15 text-zinc-300 hover:text-white border-white/10'
-                  }`}
-                >
-                  <Tv className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline font-semibold">CRT</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setIsTheater(!isTheater)}
-                title={isTheater ? 'Normale Ansicht' : 'Kino-Modus'}
-                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors border cursor-pointer ${
-                  isTheater
-                    ? 'bg-white/20 text-white border-white/30'
-                    : 'bg-white/5 hover:bg-white/15 text-zinc-300 hover:text-white border-white/10'
-                }`}
-              >
-                {isTheater ? (
-                  <Minimize2 className="w-3.5 h-3.5" />
-                ) : (
-                  <Monitor className="w-3.5 h-3.5" />
-                )}
-                <span className="hidden md:inline font-semibold">
-                  {isTheater ? 'Standard' : 'Kino-Modus'}
-                </span>
-              </button>
-
-              <a
-                href={gameUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="In neuem Tab öffnen"
-                className="p-1.5 bg-white/5 hover:bg-white/15 rounded-lg text-zinc-300 hover:text-white transition-colors border border-white/10"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-
-              <button
-                onClick={handleFullscreen}
-                title="Vollbildmodus"
-                style={{ backgroundColor: `${accentColor}20`, borderColor: `${accentColor}50` }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white font-bold border hover:brightness-125 transition-all cursor-pointer"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Vollbild</span>
-              </button>
-
-              <button
-                onClick={handleStopGame}
-                title="Spiel beenden"
-                className="p-1.5 bg-red-500/15 hover:bg-red-500/30 text-red-400 hover:text-red-300 rounded-lg border border-red-500/30 transition-colors cursor-pointer ml-1"
-              >
-                <Power className="w-3.5 h-3.5" />
-              </button>
-            </>
-          ) : (
-            <span className="text-[11px] text-zinc-400 font-medium hidden sm:inline">
-              Bereit zum Starten im Browser
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Stage Area: Launchpad vs Active Game Frame */}
       <div
-        className={`relative w-full bg-black flex items-center justify-center overflow-hidden transition-all duration-300 ${
-          isTheater ? 'aspect-[16/9] min-h-[540px] max-h-[82vh]' : 'aspect-[16/10] sm:aspect-[16/9]'
-        }`}
+        ref={containerRef}
+        style={{
+          boxShadow: isPlaying
+            ? `0 24px 80px rgba(0,0,0,0.85), 0 0 40px ${accentColor}22`
+            : `0 24px 70px rgba(0,0,0,0.75)`,
+        }}
+        className={`relative game-card-theme bg-[#080811]/95 border border-white/15 rounded-3xl overflow-hidden flex flex-col transition-all duration-300 ${
+          isFocusMode ? 'z-50 ring-2 ring-white/25' : ''
+        } ${isTheater ? 'ring-2 ring-white/20' : ''}`}
       >
-        {!isPlaying ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center overflow-hidden">
-            {/* Cinematic Blurred Cover Backdrop */}
-            {coverUrl ? (
-              <>
-                <img
-                  src={coverUrl}
-                  alt={gameTitle}
-                  className="absolute inset-0 w-full h-full object-cover scale-105 opacity-45 blur-[3px] transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#09090f] via-[#09090f]/70 to-[#09090f]/45" />
-              </>
-            ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#161624] via-[#0f0f1a] to-[#08080e]" />
-            )}
-
-            {/* Launchpad Foreground Content */}
-            <div className="relative z-10 flex flex-col items-center max-w-xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-bold text-zinc-200 mb-4 shadow-lg">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Sofort im Browser spielbar • Kein Download nötig</span>
-              </div>
-
-              <h2 className="text-3xl sm:text-5xl font-black text-white drop-shadow-xl game-title-custom tracking-tight mb-2">
-                {gameTitle}
-              </h2>
-
-              {tagline && (
-                <p className="text-xs sm:text-sm text-zinc-300 max-w-md mb-6 drop-shadow line-clamp-2">
-                  {tagline}
-                </p>
-              )}
-
-              {/* Big Glowing Run Game CTA */}
-              <button
-                onClick={handleStartGame}
-                style={{
-                  backgroundColor: accentColor,
-                  boxShadow: `0 0 35px ${accentColor}60`,
-                }}
-                className="group relative px-9 py-4 rounded-2xl text-white font-black text-base flex items-center gap-3 shadow-2xl transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-white/25"
-              >
-                <span className="w-8 h-8 rounded-xl bg-black/25 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Play className="w-4 h-4 fill-white ml-0.5" />
+        {/* Next-Gen Cockpit HUD Bar */}
+        <div className="bg-gradient-to-r from-[#0e0e19] via-[#121222] to-[#0e0e19] backdrop-blur-xl border-b border-white/10 px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-xs text-zinc-300">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              style={{
+                backgroundColor: `${accentColor}22`,
+                borderColor: `${accentColor}55`,
+                boxShadow: isPlaying ? `0 0 14px ${accentColor}45` : undefined,
+              }}
+              className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-all"
+            >
+              <Gamepad2 className="w-4 h-4" style={{ color: accentColor }} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-black text-white truncate max-w-[150px] sm:max-w-xs">
+                  {gameTitle}
                 </span>
-                <span className="tracking-wide">Run Game / Jetzt spielen</span>
-              </button>
-
-              {/* Feature Pills */}
-              <div className="flex flex-wrap items-center justify-center gap-3 mt-7 text-[11px] text-zinc-300">
-                <span className="flex items-center gap-1.5 bg-black/45 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-xl">
-                  <Keyboard className="w-3.5 h-3.5 text-sky-400" />
-                  Tastatur & Maus
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-white/[0.08] px-2 py-0.5 rounded-full text-zinc-200 border border-white/10">
+                  <Cpu className="w-3 h-3 text-sky-400" />
+                  <span>Cloud HTML5</span>
                 </span>
-                <span className="flex items-center gap-1.5 bg-black/45 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-xl">
-                  <Maximize2 className="w-3.5 h-3.5 text-emerald-400" />
-                  Vollbildfähig
-                </span>
-                <span className="flex items-center gap-1.5 bg-black/45 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-xl">
-                  <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                  Trophäen aktiv
-                </span>
+                {version && (
+                  <span className="hidden md:inline-block text-[10px] font-mono bg-black/50 px-2 py-0.5 rounded-lg text-zinc-400 border border-white/10">
+                    {version}
+                  </span>
+                )}
               </div>
             </div>
+
+            {isPlaying && (
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black text-emerald-300 bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1 rounded-full shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                <span>LIVE</span>
+                <span className="text-zinc-200 font-mono ml-0.5 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-emerald-300" />
+                  {formatPlaytime(elapsedSeconds)}
+                </span>
+              </span>
+            )}
           </div>
-        ) : loadingGame ? (
-          <div className="flex flex-col items-center justify-center gap-3 text-zinc-300 p-8 text-center">
-            <Loader2 className="w-8 h-8 animate-spin text-[#fa5c5c]" />
-            <div className="text-sm font-bold">Lade & entpacke Browser-Spiel...</div>
-            <div className="text-xs text-zinc-500">Läuft direkt sicher in deinem Browser</div>
-          </div>
-        ) : loadError ? (
-          <div className="flex flex-col items-center justify-center gap-3 text-center p-8 max-w-md">
-            <AlertTriangle className="w-8 h-8 text-amber-400" />
-            <div className="text-sm font-bold text-white">Spiel konnte nicht im Browser gestartet werden</div>
-            <p className="text-xs text-zinc-400">{loadError}</p>
-            {fileUrl && (
-              <a
-                href={fileUrl}
-                target="_blank"
-                rel="noreferrer"
-                download
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
+
+          {/* Cockpit Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isDemoMode && !hasFullVersion && onRequestUpgrade && (
+              <button
+                type="button"
+                onClick={onRequestUpgrade}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-400 hover:bg-emerald-300 text-black font-black rounded-xl text-[11px] shadow-md cursor-pointer transition-all"
               >
-                ZIP stattdessen herunterladen
-              </a>
+                <CreditCard className="w-3.5 h-3.5" />
+                <span>Vollversion{priceLabel ? ` (${priceLabel})` : ''}</span>
+              </button>
+            )}
+
+            {isPlaying ? (
+              <>
+                <button
+                  onClick={handleReload}
+                  title="Spiel neu starten"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/[0.06] hover:bg-white/15 rounded-xl text-zinc-200 hover:text-white transition-colors border border-white/10 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline font-bold">Neustart</span>
+                </button>
+
+                {crtUnlocked && (
+                  <button
+                    onClick={() => setCrtEnabled(!crtEnabled)}
+                    title="Retro CRT-Filter umschalten"
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl transition-colors border cursor-pointer ${
+                      crtEnabled
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : 'bg-white/[0.06] hover:bg-white/15 text-zinc-300 hover:text-white border-white/10'
+                    }`}
+                  >
+                    <Tv className="w-3.5 h-3.5" />
+                    <span className="hidden lg:inline font-bold">CRT</span>
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setIsFocusMode(!isFocusMode)}
+                  title="Fokus-Modus (Hintergrund abdunkeln)"
+                  className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl transition-colors border cursor-pointer ${
+                    isFocusMode
+                      ? 'bg-indigo-500/25 text-indigo-200 border-indigo-400/40'
+                      : 'bg-white/[0.06] hover:bg-white/15 text-zinc-300 hover:text-white border-white/10'
+                  }`}
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                  <span className="hidden lg:inline font-bold">Fokus</span>
+                </button>
+
+                <button
+                  onClick={() => setIsTheater(!isTheater)}
+                  title={isTheater ? 'Standard-Größe' : 'Kino-Modus'}
+                  className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl transition-colors border cursor-pointer ${
+                    isTheater
+                      ? 'bg-white/20 text-white border-white/30'
+                      : 'bg-white/[0.06] hover:bg-white/15 text-zinc-300 hover:text-white border-white/10'
+                  }`}
+                >
+                  {isTheater ? (
+                    <Minimize2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <Monitor className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden xl:inline font-bold">
+                    {isTheater ? 'Standard' : 'Kino'}
+                  </span>
+                </button>
+
+                <a
+                  href={gameUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="In neuem Tab öffnen"
+                  className="p-2 bg-white/[0.06] hover:bg-white/15 rounded-xl text-zinc-300 hover:text-white transition-colors border border-white/10"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+
+                <button
+                  onClick={handleFullscreen}
+                  title="Vollbildmodus"
+                  style={{ backgroundColor: `${accentColor}25`, borderColor: `${accentColor}55` }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-white font-black border hover:brightness-125 transition-all cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Vollbild</span>
+                </button>
+
+                <button
+                  onClick={handleStopGame}
+                  title="Spiel beenden"
+                  className="p-2 bg-red-500/15 hover:bg-red-500/30 text-red-400 hover:text-red-300 rounded-xl border border-red-500/30 transition-colors cursor-pointer"
+                >
+                  <Power className="w-3.5 h-3.5" />
+                </button>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300/90 font-bold bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1 rounded-full">
+                <Zap className="w-3 h-3" />
+                <span className="hidden sm:inline">Instant-Launch bereit</span>
+              </span>
             )}
           </div>
-        ) : (
-          <div className="relative w-full h-full">
-            <iframe
-              ref={iframeRef}
-              src={gameUrl}
-              title={gameTitle}
-              onLoad={() => {
-                sendAuthToIframe();
-                sendOwnershipToIframe();
-              }}
-              className="w-full h-full border-0 bg-black"
-              allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write"
-              sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups"
-            />
-            {crtEnabled && (
-              <div className="crt-scanlines absolute inset-0 z-20 pointer-events-none" />
-            )}
+        </div>
+
+        {/* Stage Area: Cinematic Launchpad vs Active Game Frame */}
+        <div
+          className={`relative w-full bg-[#05050a] flex items-center justify-center overflow-hidden transition-all duration-300 ${
+            isTheater ? 'aspect-[16/9] min-h-[560px] max-h-[84vh]' : 'aspect-[16/10] sm:aspect-[16/9]'
+          }`}
+        >
+          {!isPlaying ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-6 sm:p-10 text-center overflow-hidden">
+              {/* Backdrop */}
+              {coverUrl ? (
+                <>
+                  <img
+                    src={coverUrl}
+                    alt={gameTitle}
+                    className="absolute inset-0 w-full h-full object-cover scale-105 opacity-40 blur-[4px]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#06060c] via-[#07070f]/75 to-[#06060c]/50" />
+                </>
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-br from-[#16162b] via-[#0b0b16] to-[#06060b]" />
+              )}
+
+              {/* Subtle Cyber Scan Grid */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 opacity-20 pointer-events-none"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                  backgroundSize: '36px 36px',
+                }}
+              />
+
+              {/* Launchpad Card */}
+              <div className="relative z-10 flex flex-col items-center max-w-2xl mx-auto space-y-5">
+                {coverUrl && (
+                  <div className="hidden sm:block w-24 h-16 rounded-2xl overflow-hidden border-2 border-white/20 shadow-2xl">
+                    <img src={coverUrl} alt={gameTitle} className="w-full h-full object-cover" />
+                  </div>
+                )}
+
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-black uppercase tracking-wider text-zinc-200 shadow-lg">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Zero-Install Cloud Player • Sofort spielbar</span>
+                </div>
+
+                <div className="space-y-2">
+                  <h2 className="text-3xl sm:text-5xl font-black text-white drop-shadow-2xl game-title-custom tracking-tight">
+                    {gameTitle}
+                  </h2>
+                  {tagline && (
+                    <p className="text-xs sm:text-sm text-zinc-300 max-w-lg mx-auto drop-shadow line-clamp-2">
+                      {tagline}
+                    </p>
+                  )}
+                </div>
+
+                {/* Massive 3D Glowing Run CTA */}
+                <button
+                  onClick={handleStartGame}
+                  style={{
+                    backgroundColor: accentColor,
+                    boxShadow: `0 0 50px ${accentColor}75, 0 12px 30px rgba(0,0,0,0.5)`,
+                  }}
+                  className="group relative px-10 py-4 rounded-2xl text-white font-black text-base sm:text-lg flex items-center gap-3.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Play className="w-5 h-5 fill-white ml-0.5" />
+                  </span>
+                  <span className="tracking-wide">RUN GAME</span>
+                </button>
+
+                {/* Quick Specs Strip */}
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 text-[11px] text-zinc-200 font-semibold">
+                  <span className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
+                    <Keyboard className="w-3.5 h-3.5 text-sky-400" />
+                    Tastatur &amp; Maus
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
+                    <Maximize2 className="w-3.5 h-3.5 text-emerald-400" />
+                    Kino &amp; Vollbild
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
+                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                    Trophäen &amp; XP
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-black/55 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-xl">
+                    <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                    Sichere Sandbox
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : loadingGame ? (
+            <div className="flex flex-col items-center justify-center gap-4 text-zinc-200 p-8 text-center max-w-sm">
+              <div
+                style={{ borderColor: `${accentColor}50`, backgroundColor: `${accentColor}15` }}
+                className="w-16 h-16 rounded-2xl border flex items-center justify-center"
+              >
+                <Loader2 className="w-8 h-8 animate-spin" style={{ color: accentColor }} />
+              </div>
+              <div className="space-y-1">
+                <div className="text-sm font-black text-white">Starte Cloud-Sandbox...</div>
+                <div className="text-xs text-zinc-400">
+                  Entpacke Game-Archiv &amp; initialisiere HTML5-Runtime
+                </div>
+              </div>
+              <div className="w-48 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  style={{ backgroundColor: accentColor }}
+                  className="h-full w-2/3 rounded-full animate-pulse"
+                />
+              </div>
+            </div>
+          ) : loadError ? (
+            <div className="flex flex-col items-center justify-center gap-3 text-center p-8 max-w-md">
+              <AlertTriangle className="w-9 h-9 text-amber-400" />
+              <div className="text-sm font-black text-white">
+                Spiel konnte nicht im Browser gestartet werden
+              </div>
+              <p className="text-xs text-zinc-400">{loadError}</p>
+              {fileUrl && (
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
+                >
+                  ZIP stattdessen herunterladen
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="relative w-full h-full">
+              <iframe
+                ref={iframeRef}
+                src={gameUrl}
+                title={gameTitle}
+                onLoad={() => {
+                  sendAuthToIframe();
+                  sendOwnershipToIframe();
+                }}
+                className="w-full h-full border-0 bg-black"
+                allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write"
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups"
+              />
+              {crtEnabled && (
+                <div className="crt-scanlines absolute inset-0 z-20 pointer-events-none" />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Telemetry Strip when active */}
+        {isPlaying && !loadingGame && !loadError && (
+          <div className="bg-[#0b0b14] border-t border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+            <span>🎮 Klicke ins Spielfeld für Tastatur- &amp; Maus-Steuerung</span>
+            <span className="flex items-center gap-3">
+              <span className="text-emerald-300/90 font-semibold">● Sandbox aktiv</span>
+              <span className="hidden sm:inline">⏱️ Spielzeit &amp; Trophäen werden erfasst</span>
+            </span>
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
