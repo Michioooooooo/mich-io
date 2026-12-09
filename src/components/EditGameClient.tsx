@@ -461,7 +461,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
     }
 
     loadGameData();
-  }, [gameIdentifier, supabase]);
+  }, [gameIdentifier]);
 
   const EMOJI_PRESETS = [
     '🏆', '⚔️', '💎', '🚀', '👑', '👻', '🎯', '🔥', '💀', '🛡️',
@@ -1087,7 +1087,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
       )}
 
       {/* Sticky Bento Quick-Jump Bar */}
-      <div className="sticky top-18 z-30 mb-6 rounded-2xl bg-[#11111c]/90 backdrop-blur-xl border border-white/12 p-2.5 shadow-xl flex flex-wrap items-center justify-between gap-2">
+      <div className="sticky top-18 z-30 mb-6 rounded-2xl bg-[#11111c]/95 border border-white/12 p-2.5 shadow-xl flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           {[
             { href: '#sec-builds', label: '📦 Builds & Demo' },
