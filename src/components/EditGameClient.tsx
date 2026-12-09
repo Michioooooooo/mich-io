@@ -81,6 +81,7 @@ import {
   fetchGameDevBuildConfig,
   saveGameDevBuildConfig,
 } from '@/lib/devBuildStore';
+import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import {
   getGameReleaseAt,
   saveGameReleaseAt,
@@ -1689,6 +1690,14 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </div>
           </div>
         </div>
+
+        {/* KI Website Baukasten (Wix-Style) */}
+        <GameWebsiteBuilderPanel
+          gameId={game.id}
+          gameTitle={title || game.title}
+          gameGenre={genre || game.genre || 'Indie'}
+          defaultAccentColor={accentColor}
+        />
 
         {/* SECTION 2: General Information */}
         <div id="sec-info" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">

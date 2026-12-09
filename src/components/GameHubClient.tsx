@@ -97,6 +97,11 @@ import {
   unlockDevBuildWithPassword,
   GameDevBuildConfig,
 } from '@/lib/devBuildStore';
+import {
+  fetchGameWebsiteConfig,
+  GameWebsiteConfig,
+} from '@/lib/gameWebsiteStore';
+import GameWebsiteRenderer from '@/components/GameWebsiteRenderer';
 import { playAchievementSound } from '@/lib/achievements';
 
 interface GameHubClientProps {
@@ -115,6 +120,7 @@ export default function GameHubClient({
   accentColor,
 }: GameHubClientProps) {
   const [activeTab, setActiveTab] = useState<HubTab>('overview');
+  const [websiteConfig, setWebsiteConfig] = useState<GameWebsiteConfig | null>(null);
   const [devBuildConfig, setDevBuildConfig] = useState<GameDevBuildConfig | null>(null);
   const [selectedBuildChannel, setSelectedBuildChannel] = useState<'public' | 'dev'>('public');
   const [devBuildUnlocked, setDevBuildUnlocked] = useState(false);
@@ -307,6 +313,9 @@ export default function GameHubClient({
     setDevBuildUnlocked(isDevBuildUnlocked(game.id));
     fetchGameDevBuildConfig(game.id).then((cfg) => {
       if (cfg) setDevBuildConfig(cfg);
+    });
+    fetchGameWebsiteConfig(game.id).then((wCfg) => {
+      if (wCfg) setWebsiteConfig(wCfg);
     });
 
     return () => {
@@ -1322,6 +1331,11 @@ export default function GameHubClient({
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Custom KI Game Website (Wix-Style) */}
+            {websiteConfig?.enabled && (
+              <GameWebsiteRenderer config={websiteConfig} fallbackAccentColor={accentColor} />
             )}
 
             {/* About the Game */}
