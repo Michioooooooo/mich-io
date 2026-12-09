@@ -3,23 +3,23 @@
 import { useState, useEffect } from 'react';
 import { Snowflake } from 'lucide-react';
 
-const FLAKES = Array.from({ length: 38 }, (_, i) => ({
+const FLAKES = Array.from({ length: 18 }, (_, i) => ({
   id: i,
-  left: `${(i * 2.65) % 100}%`,
-  duration: `${6 + (i % 8) * 1.7}s`,
-  delay: `${(i % 7) * -1.9}s`,
-  size: `${10 + (i % 5) * 4}px`,
+  left: `${(i * 5.5) % 100}%`,
+  duration: `${7 + (i % 6) * 1.8}s`,
+  delay: `${(i % 6) * -1.8}s`,
+  size: `${10 + (i % 4) * 3}px`,
   symbol: i % 3 === 0 ? '❄' : i % 3 === 1 ? '❅' : '✦',
 }));
 
 const BULB_COLORS = [
-  'bg-red-500 shadow-[0_0_12px_#ef4444]',
-  'bg-amber-400 shadow-[0_0_12px_#fbbf24]',
-  'bg-emerald-400 shadow-[0_0_12px_#34d399]',
-  'bg-sky-300 shadow-[0_0_12px_#7dd3fc]',
+  'bg-red-500',
+  'bg-amber-400',
+  'bg-emerald-400',
+  'bg-sky-300',
 ];
 
-const BULBS = Array.from({ length: 26 }, (_, i) => ({
+const BULBS = Array.from({ length: 16 }, (_, i) => ({
   id: i,
   colorClass: BULB_COLORS[i % BULB_COLORS.length],
   delay: `${(i % 4) * 0.45}s`,

@@ -171,7 +171,7 @@ export default function Navbar() {
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, []);
 
   const handleSignOut = async () => {
     setIsUserMenuOpen(false);

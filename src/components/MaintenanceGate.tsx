@@ -91,12 +91,10 @@ export default function MaintenanceGate() {
     window.addEventListener('mich-maintenance-updated', handler);
     window.addEventListener('mich-site-config-updated', handler);
     window.addEventListener('storage', handler);
-    window.addEventListener('focus', handler);
     return () => {
       window.removeEventListener('mich-maintenance-updated', handler);
       window.removeEventListener('mich-site-config-updated', handler);
       window.removeEventListener('storage', handler);
-      window.removeEventListener('focus', handler);
     };
   }, [pathname]);
 

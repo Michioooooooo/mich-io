@@ -31,10 +31,12 @@ export default function RootLayout({
 }) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
+      lang="de"
+      translate="no"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark notranslate`}
     >
       <head>
+        <meta name="google" content="notranslate" />
         <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
         <meta name="theme-color" content="#fa5c5c" />
         <link rel="apple-touch-icon" href={`${BASE_PATH}/icon-192.png`} />
