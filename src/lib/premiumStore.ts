@@ -101,7 +101,16 @@ export function getGameAnalytics(gameKey: string): GameAnalyticsData {
   try {
     const raw = localStorage.getItem(ANALYTICS_PREFIX + gameKey);
     if (raw) {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      return {
+        plays: Number(parsed?.plays || 0),
+        totalSeconds: Number(parsed?.totalSeconds || 0),
+        dailyPlays:
+          Array.isArray(parsed?.dailyPlays) && parsed.dailyPlays.length === 7
+            ? parsed.dailyPlays
+            : [0, 0, 0, 0, 0, 0, 0],
+        ...parsed,
+      };
     }
   } catch {}
   return { plays: 0, totalSeconds: 0, dailyPlays: [0, 0, 0, 0, 0, 0, 0] };

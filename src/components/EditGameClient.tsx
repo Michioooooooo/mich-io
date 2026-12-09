@@ -3843,7 +3843,7 @@ window.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');
                   7-Tage Aktivitäts-Verlauf (Spielstarts)
                 </span>
                 <div className="flex items-end gap-2 h-24 pt-2">
-                  {analyticsData.dailyPlays.map((val, idx) => {
+                  {(analyticsData.dailyPlays || [0, 0, 0, 0, 0, 0, 0]).map((val, idx) => {
                     const maxVal = Math.max(1, ...analyticsData.dailyPlays);
                     const pct = Math.max(8, Math.round((val / maxVal) * 100));
                     return (
