@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Gamepad2, ShoppingBag, Crown, UploadCloud, Sparkles, Newspaper, Gift } from 'lucide-react';
+import { Gamepad2, ShoppingBag, Crown, UploadCloud, Sparkles, Newspaper, Gift, ShieldCheck } from 'lucide-react';
 
 export default function Footer() {
   return (
@@ -47,6 +47,12 @@ export default function Footer() {
                 <Link href="/news" className="hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
                   <Newspaper className="w-3.5 h-3.5 text-cyan-400" />
                   <span>News &amp; Roadmap</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/rules" className="hover:text-emerald-300 transition-colors inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Regelwerk &amp; 30s-Check</span>
                 </Link>
               </li>
             </ul>

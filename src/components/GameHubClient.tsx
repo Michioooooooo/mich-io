@@ -68,7 +68,12 @@ import {
   Crown,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { REPORT_REASONS, ReportReason, submitGameReport } from '@/lib/reportsStore';
+import { REPORT_REASONS, ReportReason, getLocalGameReports, submitGameReport } from '@/lib/reportsStore';
+import {
+  evaluateGameAgainstRules,
+  getLastAutoModReport,
+  type RuleViolation,
+} from '@/lib/rulesEngine';
 import {
   GameDlc,
   DLC_TYPE_LABELS,
@@ -183,6 +188,8 @@ export default function GameHubClient({
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
   const [dlcNotice, setDlcNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [viewerIsPro, setViewerIsPro] = useState(false);
+  const [ruleViolations, setRuleViolations] = useState<RuleViolation[]>([]);
+  const [lastAutoCheckAt, setLastAutoCheckAt] = useState<string | null>(null);
   const [maintEval, setMaintEval] = useState<EvaluatedMaintenance>(() => ({
     isDowntimeActive: Boolean(game.is_downtime),
     reason: game.downtime_reason || null,
@@ -191,6 +198,18 @@ export default function GameHubClient({
     warningBeforeStart: false,
     minutesUntilStart: 0,
   }));
+
+  useEffect(() => {
+    const syncRulesStatus = () => {
+      const localReports = getLocalGameReports();
+      setRuleViolations(evaluateGameAgainstRules(game, localReports));
+      const report = getLastAutoModReport();
+      if (report?.scannedAt) setLastAutoCheckAt(report.scannedAt);
+    };
+    syncRulesStatus();
+    window.addEventListener('mich-auto-check-updated', syncRulesStatus);
+    return () => window.removeEventListener('mich-auto-check-updated', syncRulesStatus);
+  }, [game]);
 
   useEffect(() => {
     const syncMaint = () => {
@@ -562,13 +581,38 @@ export default function GameHubClient({
 
   return (
     <div className="relative w-full max-w-7xl mx-auto pt-6 sm:pt-8 px-4 sm:px-6 lg:px-8 pb-24 space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/10 px-3.5 py-1.5 rounded-xl transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Zurück zur Startseite</span>
+        </Link>
+
+        <Link
+          href="/rules"
+          className={`inline-flex items-center gap-1.5 text-[11px] font-bold backdrop-blur-md border px-3 py-1.5 rounded-xl transition-colors ${
+            ruleViolations.some((v) => v.severity === 'critical')
+              ? 'bg-red-500/20 border-red-400/40 text-red-200 hover:bg-red-500/30'
+              : ruleViolations.length > 0
+              ? 'bg-amber-400/15 border-amber-400/35 text-amber-200 hover:bg-amber-400/25'
+              : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/25'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>
+            {ruleViolations.some((v) => v.severity === 'critical')
+              ? `Auto-Check: ${ruleViolations.length} Regel-Hinweis(e)`
+              : ruleViolations.length > 0
+              ? `Auto-Check: ${ruleViolations.length} Hinweis(e)`
+              : '30s Auto-Check: Regelkonform'}
+          </span>
+          {lastAutoCheckAt && (
+            <span className="opacity-75 hidden sm:inline">
+              · {new Date(lastAutoCheckAt).toLocaleTimeString('de-DE')}
+            </span>
+          )}
         </Link>
       </div>
       {/* Purchase Feedback Notice */}
@@ -609,6 +653,34 @@ export default function GameHubClient({
             <p className="text-sm text-zinc-100 leading-relaxed font-medium">
               {game.warning_message}
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* 0b. AUTOMATIC 30s RULE-CHECK CRITICAL ALERT */}
+      {ruleViolations.some((v) => v.severity === 'critical') && (
+        <div className="rounded-3xl border-2 border-red-500/50 bg-[#221015]/95 p-5 sm:p-6 backdrop-blur-md shadow-xl flex items-start gap-4">
+          <div className="w-11 h-11 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-300 shrink-0">
+            <ShieldAlert className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="bg-red-500 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded shadow">
+                🛡️ Automatischer Sicherheits-Hinweis (30s-Kontrolle)
+              </span>
+              <Link href="/rules" className="text-[11px] font-bold text-red-200 underline">
+                Regelwerk ansehen
+              </Link>
+            </div>
+            <ul className="text-xs sm:text-sm text-zinc-200 space-y-1 list-disc pl-4">
+              {ruleViolations
+                .filter((v) => v.severity === 'critical')
+                .map((v) => (
+                  <li key={v.id}>
+                    <strong className="text-red-300">[{v.ruleCode}]</strong> {v.message}
+                  </li>
+                ))}
+            </ul>
           </div>
         </div>
       )}

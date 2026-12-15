@@ -27,7 +27,24 @@ import {
   Users,
   BarChart3,
   Trash2,
+  ShieldCheck,
+  RefreshCw,
+  Activity,
+  Clock,
 } from 'lucide-react';
+import {
+  AUTO_CHECK_INTERVAL_SECONDS,
+  clearIgnoredViolations,
+  getAutoModConfig,
+  getAutoModHistory,
+  getLastAutoModReport,
+  ignoreViolationId,
+  PLATFORM_RULES,
+  saveAutoModConfig,
+  type AutoModConfig,
+  type AutoModHistoryEntry,
+  type AutoModScanSummary,
+} from '@/lib/rulesEngine';
 import { addCoins, addExtraGameSlots, playCoinSound } from '@/lib/coinsStore';
 import { activatePremium, deactivatePremium, isPremiumUser } from '@/lib/premiumStore';
 import { createClient } from '@/lib/supabase/client';
@@ -71,7 +88,7 @@ interface AdminUserRow {
   created_at: string;
 }
 
-type AdminTab = 'maintenance' | 'events' | 'news' | 'games' | 'users' | 'tools';
+type AdminTab = 'maintenance' | 'events' | 'news' | 'games' | 'rules' | 'users' | 'tools';
 
 export default function HiddenAdminPage() {
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -133,6 +150,35 @@ export default function HiddenAdminPage() {
   // Admin Account Tools
   const [isPro, setIsPro] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Rules & 30s Auto-Check State
+  const [autoModReport, setAutoModReport] = useState<AutoModScanSummary | null>(null);
+  const [autoModHistory, setAutoModHistory] = useState<AutoModHistoryEntry[]>([]);
+  const [autoModConfig, setAutoModConfig] = useState<AutoModConfig>(() => getAutoModConfig());
+  const [autoCountdown, setAutoCountdown] = useState(AUTO_CHECK_INTERVAL_SECONDS);
+  const [scanningRules, setScanningRules] = useState(false);
+
+  useEffect(() => {
+    setAutoModReport(getLastAutoModReport());
+    setAutoModHistory(getAutoModHistory());
+    setAutoModConfig(getAutoModConfig());
+
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<AutoModScanSummary>).detail;
+      setAutoModReport(detail || getLastAutoModReport());
+      setAutoModHistory(getAutoModHistory());
+      setAutoCountdown(AUTO_CHECK_INTERVAL_SECONDS);
+      setScanningRules(false);
+    };
+    window.addEventListener('mich-auto-check-updated', onUpdated);
+    const id = setInterval(() => {
+      setAutoCountdown((prev) => (prev <= 1 ? AUTO_CHECK_INTERVAL_SECONDS : prev - 1));
+    }, 1000);
+    return () => {
+      window.removeEventListener('mich-auto-check-updated', onUpdated);
+      clearInterval(id);
+    };
+  }, []);
 
   const showNotice = (msg: string) => {
     setToast(msg);
@@ -470,19 +516,41 @@ export default function HiddenAdminPage() {
   const updateGameField = async (gameId: string, updates: Record<string, any>, notice: string) => {
     setUpdatingGameId(gameId);
     try {
-      const res = await fetch('/api/admin/games', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gameId, updates }),
-      });
-      const data = await res.json();
-      if (res.ok && data.game) {
+      if (!isStaticHostEnvironment()) {
+        try {
+          const res = await fetch('/api/admin/games', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ gameId, updates }),
+          });
+          if (res.status !== 404 && res.status !== 405) {
+            const data = await res.json();
+            if (res.ok && data.game) {
+              setGames((prev) =>
+                prev.map((g) => (g.id === gameId ? { ...g, ...data.game } : g))
+              );
+              showNotice(notice);
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      const supabase = createClient();
+      const { data: updated, error } = await supabase
+        .from('games')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .eq('id', gameId)
+        .select('*, creator:profiles(username, display_name)')
+        .maybeSingle();
+
+      if (!error) {
         setGames((prev) =>
-          prev.map((g) => (g.id === gameId ? { ...g, ...data.game } : g))
+          prev.map((g) => (g.id === gameId ? { ...g, ...(updated || updates) } : g))
         );
         showNotice(notice);
       } else {
-        showNotice(`Fehler: ${data.error || 'Update fehlgeschlagen'}`);
+        showNotice(`Fehler: ${error.message || 'Update fehlgeschlagen'}`);
       }
     } finally {
       setUpdatingGameId(null);
@@ -690,6 +758,11 @@ export default function HiddenAdminPage() {
           { id: 'events' as const, label: 'Sale & Spotlight', icon: Percent },
           { id: 'news' as const, label: 'News-Editor', icon: Newspaper },
           { id: 'games' as const, label: `Spiele (${games.length})`, icon: Gamepad2 },
+          {
+            id: 'rules' as const,
+            label: `Regelwerk & 30s-Check (${autoModReport?.violations.length || 0})`,
+            icon: ShieldCheck,
+          },
           { id: 'users' as const, label: `User (${users.length})`, icon: Users },
           { id: 'tools' as const, label: 'Konto-Tools', icon: Crown },
         ].map((t) => {
@@ -1535,6 +1608,294 @@ export default function HiddenAdminPage() {
               })}
             </div>
           )}
+        </section>
+      )}
+
+      {/* TAB 5: RULES & 30s AUTO-MODERATION */}
+      {activeTab === 'rules' && (
+        <section className="space-y-6">
+          <div className="rounded-3xl bg-[#141422] border border-emerald-400/25 p-6 sm:p-8 space-y-5 shadow-xl">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-4">
+              <div className="space-y-1">
+                <h2 className="text-xl font-black text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-300" />
+                  <span>Regelwerk &amp; Automatische 30-Sekunden-Kontrolle</span>
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Überwacht alle {AUTO_CHECK_INTERVAL_SECONDS} Sekunden automatisch veröffentlichte Spiele, Builds/Links, Reviews, Profile &amp; Community-Meldungen anhand von {PLATFORM_RULES.length} Regeln.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = saveAutoModConfig({ enabled: !autoModConfig.enabled });
+                    setAutoModConfig(next);
+                    showNotice(
+                      next.enabled
+                        ? '✅ Automatische 30s-Kontrolle aktiviert.'
+                        : '⏸️ Automatische 30s-Kontrolle pausiert.'
+                    );
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                    autoModConfig.enabled
+                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                      : 'bg-zinc-800 border-white/15 text-zinc-300'
+                  }`}
+                >
+                  {autoModConfig.enabled ? '30s-Scanner: AKTIV' : '30s-Scanner: PAUSIERT'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = saveAutoModConfig({
+                      autoEnforceCritical: !autoModConfig.autoEnforceCritical,
+                    });
+                    setAutoModConfig(next);
+                    showNotice(
+                      next.autoEnforceCritical
+                        ? '⚡ Auto-Verwarnung bei kritischen Verstößen AKTIV!'
+                        : 'Nur melden (keine Auto-Verwarnung).'
+                    );
+                  }}
+                  className={`px-4 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                    autoModConfig.autoEnforceCritical
+                      ? 'bg-amber-400/20 border-amber-400/40 text-amber-200'
+                      : 'bg-white/5 border-white/15 text-zinc-300'
+                  }`}
+                >
+                  {autoModConfig.autoEnforceCritical
+                    ? 'Auto-Verwarnung: AN'
+                    : 'Auto-Verwarnung: AUS'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={scanningRules}
+                  onClick={() => {
+                    setScanningRules(true);
+                    window.dispatchEvent(new CustomEvent('mich-auto-check-trigger'));
+                    setTimeout(() => setScanningRules(false), 2500);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white text-xs font-black cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${scanningRules ? 'animate-spin' : ''}`} />
+                  <span>{scanningRules ? 'Prüfe...' : 'Jetzt sofort prüfen'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Live Scanner Telemetry */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div className="rounded-2xl bg-black/35 border border-white/10 p-3.5">
+                <div className="text-[11px] text-zinc-400 font-bold flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-emerald-300" />
+                  <span>Nächster Check</span>
+                </div>
+                <div className="text-xl font-black text-white mt-1">
+                  {autoModConfig.enabled ? `${autoCountdown}s` : 'Pausiert'}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-black/35 border border-white/10 p-3.5">
+                <div className="text-[11px] text-zinc-400 font-bold">Geprüfte Spiele</div>
+                <div className="text-xl font-black text-sky-300 mt-1">
+                  {autoModReport?.gamesChecked ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-black/35 border border-white/10 p-3.5">
+                <div className="text-[11px] text-zinc-400 font-bold">Profile &amp; Reviews</div>
+                <div className="text-xl font-black text-indigo-300 mt-1">
+                  {(autoModReport?.profilesChecked ?? 0) + (autoModReport?.reviewsChecked ?? 0)}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-black/35 border border-white/10 p-3.5">
+                <div className="text-[11px] text-zinc-400 font-bold">Kritische Verstöße</div>
+                <div className="text-xl font-black text-red-300 mt-1">
+                  {autoModReport?.criticalCount ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-black/35 border border-white/10 p-3.5">
+                <div className="text-[11px] text-zinc-400 font-bold">Warnungen / Infos</div>
+                <div className="text-xl font-black text-amber-300 mt-1">
+                  {(autoModReport?.warningCount ?? 0) + (autoModReport?.infoCount ?? 0)}
+                </div>
+              </div>
+            </div>
+
+            {/* Active Findings */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-white flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-[#fa5c5c]" />
+                  <span>Gefundene Regelverstöße &amp; Hinweise ({autoModReport?.violations.length || 0})</span>
+                </h3>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearIgnoredViolations();
+                      window.dispatchEvent(new CustomEvent('mich-auto-check-trigger'));
+                      showNotice('Ignorierte Hinweise zurückgesetzt.');
+                    }}
+                    className="text-[11px] font-bold text-zinc-400 hover:text-white underline cursor-pointer"
+                  >
+                    Ignorierte zurücksetzen
+                  </button>
+                  <Link
+                    href="/rules"
+                    className="text-[11px] font-bold text-emerald-300 hover:underline"
+                  >
+                    Öffentliches Regelwerk →
+                  </Link>
+                </div>
+              </div>
+
+              {!autoModReport || autoModReport.violations.length === 0 ? (
+                <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-5 text-xs text-emerald-200 font-bold flex items-center gap-2.5">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
+                  <span>Alles sauber! Beim letzten 30-Sekunden-Check wurden keine offenen Regelverstöße gefunden.</span>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {autoModReport.violations.map((v) => (
+                    <div
+                      key={v.id}
+                      className={`rounded-2xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+                        v.severity === 'critical'
+                          ? 'bg-red-500/10 border-red-500/35'
+                          : v.severity === 'warning'
+                          ? 'bg-amber-400/10 border-amber-400/30'
+                          : 'bg-sky-500/10 border-sky-400/25'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-mono font-black px-2 py-0.5 rounded bg-black/50 text-white border border-white/15">
+                            {v.ruleCode}
+                          </span>
+                          <span
+                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                              v.severity === 'critical'
+                                ? 'bg-red-500 text-white'
+                                : v.severity === 'warning'
+                                ? 'bg-amber-400 text-black'
+                                : 'bg-sky-400 text-black'
+                            }`}
+                          >
+                            {v.severity}
+                          </span>
+                          <span className="text-xs font-extrabold text-white">
+                            {v.targetSlug ? (
+                              <Link href={`/games/${v.targetSlug}`} className="hover:text-[#fa5c5c] underline">
+                                {v.targetTitle}
+                              </Link>
+                            ) : (
+                              v.targetTitle
+                            )}
+                          </span>
+                          <span className="text-[10px] text-zinc-400 uppercase font-bold">
+                            ({v.targetType})
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-200">{v.message}</p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {v.targetType === 'game' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateGameField(
+                                  v.targetId,
+                                  { warning_message: `[${v.ruleCode}] ${v.message}` },
+                                  `⚠️ Verwarnung für "${v.targetTitle}" gesetzt.`
+                                )
+                              }
+                              className="px-3 py-1.5 rounded-xl bg-yellow-400/20 hover:bg-yellow-400/30 border border-yellow-400/40 text-yellow-200 text-[11px] font-bold cursor-pointer"
+                            >
+                              Verwarnen
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateGameField(
+                                  v.targetId,
+                                  {
+                                    is_downtime: true,
+                                    downtime_reason: `Automatische Prüfung [${v.ruleCode}]: ${v.message}`,
+                                  },
+                                  `🔧 "${v.targetTitle}" pausiert.`
+                                )
+                              }
+                              className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-bold cursor-pointer"
+                            >
+                              Wartung
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateGameField(
+                                  v.targetId,
+                                  {
+                                    is_banned: true,
+                                    ban_reason: `Regelverstoß [${v.ruleCode}]: ${v.message}`,
+                                  },
+                                  `🔨 "${v.targetTitle}" gebannt!`
+                                )
+                              }
+                              className="px-3 py-1.5 rounded-xl bg-red-500/25 hover:bg-red-500/35 border border-red-400/45 text-red-200 text-[11px] font-bold cursor-pointer"
+                            >
+                              Bannen
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            ignoreViolationId(v.id);
+                            showNotice('Hinweis als geprüft markiert.');
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-200 text-[11px] font-bold cursor-pointer"
+                        >
+                          Ignorieren
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Scan History */}
+            {autoModHistory.length > 0 && (
+              <div className="pt-2 space-y-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
+                  Letzte 30-Sekunden-Prüfungen
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  {autoModHistory.slice(0, 8).map((h, idx) => (
+                    <div
+                      key={`${h.scannedAt}-${idx}`}
+                      className="rounded-xl bg-black/30 border border-white/10 px-3 py-2 text-[11px] flex items-center justify-between"
+                    >
+                      <span className="text-zinc-300 font-bold">
+                        {new Date(h.scannedAt).toLocaleTimeString('de-DE')}
+                      </span>
+                      <span className="text-zinc-400">
+                        {h.gamesChecked} Spiele ·{' '}
+                        <strong className={h.criticalCount > 0 ? 'text-red-300' : 'text-emerald-300'}>
+                          {h.violationsCount} Treffer
+                        </strong>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </section>
       )}
 

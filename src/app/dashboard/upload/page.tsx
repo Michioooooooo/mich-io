@@ -11,6 +11,11 @@ import { saveGameDiscount } from '@/lib/discountStore';
 import { saveGameReleaseAt, toDatetimeLocalValue } from '@/lib/releaseScheduleStore';
 import { setDemoFileOverride } from '@/lib/demoUpgradeStore';
 import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
+import {
+  acceptPlatformRules,
+  evaluateGameAgainstRules,
+  hasAcceptedPlatformRules,
+} from '@/lib/rulesEngine';
 import { Game } from '@/types/database';
 import {
   UploadCloud,
@@ -100,6 +105,11 @@ export default function UploadGamePage() {
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [acceptedRules, setAcceptedRules] = useState(false);
+
+  useEffect(() => {
+    setAcceptedRules(hasAcceptedPlatformRules());
+  }, []);
 
   // Game Slots & Upload Limit
   const [userGamesCount, setUserGamesCount] = useState(0);
@@ -205,6 +215,60 @@ export default function UploadGamePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!acceptedRules) {
+      setError('Bitte akzeptiere zuerst das mich.io Regelwerk, bevor du ein Spiel veröffentlichst.');
+      return;
+    }
+
+    const previewViolations = evaluateGameAgainstRules({
+      title,
+      slug,
+      tagline,
+      description,
+      tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
+      pricing_type: pricingType,
+      min_price: pricingType === 'free' ? 0 : parseFloat(minPrice) || 0,
+      is_published: true,
+      files:
+        buildSourceType === 'url' && externalBuildUrl
+          ? [
+              {
+                id: 'preview',
+                game_id: 'preview',
+                display_name: externalBuildName || 'Build',
+                file_url: externalBuildUrl,
+                file_size: 0,
+                platform: buildPlatform,
+                is_web_playable: buildPlatform === 'web',
+                version: buildVersion,
+                created_at: new Date().toISOString(),
+              },
+            ]
+          : buildFile
+          ? [
+              {
+                id: 'preview',
+                game_id: 'preview',
+                display_name: buildFile.name,
+                file_url: 'https://supabase.local/build',
+                file_size: buildFile.size,
+                platform: buildPlatform,
+                is_web_playable: buildPlatform === 'web',
+                version: buildVersion,
+                created_at: new Date().toISOString(),
+              },
+            ]
+          : [],
+    });
+    const criticalViolations = previewViolations.filter((v) => v.severity === 'critical');
+    if (criticalViolations.length > 0) {
+      setError(
+        `Regelwerk-Prüfung fehlgeschlagen [${criticalViolations[0].ruleCode}]: ${criticalViolations[0].message}`
+      );
+      return;
+    }
+    acceptPlatformRules();
+
     if (hasReachedLimit) {
       setError(
         `Du hast dein Limit von ${maxSlots} kostenlosen Spielen erreicht. Kaufe einen Extra-Slot oder werde mich.io PRO!`
@@ -1180,9 +1244,28 @@ export default function UploadGamePage() {
             </div>
 
             <div className="rounded-3xl bg-[#141422]/90 border border-white/10 p-5 space-y-3 shadow-xl">
+              <label className="flex items-start gap-2.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={acceptedRules}
+                  onChange={(e) => {
+                    setAcceptedRules(e.target.checked);
+                    if (e.target.checked) acceptPlatformRules();
+                  }}
+                  className="mt-0.5 rounded border-white/20 bg-black/50 accent-[#fa5c5c]"
+                />
+                <span>
+                  Ich akzeptiere das{' '}
+                  <Link href="/rules" target="_blank" className="text-[#fa5c5c] underline font-bold">
+                    mich.io Regelwerk
+                  </Link>{' '}
+                  und die automatische 30-Sekunden-Kontrolle.
+                </span>
+              </label>
+
               <button
                 type="submit"
-                disabled={loading || hasReachedLimit}
+                disabled={loading || hasReachedLimit || !acceptedRules}
                 className="w-full bg-[#fa5c5c] hover:bg-[#e04848] text-white px-6 py-3.5 rounded-xl font-black text-sm shadow-xl shadow-[#fa5c5c]/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2"
               >
                 <UploadCloud className="w-4 h-4" />

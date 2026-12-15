@@ -82,6 +82,7 @@ import {
   saveGameDevBuildConfig,
 } from '@/lib/devBuildStore';
 import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
+import { evaluateGameAgainstRules } from '@/lib/rulesEngine';
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import {
   getGameReleaseAt,
@@ -716,6 +717,24 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const handleUpdateGame = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!game) return;
+
+    const ruleFindings = evaluateGameAgainstRules({
+      id: game.id,
+      title,
+      slug,
+      tagline,
+      description,
+      tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
+      pricing_type: pricingType,
+      min_price: parseFloat(minPrice) || 0,
+      is_published: isPublished,
+      cover_url: game.cover_url,
+    });
+    const critical = ruleFindings.filter((v) => v.severity === 'critical');
+    if (critical.length > 0) {
+      setError(`Regelwerk-Verstoß [${critical[0].ruleCode}]: ${critical[0].message}`);
+      return;
+    }
 
     setSaving(true);
     setError(null);

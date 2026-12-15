@@ -28,6 +28,7 @@ import {
   Sparkles,
   Bot,
   LayoutDashboard,
+  ShieldCheck,
 } from 'lucide-react';
 import TrophyModal from '@/components/TrophyModal';
 import PwaInstallButton from '@/components/PwaInstallButton';
@@ -327,6 +328,18 @@ export default function Navbar() {
               <Newspaper className="w-3.5 h-3.5 text-amber-400" />
               <span>News</span>
             </Link>
+
+            <Link
+              href="/rules"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/rules')
+                  ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+                  : 'text-zinc-400 hover:text-emerald-300 hover:bg-white/[0.06]'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Regeln</span>
+            </Link>
           </nav>
         </div>
 
@@ -566,6 +579,14 @@ export default function Navbar() {
             >
               <Gift className="w-3.5 h-3.5" />
               <span>Geschenke</span>
+            </Link>
+            <Link
+              href="/rules"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs font-bold text-emerald-200 flex items-center gap-1.5 col-span-2"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Regelwerk &amp; 30s-Schutz</span>
             </Link>
           </div>
 

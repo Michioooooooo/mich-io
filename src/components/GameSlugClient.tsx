@@ -54,6 +54,28 @@ export default function GameSlugClient({ slug }: { slug: string }) {
       }
     }
     load();
+
+    // Alle 30 Sekunden Live-Kontrolle auf Bann, Verwarnung, Wartung & Veröffentlichungsstatus
+    const refreshLiveStatus = async () => {
+      try {
+        const supabase = createClient();
+        const { data: freshGame } = await supabase
+          .from('games')
+          .select('*, creator:profiles(*), files:game_files(*)')
+          .eq('slug', slug)
+          .maybeSingle();
+        if (freshGame) {
+          setGame(freshGame as Game);
+        }
+      } catch {}
+    };
+
+    const intervalId = setInterval(refreshLiveStatus, 30_000);
+    window.addEventListener('mich-auto-check-updated', refreshLiveStatus);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('mich-auto-check-updated', refreshLiveStatus);
+    };
   }, [slug]);
 
   if (loading) {
