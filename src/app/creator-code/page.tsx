@@ -6,10 +6,15 @@ import { createClient } from '@/lib/supabase/client';
 import {
   CreatorCodeRecord,
   CREATOR_SHARE_PERCENT,
+  DEFAULT_DOUBLE_CREATOR_EVENT,
+  fetchDoubleCreatorEvent,
+  getEffectiveCreatorSharePercent,
+  isDoubleCreatorEventActive,
   fetchMyCreatorCode,
   claimCreatorEarnedCoins,
   toggleMyCreatorCodeActive,
   fetchCreatorCodeLeaderboard,
+  type DoubleCreatorEventConfig,
 } from '@/lib/creatorCodeStore';
 import { getCoinsBalance } from '@/lib/coinsStore';
 import {
@@ -44,14 +49,19 @@ export default function CreatorCodeDashboardPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
+  const [creatorEvent, setCreatorEvent] = useState<DoubleCreatorEventConfig>(
+    DEFAULT_DOUBLE_CREATOR_EVENT
+  );
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [{ data: authData }, board] = await Promise.all([
+      const [{ data: authData }, board, dcEvent] = await Promise.all([
         supabase.auth.getUser(),
         fetchCreatorCodeLeaderboard(supabase, 10),
+        fetchDoubleCreatorEvent(supabase),
       ]);
+      setCreatorEvent(dcEvent);
       const currentUser = authData?.user || null;
       setUser(currentUser);
       setLeaderboard(board);
@@ -73,8 +83,17 @@ export default function CreatorCodeDashboardPage() {
   useEffect(() => {
     loadData();
     const syncCoins = () => setWalletCoins(getCoinsBalance());
+    const onEventUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<DoubleCreatorEventConfig>).detail;
+      if (detail) setCreatorEvent(detail);
+      else fetchDoubleCreatorEvent(supabase).then(setCreatorEvent);
+    };
     window.addEventListener('mich-coins-updated', syncCoins);
-    return () => window.removeEventListener('mich-coins-updated', syncCoins);
+    window.addEventListener('mich-creator-event-updated', onEventUpdate);
+    return () => {
+      window.removeEventListener('mich-coins-updated', syncCoins);
+      window.removeEventListener('mich-creator-event-updated', onEventUpdate);
+    };
   }, []);
 
   const copyText = (key: string, text: string) => {
@@ -223,7 +242,8 @@ export default function CreatorCodeDashboardPage() {
               Creator-Code Dashboard
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
-              Verfolge deine Unterstützer, unterstützte Shop- &amp; PRO-Käufe und zahle deine verdienten MichCoins ({CREATOR_SHARE_PERCENT} % Beteiligung pro Kauf) direkt auf dein Konto aus.
+              Verfolge deine Unterstützer, unterstützte Shop- &amp; PRO-Käufe und zahle deine verdienten MichCoins ({getEffectiveCreatorSharePercent(creatorEvent)} % Beteiligung pro Kauf
+              {isDoubleCreatorEventActive(creatorEvent) ? ` · ⚡ ${creatorEvent.title} (${creatorEvent.multiplier}×)` : ''}) direkt auf dein Konto aus.
             </p>
           </div>
 
@@ -371,14 +391,28 @@ export default function CreatorCodeDashboardPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#12121e]/95 border border-white/10 p-5 space-y-2 shadow-lg">
+            <div
+              className={`rounded-2xl border p-5 space-y-2 shadow-lg ${
+                isDoubleCreatorEventActive(creatorEvent)
+                  ? 'bg-gradient-to-br from-pink-500/15 to-[#12121e] border-pink-400/45'
+                  : 'bg-[#12121e]/95 border-white/10'
+              }`}
+            >
               <div className="flex items-center justify-between text-zinc-400">
-                <span className="text-[11px] font-black uppercase tracking-wider">Creator-Anteil</span>
+                <span className="text-[11px] font-black uppercase tracking-wider">
+                  {isDoubleCreatorEventActive(creatorEvent)
+                    ? `⚡ ${creatorEvent.multiplier}× Creator-Anteil`
+                    : 'Creator-Anteil'}
+                </span>
                 <Percent className="w-4 h-4 text-emerald-400" />
               </div>
-              <div className="text-3xl font-black text-emerald-300">{CREATOR_SHARE_PERCENT} %</div>
+              <div className="text-3xl font-black text-emerald-300">
+                {getEffectiveCreatorSharePercent(creatorEvent)} %
+              </div>
               <p className="text-[11px] text-zinc-500">
-                Automatisch je Kauf (mind. +5 🪙), Code bleibt 14 Tage pro Fan aktiv
+                {isDoubleCreatorEventActive(creatorEvent)
+                  ? `${creatorEvent.title} aktiv (Standard ${CREATOR_SHARE_PERCENT} % × ${creatorEvent.multiplier})`
+                  : 'Automatisch je Kauf (mind. +5 🪙), Code bleibt 14 Tage pro Fan aktiv'}
               </p>
             </div>
           </div>

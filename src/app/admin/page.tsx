@@ -31,7 +31,16 @@ import {
   RefreshCw,
   Activity,
   Clock,
+  Heart,
 } from 'lucide-react';
+import {
+  DEFAULT_DOUBLE_CREATOR_EVENT,
+  fetchDoubleCreatorEvent,
+  getEffectiveCreatorSharePercent,
+  isDoubleCreatorEventActive,
+  saveDoubleCreatorEvent,
+  type DoubleCreatorEventConfig,
+} from '@/lib/creatorCodeStore';
 import {
   AUTO_CHECK_INTERVAL_SECONDS,
   clearIgnoredViolations,
@@ -151,6 +160,12 @@ export default function HiddenAdminPage() {
   const [isPro, setIsPro] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Double Creator Weekend Event
+  const [doubleCreatorEvent, setDoubleCreatorEvent] = useState<DoubleCreatorEventConfig>(
+    DEFAULT_DOUBLE_CREATOR_EVENT
+  );
+  const [savingCreatorEvent, setSavingCreatorEvent] = useState(false);
+
   // Rules & 30s Auto-Check State
   const [autoModReport, setAutoModReport] = useState<AutoModScanSummary | null>(null);
   const [autoModHistory, setAutoModHistory] = useState<AutoModHistoryEntry[]>([]);
@@ -204,7 +219,7 @@ export default function HiddenAdminPage() {
         } catch {}
 
         const supabase = createClient();
-        const [{ data: sbGames }, { data: sbUsers }] = await Promise.all([
+        const [{ data: sbGames }, { data: sbUsers }, dcEvent] = await Promise.all([
           supabase
             .from('games')
             .select('*, creator:profiles(username, display_name)')
@@ -213,7 +228,9 @@ export default function HiddenAdminPage() {
             .from('profiles')
             .select('id, username, display_name, avatar_url, created_at')
             .order('created_at', { ascending: false }),
+          fetchDoubleCreatorEvent(supabase),
         ]);
+        setDoubleCreatorEvent(dcEvent);
         if (sbGames) setGames(sbGames as AdminGameRow[]);
         if (sbUsers) {
           setUsers(sbUsers.map((u: any) => ({ ...u, games_count: 0 })));
@@ -259,6 +276,8 @@ export default function HiddenAdminPage() {
         const u = await uRes.json();
         setUsers(u.users || []);
       }
+      const dcEvent = await fetchDoubleCreatorEvent(createClient());
+      setDoubleCreatorEvent(dcEvent);
     } catch {}
     setIsPro(isPremiumUser());
     setLoadingGames(false);
@@ -478,6 +497,30 @@ export default function HiddenAdminPage() {
       }
     } finally {
       setSavingConfig(false);
+    }
+  };
+
+  const handleSaveDoubleCreatorEvent = async (
+    nextCfg: DoubleCreatorEventConfig,
+    notice?: string
+  ) => {
+    setSavingCreatorEvent(true);
+    try {
+      const supabase = createClient();
+      const { savedToSupabase, config } = await saveDoubleCreatorEvent(supabase, nextCfg);
+      setDoubleCreatorEvent(config);
+      const effectivePct = getEffectiveCreatorSharePercent(config);
+      const activeNow = isDoubleCreatorEventActive(config);
+      const baseMsg =
+        notice ||
+        (activeNow
+          ? `⚡ ${config.title} AKTIV (${config.multiplier}× = ${effectivePct} % Creator-Anteil)!`
+          : 'Doppel-Creator-Wochenende beendet (Standard: 75 %).');
+      showNotice(
+        savedToSupabase ? baseMsg : `${baseMsg} (Lokal gespeichert – prüfe platform_settings SQL)`
+      );
+    } finally {
+      setSavingCreatorEvent(false);
     }
   };
 
@@ -755,7 +798,7 @@ export default function HiddenAdminPage() {
       <div className="bg-[#12121c] border border-white/10 rounded-2xl p-2 flex items-center gap-2 overflow-x-auto">
         {[
           { id: 'maintenance' as const, label: 'Wartung & Banner', icon: Wrench },
-          { id: 'events' as const, label: 'Sale & Spotlight', icon: Percent },
+          { id: 'events' as const, label: 'Events & Spotlight', icon: Percent },
           { id: 'news' as const, label: 'News-Editor', icon: Newspaper },
           { id: 'games' as const, label: `Spiele (${games.length})`, icon: Gamepad2 },
           {
@@ -1111,9 +1154,157 @@ export default function HiddenAdminPage() {
         </div>
       )}
 
-      {/* TAB 2: SALE EVENT & FEATURED SPOTLIGHT */}
+      {/* TAB 2: EVENTS, DOUBLE CREATOR WEEKEND & FEATURED SPOTLIGHT */}
       {activeTab === 'events' && (
         <div className="space-y-6">
+          {/* Doppel-Creator-Wochenende */}
+          <section className="rounded-3xl bg-[#141422] border border-pink-400/30 p-6 sm:p-8 space-y-5 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-black text-white flex items-center gap-2">
+                    <Heart className="w-5 h-5 text-pink-400 fill-pink-400/40" />
+                    <span>Doppel-Creator-Wochenende</span>
+                  </h2>
+                  {isDoubleCreatorEventActive(doubleCreatorEvent) && (
+                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-500 text-black">
+                      LIVE · {doubleCreatorEvent.multiplier}× ({getEffectiveCreatorSharePercent(doubleCreatorEvent)} %)
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-zinc-400">
+                  Vervielfacht den Creator-Anteil bei Support-a-Creator Käufen (Standard: 75 % → beim 2× Wochenende: 150 % Coins!). Live über Supabase für alle Nutzer.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={savingCreatorEvent}
+                onClick={() =>
+                  handleSaveDoubleCreatorEvent({
+                    ...doubleCreatorEvent,
+                    enabled: !doubleCreatorEvent.enabled,
+                  })
+                }
+                className={`px-5 py-2.5 rounded-xl font-black text-xs cursor-pointer shrink-0 ${
+                  doubleCreatorEvent.enabled
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                    : 'bg-gradient-to-r from-pink-500 to-rose-500 hover:brightness-110 text-white'
+                }`}
+              >
+                {doubleCreatorEvent.enabled ? 'Wochenende AKTIV (Beenden)' : '⚡ Doppel-Creator STARTEN'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Event-Titel
+                </label>
+                <input
+                  type="text"
+                  value={doubleCreatorEvent.title}
+                  onChange={(e) =>
+                    setDoubleCreatorEvent((prev) => ({ ...prev, title: e.target.value }))
+                  }
+                  placeholder="Doppel-Creator-Wochenende"
+                  className="w-full bg-[#0c0c14] border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Creator-Multiplikator (Basis: 75 %)
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { mult: 1.5, label: '1.5× (113 %)' },
+                    { mult: 2, label: '2× (150 %)' },
+                    { mult: 3, label: '3× (225 %)' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.mult}
+                      type="button"
+                      onClick={() =>
+                        setDoubleCreatorEvent((prev) => ({ ...prev, multiplier: opt.mult }))
+                      }
+                      className={`px-3 py-2 rounded-xl text-xs font-black border cursor-pointer ${
+                        doubleCreatorEvent.multiplier === opt.mult
+                          ? 'bg-pink-500 border-pink-400 text-white'
+                          : 'bg-black/40 border-white/10 text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="md:col-span-2 space-y-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+                  Optionales automatisches Event-Ende
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date(Date.now() + 24 * 3600 * 1000);
+                      setDoubleCreatorEvent((prev) => ({ ...prev, endsAt: d.toISOString() }));
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200 cursor-pointer"
+                  >
+                    +24 Stunden
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = new Date();
+                      const day = d.getDay(); // 0=So ... 6=Sa
+                      const daysUntilSunday = day === 0 ? 0 : 7 - day;
+                      d.setDate(d.getDate() + daysUntilSunday);
+                      d.setHours(23, 59, 0, 0);
+                      setDoubleCreatorEvent((prev) => ({ ...prev, endsAt: d.toISOString() }));
+                    }}
+                    className="px-3 py-2 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/30 text-xs font-bold text-pink-200 cursor-pointer"
+                  >
+                    Bis Sonntag 23:59
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDoubleCreatorEvent((prev) => ({ ...prev, endsAt: '' }))
+                    }
+                    className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-400 cursor-pointer"
+                  >
+                    Kein Auto-Ende
+                  </button>
+                  {doubleCreatorEvent.endsAt && (
+                    <span className="text-xs text-amber-300 font-bold ml-1">
+                      Endet am: {new Date(doubleCreatorEvent.endsAt).toLocaleString('de-DE')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={savingCreatorEvent}
+                onClick={() =>
+                  handleSaveDoubleCreatorEvent(
+                    doubleCreatorEvent,
+                    '💖 Doppel-Creator-Wochenende Einstellungen gespeichert!'
+                  )
+                }
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-xs font-black text-white cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>Creator-Event speichern</span>
+              </button>
+            </div>
+          </section>
+
           {/* Sale Event */}
           <section className="rounded-3xl bg-[#141422] border border-fuchsia-400/25 p-6 sm:p-8 space-y-5 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">

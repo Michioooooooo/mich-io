@@ -26,6 +26,125 @@ const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 export const CREATOR_SHARE_PERCENT = 75;
 export const CREATOR_SHARE_RATE = CREATOR_SHARE_PERCENT / 100;
 
+export interface DoubleCreatorEventConfig {
+  enabled: boolean;
+  title: string;
+  multiplier: number; // e.g. 2 for 2x (150% Coins)
+  endsAt: string; // ISO string or ''
+  updatedAt?: string;
+}
+
+const DOUBLE_EVENT_LOCAL_KEY = 'mich_double_creator_event_v1';
+const DOUBLE_EVENT_SETTINGS_KEY = 'double_creator_weekend';
+
+export const DEFAULT_DOUBLE_CREATOR_EVENT: DoubleCreatorEventConfig = {
+  enabled: false,
+  title: 'Doppel-Creator-Wochenende',
+  multiplier: 2,
+  endsAt: '',
+};
+
+export function isDoubleCreatorEventActive(cfg: DoubleCreatorEventConfig | null | undefined): boolean {
+  if (!cfg || !cfg.enabled) return false;
+  if (cfg.endsAt) {
+    const endMs = new Date(cfg.endsAt).getTime();
+    if (!Number.isNaN(endMs) && Date.now() >= endMs) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function getEffectiveCreatorSharePercent(
+  cfg: DoubleCreatorEventConfig | null | undefined
+): number {
+  if (!isDoubleCreatorEventActive(cfg)) return CREATOR_SHARE_PERCENT;
+  const mult = Math.max(1, Number(cfg?.multiplier) || 2);
+  return Math.round(CREATOR_SHARE_PERCENT * mult);
+}
+
+export function getLocalDoubleCreatorEvent(): DoubleCreatorEventConfig {
+  if (typeof window === 'undefined') return { ...DEFAULT_DOUBLE_CREATOR_EVENT };
+  try {
+    const raw = localStorage.getItem(DOUBLE_EVENT_LOCAL_KEY);
+    if (!raw) return { ...DEFAULT_DOUBLE_CREATOR_EVENT };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: Boolean(parsed.enabled),
+      title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : DEFAULT_DOUBLE_CREATOR_EVENT.title,
+      multiplier: Math.max(1, Math.min(5, Number(parsed.multiplier) || 2)),
+      endsAt: typeof parsed.endsAt === 'string' ? parsed.endsAt : '',
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+    };
+  } catch {
+    return { ...DEFAULT_DOUBLE_CREATOR_EVENT };
+  }
+}
+
+function writeLocalDoubleCreatorEvent(cfg: DoubleCreatorEventConfig) {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(DOUBLE_EVENT_LOCAL_KEY, JSON.stringify(cfg));
+  } catch {}
+}
+
+export async function fetchDoubleCreatorEvent(supabase: any): Promise<DoubleCreatorEventConfig> {
+  const local = getLocalDoubleCreatorEvent();
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value, updated_at')
+      .eq('key', DOUBLE_EVENT_SETTINGS_KEY)
+      .maybeSingle();
+
+    if (!error && data?.value && typeof data.value === 'object') {
+      const v = data.value as any;
+      const remote: DoubleCreatorEventConfig = {
+        enabled: Boolean(v.enabled),
+        title: typeof v.title === 'string' && v.title.trim() ? v.title : DEFAULT_DOUBLE_CREATOR_EVENT.title,
+        multiplier: Math.max(1, Math.min(5, Number(v.multiplier) || 2)),
+        endsAt: typeof v.endsAt === 'string' ? v.endsAt : '',
+        updatedAt: data.updated_at || v.updatedAt || '',
+      };
+      writeLocalDoubleCreatorEvent(remote);
+      return remote;
+    }
+  } catch {}
+  return local;
+}
+
+export async function saveDoubleCreatorEvent(
+  supabase: any,
+  cfg: DoubleCreatorEventConfig
+): Promise<{ savedToSupabase: boolean; config: DoubleCreatorEventConfig }> {
+  const enriched: DoubleCreatorEventConfig = {
+    enabled: Boolean(cfg.enabled),
+    title: cfg.title.trim() || DEFAULT_DOUBLE_CREATOR_EVENT.title,
+    multiplier: Math.max(1, Math.min(5, Number(cfg.multiplier) || 2)),
+    endsAt: cfg.endsAt || '',
+    updatedAt: new Date().toISOString(),
+  };
+
+  writeLocalDoubleCreatorEvent(enriched);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('mich-creator-event-updated', { detail: enriched }));
+  }
+
+  try {
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: DOUBLE_EVENT_SETTINGS_KEY,
+        value: enriched,
+        updated_at: enriched.updatedAt,
+      },
+      { onConflict: 'key' }
+    );
+    return { savedToSupabase: !error, config: enriched };
+  } catch {
+    return { savedToSupabase: false, config: enriched };
+  }
+}
+
 export function getActiveCreatorCode(): (ActiveCreatorSupport & { daysLeft: number }) | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -105,11 +224,15 @@ export async function validateAndSetCreatorCode(
 export async function recordCreatorPurchaseSupport(
   supabase: any,
   purchaseCoinsEquivalent: number
-): Promise<{ creatorCode?: string; creatorCoinsAdded?: number }> {
+): Promise<{ creatorCode?: string; creatorCoinsAdded?: number; eventMultiplier?: number }> {
   const active = getActiveCreatorCode();
   if (!active || purchaseCoinsEquivalent <= 0) return {};
 
-  const creatorShare = Math.max(5, Math.round(purchaseCoinsEquivalent * CREATOR_SHARE_RATE));
+  const eventCfg = await fetchDoubleCreatorEvent(supabase);
+  const activeMult = isDoubleCreatorEventActive(eventCfg)
+    ? Math.max(1, Number(eventCfg.multiplier) || 2)
+    : 1;
+  const creatorShare = Math.max(5, Math.round(purchaseCoinsEquivalent * CREATOR_SHARE_RATE * activeMult));
   try {
     const { data } = await supabase
       .from('creator_codes')
@@ -128,7 +251,7 @@ export async function recordCreatorPurchaseSupport(
     }
   } catch {}
 
-  return { creatorCode: active.code, creatorCoinsAdded: creatorShare };
+  return { creatorCode: active.code, creatorCoinsAdded: creatorShare, eventMultiplier: activeMult };
 }
 
 export async function fetchMyCreatorCode(

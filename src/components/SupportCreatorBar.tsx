@@ -4,11 +4,16 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   CREATOR_SHARE_PERCENT,
+  DEFAULT_DOUBLE_CREATOR_EVENT,
+  fetchDoubleCreatorEvent,
   getActiveCreatorCode,
+  getEffectiveCreatorSharePercent,
+  isDoubleCreatorEventActive,
   validateAndSetCreatorCode,
   clearActiveCreatorCode,
+  type DoubleCreatorEventConfig,
 } from '@/lib/creatorCodeStore';
-import { Heart, Check, Loader2, X } from 'lucide-react';
+import { Heart, Check, Loader2, X, Zap } from 'lucide-react';
 
 export default function SupportCreatorBar() {
   const supabase = createClient();
@@ -21,6 +26,9 @@ export default function SupportCreatorBar() {
   const [inputCode, setInputCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [creatorEvent, setCreatorEvent] = useState<DoubleCreatorEventConfig>(
+    DEFAULT_DOUBLE_CREATOR_EVENT
+  );
 
   const sync = () => {
     const cur = getActiveCreatorCode();
@@ -30,6 +38,13 @@ export default function SupportCreatorBar() {
   useEffect(() => {
     sync();
     window.addEventListener('mich-creator-code-updated', sync);
+    fetchDoubleCreatorEvent(supabase).then(setCreatorEvent);
+    const onEventUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<DoubleCreatorEventConfig>).detail;
+      if (detail) setCreatorEvent(detail);
+      else fetchDoubleCreatorEvent(supabase).then(setCreatorEvent);
+    };
+    window.addEventListener('mich-creator-event-updated', onEventUpdate);
 
     const params = new URLSearchParams(window.location.search);
     const creatorParam = params.get('creator');
@@ -45,8 +60,14 @@ export default function SupportCreatorBar() {
       });
     }
 
-    return () => window.removeEventListener('mich-creator-code-updated', sync);
+    return () => {
+      window.removeEventListener('mich-creator-code-updated', sync);
+      window.removeEventListener('mich-creator-event-updated', onEventUpdate);
+    };
   }, [supabase]);
+
+  const eventActive = isDoubleCreatorEventActive(creatorEvent);
+  const effectivePercent = getEffectiveCreatorSharePercent(creatorEvent);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,6 +93,21 @@ export default function SupportCreatorBar() {
 
   return (
     <div className="rounded-2xl bg-gradient-to-r from-[#1a1529] via-[#15182b] to-[#13202e] border border-pink-400/30 px-4 py-3.5 shadow-lg space-y-2">
+      {eventActive && (
+        <div className="rounded-xl bg-gradient-to-r from-pink-500/20 via-amber-400/15 to-emerald-500/20 border border-pink-400/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-black text-white">
+          <span className="inline-flex items-center gap-1.5 text-amber-200">
+            <Zap className="w-3.5 h-3.5 text-amber-300" />
+            <span>
+              {creatorEvent.title}: {creatorEvent.multiplier}× Creator-Coins ({effectivePercent} % Anteil)!
+            </span>
+          </span>
+          {creatorEvent.endsAt && (
+            <span className="text-[10px] text-zinc-300 font-bold">
+              Bis {new Date(creatorEvent.endsAt).toLocaleString('de-DE')}
+            </span>
+          )}
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-pink-500/20 border border-pink-400/35 text-pink-300 flex items-center justify-center shrink-0">
@@ -88,7 +124,8 @@ export default function SupportCreatorBar() {
                 <Check className="w-3.5 h-3.5 text-emerald-400" />
               </div>
               <div className="text-[11px] text-zinc-400">
-                Noch {active.daysLeft} Tage aktiv · {CREATOR_SHARE_PERCENT} % Creator-Anteil in 🪙 Coins bei Käufen
+                Noch {active.daysLeft} Tage aktiv · {effectivePercent} % Creator-Anteil in 🪙 Coins bei Käufen
+                {eventActive ? ` (⚡ ${creatorEvent.multiplier}× Event!)` : ''}
               </div>
             </div>
           ) : (
