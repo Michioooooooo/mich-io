@@ -12,6 +12,11 @@ import { saveGameReleaseAt, toDatetimeLocalValue } from '@/lib/releaseScheduleSt
 import { setDemoFileOverride } from '@/lib/demoUpgradeStore';
 import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
 import {
+  detectExternalFileHoster,
+  normalizeExternalBuildUrl,
+  sanitizeStorageFileName,
+} from '@/lib/buildUrlHelper';
+import {
   acceptPlatformRules,
   evaluateGameAgainstRules,
   hasAcceptedPlatformRules,
@@ -318,14 +323,19 @@ export default function UploadGamePage() {
 
       let uploadedBuildUrl = null;
       if (buildSourceType === 'url') {
-        if (externalBuildUrl) uploadedBuildUrl = externalBuildUrl;
+        if (externalBuildUrl) uploadedBuildUrl = normalizeExternalBuildUrl(externalBuildUrl);
       } else if (buildFile) {
+        if (buildFile.size > 50 * 1024 * 1024) {
+          throw new Error(
+            `Die Datei ist mit ${(buildFile.size / (1024 * 1024)).toFixed(1)} MB zu groß für den Supabase Free Speicher (max. 50 MB). Wähle bitte die Option 'Externer Download-Link'!`
+          );
+        }
         setStatusMessage('Lade Game-Build hoch...');
-        const buildExt = buildFile.name.split('.').pop();
-        const buildPath = `${user.id}/${slug}-${Date.now()}.${buildExt}`;
+        const safeBuildName = sanitizeStorageFileName(buildFile.name);
+        const buildPath = `${user.id}/${slug}-${Date.now()}-${safeBuildName}`;
         const { error: buildErr } = await supabase.storage
           .from('game-builds')
-          .upload(buildPath, buildFile);
+          .upload(buildPath, buildFile, { upsert: false });
 
         if (buildErr) throw buildErr;
 
@@ -382,13 +392,14 @@ export default function UploadGamePage() {
             ? `[DEMO] ${displayNameToSave}`
             : displayNameToSave;
 
+        const hoster = buildSourceType === 'url' ? detectExternalFileHoster(uploadedBuildUrl) : null;
         const baseFilePayload = {
           game_id: gameData.id,
           display_name: finalDisplayName,
           file_url: uploadedBuildUrl,
           file_size: sizeToSave,
           platform: buildPlatform,
-          is_web_playable: buildPlatform === 'web',
+          is_web_playable: hoster ? false : buildPlatform === 'web',
           version: buildVersion,
         };
 
@@ -935,9 +946,14 @@ export default function UploadGamePage() {
                         required={buildSourceType === 'url'}
                         value={externalBuildUrl}
                         onChange={(e) => setExternalBuildUrl(e.target.value)}
-                        placeholder="https://..."
+                        placeholder="https://www.mediafire.com/file/..."
                         className="w-full bg-[#0e0e18] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#fa5c5c]"
                       />
+                      {detectExternalFileHoster(externalBuildUrl) && (
+                        <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
+                          ℹ️ {detectExternalFileHoster(externalBuildUrl)}-Links werden als Download-Link gespeichert (für direktes Browser-Spielen bitte „Datei hochladen“ nutzen).
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">

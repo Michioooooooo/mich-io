@@ -30,6 +30,7 @@ import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAn
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { createClient } from '@/lib/supabase/client';
+import { detectExternalFileHoster } from '@/lib/buildUrlHelper';
 
 interface WebGamePlayerProps {
   fileId: string;
@@ -133,6 +134,15 @@ export default function WebGamePlayer({
       return;
     }
 
+    const hoster = detectExternalFileHoster(fileUrl);
+    if (hoster) {
+      setLoadingGame(false);
+      setLoadError(
+        `${hoster}-Links sind Download-Seiten ohne Browser-CORS-Freigabe und können nicht direkt im Browser entpackt werden. Bitte lade die ZIP unten herunter oder lade die .zip im Entwickler-Studio direkt hoch (max. 50 MB).`
+      );
+      return;
+    }
+
     let cancelled = false;
     setLoadingGame(true);
     setLoadError(null);
@@ -141,6 +151,12 @@ export default function WebGamePlayer({
       try {
         const res = await fetch(fileUrl);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (contentType.includes('text/html')) {
+          throw new Error(
+            'Die verlinkte URL liefert eine HTML-Webseite statt einer ZIP-Datei. Bitte direkt eine .zip hochladen oder den Download-Button nutzen.'
+          );
+        }
         const buf = await res.arrayBuffer();
         const zip = await JSZip.loadAsync(buf);
 
@@ -191,9 +207,16 @@ export default function WebGamePlayer({
         }
       } catch (err: any) {
         if (!cancelled) {
-          setLoadError(
-            err?.message || 'Das Browser-Spiel konnte nicht geladen oder entpackt werden.'
-          );
+          const rawMsg = String(err?.message || '');
+          let friendlyMsg = rawMsg || 'Das Browser-Spiel konnte nicht geladen oder entpackt werden.';
+          if (/failed to fetch|networkerror|cors/i.test(rawMsg)) {
+            friendlyMsg =
+              'Der externe Link blockiert den direkten Browser-Zugriff (CORS). Lade das Spiel stattdessen über den Download-Button herunter oder lade die .zip direkt im Entwickler-Studio hoch.';
+          } else if (/central directory|corrupted zip|not a zip/i.test(rawMsg)) {
+            friendlyMsg =
+              'Die verlinkte Datei ist kein gültiges ZIP-Archiv (z. B. eine MediaFire-/Download-HTML-Seite). Nutze den Download-Link oder lade die .zip direkt hoch.';
+          }
+          setLoadError(friendlyMsg);
         }
       } finally {
         if (!cancelled) {

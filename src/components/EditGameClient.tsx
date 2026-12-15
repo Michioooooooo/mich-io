@@ -83,6 +83,11 @@ import {
 } from '@/lib/devBuildStore';
 import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
 import { evaluateGameAgainstRules } from '@/lib/rulesEngine';
+import {
+  detectExternalFileHoster,
+  normalizeExternalBuildUrl,
+  sanitizeStorageFileName,
+} from '@/lib/buildUrlHelper';
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import {
   getGameReleaseAt,
@@ -638,10 +643,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
           );
         }
 
-        const buildPath = `${game.creator_id}/${game.slug}/${Date.now()}-${buildFile.name}`;
+        const safeFileName = sanitizeStorageFileName(buildFile.name);
+        const buildPath = `${game.creator_id}/${game.slug}/${Date.now()}-${safeFileName}`;
         const { error: uploadErr } = await supabase.storage
           .from('game-builds')
-          .upload(buildPath, buildFile, { upsert: true });
+          .upload(buildPath, buildFile, { upsert: false });
 
         if (uploadErr) throw uploadErr;
 
@@ -653,10 +659,13 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         finalFileSize = buildFile.size;
         finalDisplayName = buildFile.name;
       } else {
-        finalBuildUrl = externalBuildUrl;
-        finalDisplayName = externalBuildName || `${title} Update Build`;
+        finalBuildUrl = normalizeExternalBuildUrl(externalBuildUrl);
+        finalDisplayName = externalBuildName.trim() || `${title} Update Build`;
         finalFileSize = 0;
       }
+
+      const hoster = buildSourceType === 'url' ? detectExternalFileHoster(finalBuildUrl) : null;
+      const effectiveWebPlayable = hoster ? false : buildPlatform === 'web' || isWebPlayable;
 
       const finalNameWithDemo =
         isDemoBuild && !/^\[DEMO\]/i.test(finalDisplayName)
@@ -669,7 +678,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         file_url: finalBuildUrl,
         file_size: finalFileSize,
         platform: buildPlatform,
-        is_web_playable: buildPlatform === 'web' || isWebPlayable,
+        is_web_playable: effectiveWebPlayable,
         version: buildVersion,
       };
 
@@ -988,11 +997,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         if (devZipFile.size > 50 * 1024 * 1024) {
           throw new Error('Die Dev-ZIP-Datei ist größer als 50 MB.');
         }
-        const ext = devZipFile.name.split('.').pop() || 'zip';
-        const filePath = `${game.id}/dev-${Date.now()}.${ext}`;
+        const safeDevName = sanitizeStorageFileName(devZipFile.name);
+        const filePath = `${game.id}/dev-${Date.now()}-${safeDevName}`;
         const { error: upErr } = await supabase.storage
           .from('game-builds')
-          .upload(filePath, devZipFile);
+          .upload(filePath, devZipFile, { upsert: false });
         if (upErr) throw upErr;
         const { data: pubData } = supabase.storage.from('game-builds').getPublicUrl(filePath);
         finalUrl = pubData.publicUrl;
@@ -1000,6 +1009,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         setDevZipUrl(finalUrl);
         setDevZipName(finalName);
         setDevZipFile(null);
+      } else {
+        finalUrl = normalizeExternalBuildUrl(finalUrl);
+        setDevZipUrl(finalUrl);
       }
 
       if (devZipEnabled && !finalUrl) {
@@ -1333,10 +1345,27 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                         <input
                           type="url"
                           value={editFileUrl}
-                          onChange={(e) => setEditFileUrl(e.target.value)}
-                          placeholder="https://..."
+                          onChange={(e) => {
+                            setEditFileUrl(e.target.value);
+                            if (editBuildUploadFile) setEditBuildUploadFile(null);
+                          }}
+                          placeholder="https://www.mediafire.com/file/... oder direkte .zip-URL"
                           className="w-full bg-[#12121d] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
                         />
+                        {detectExternalFileHoster(editFileUrl) && editFileWebPlayable && (
+                          <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/35 text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              ⚠️ {detectExternalFileHoster(editFileUrl)}-Links sind nur für den Download geeignet und können nicht direkt im Browser entpackt werden.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditFileWebPlayable(false)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-400 text-black font-black text-[10px] cursor-pointer"
+                            >
+                              Nur Download (Web-Play aus)
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="sm:col-span-9 space-y-1">
@@ -1358,7 +1387,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                           />
                           {editBuildUploadFile && (
                             <span className="text-[11px] font-bold text-emerald-300">
-                              ✓ {editBuildUploadFile.name} ({formatBytes(editBuildUploadFile.size)})
+                              ✓ {editBuildUploadFile.name} ({formatBytes(editBuildUploadFile.size)}) — wird beim Speichern hochgeladen
                             </span>
                           )}
                         </div>
@@ -1371,10 +1400,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                           onClick={async () => {
                             if (!game) return;
                             setSavingFileEdit(true);
+                            setError(null);
                             try {
-                              let nextUrl = editFileUrl.trim();
+                              let nextUrl = normalizeExternalBuildUrl(editFileUrl);
                               let nextSize = file.file_size || 0;
                               let nextName = editFileName.trim() || file.display_name;
+                              let nextWebPlayable = editFileWebPlayable;
 
                               if (editBuildUploadFile) {
                                 if (editBuildUploadFile.size > 50 * 1024 * 1024) {
@@ -1383,10 +1414,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                                   );
                                   return;
                                 }
-                                const buildPath = `${game.creator_id}/${game.slug}/${Date.now()}-${editBuildUploadFile.name}`;
+                                const safeName = sanitizeStorageFileName(editBuildUploadFile.name);
+                                const buildPath = `${game.creator_id}/${game.slug}/${Date.now()}-${safeName}`;
                                 const { error: uploadErr } = await supabase.storage
                                   .from('game-builds')
-                                  .upload(buildPath, editBuildUploadFile, { upsert: true });
+                                  .upload(buildPath, editBuildUploadFile, { upsert: false });
                                 if (uploadErr) {
                                   alert('Upload-Fehler: ' + uploadErr.message);
                                   return;
@@ -1396,6 +1428,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                                   .getPublicUrl(buildPath);
                                 nextUrl = urlData.publicUrl;
                                 nextSize = editBuildUploadFile.size;
+                                if (!editFileName.trim()) {
+                                  nextName = editBuildUploadFile.name;
+                                }
+                              } else if (detectExternalFileHoster(nextUrl)) {
+                                nextWebPlayable = false;
                               }
 
                               const payload = {
@@ -1404,21 +1441,48 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                                 platform: editFilePlatform,
                                 file_url: nextUrl,
                                 file_size: nextSize,
-                                is_web_playable: editFileWebPlayable,
+                                is_web_playable: nextWebPlayable,
                               };
-                              const { error: updErr } = await supabase
+                              const { data: updatedRows, error: updErr } = await supabase
                                 .from('game_files')
                                 .update(payload)
-                                .eq('id', file.id);
-                              if (updErr) {
-                                alert('Fehler beim Aktualisieren des Builds: ' + updErr.message);
-                                return;
+                                .eq('id', file.id)
+                                .select('*');
+
+                              let savedRow: GameFile | null =
+                                Array.isArray(updatedRows) && updatedRows.length > 0
+                                  ? (updatedRows[0] as GameFile)
+                                  : null;
+
+                              if (updErr || !savedRow) {
+                                // Fallback falls UPDATE-Policy auf game_files fehlt: neu anlegen + alten Eintrag entfernen
+                                const { data: insertedRow, error: insErr } = await supabase
+                                  .from('game_files')
+                                  .insert({
+                                    game_id: game.id,
+                                    ...payload,
+                                    is_demo: file.is_demo ?? false,
+                                  })
+                                  .select('*')
+                                  .single();
+                                if (insErr || !insertedRow) {
+                                  alert(
+                                    'Fehler beim Aktualisieren des Builds: ' +
+                                      (updErr?.message || insErr?.message || 'Keine Schreibrechte auf game_files')
+                                  );
+                                  return;
+                                }
+                                await supabase.from('game_files').delete().eq('id', file.id);
+                                savedRow = insertedRow as GameFile;
                               }
+
                               setExistingFiles((prev) =>
-                                prev.map((f) => (f.id === file.id ? { ...f, ...payload } : f))
+                                prev.map((f) => (f.id === file.id ? (savedRow as GameFile) : f))
                               );
                               setEditBuildUploadFile(null);
                               setEditingFileId(null);
+                              setSuccessMessage('Public Build erfolgreich gespeichert!');
+                              setTimeout(() => setSuccessMessage(null), 4000);
                             } finally {
                               setSavingFileEdit(false);
                             }
@@ -1491,6 +1555,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                       placeholder="https://www.mediafire.com/file/... oder https://drive.google.com/..."
                       className="w-full bg-[#181826] border border-[#2d2d3f] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#fa5c5c]"
                     />
+                    {detectExternalFileHoster(externalBuildUrl) && (
+                      <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
+                        ℹ️ Hinweis: {detectExternalFileHoster(externalBuildUrl)}-Links funktionieren als Download-Button. Für direktes Browser-Spielen („Run“) wähle oben bitte „Direkter Datei-Upload (.zip)“.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
@@ -1645,7 +1714,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                   onChange={(e) => setDevZipFile(e.target.files?.[0] || null)}
                   className="w-full bg-[#11111a] border border-white/10 rounded-xl p-2 text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-500 file:text-white hover:file:bg-purple-400 cursor-pointer"
                 />
-                {devZipUrl && (
+                {devZipFile && (
+                  <p className="text-[11px] text-purple-300 mt-1 truncate">
+                    Ausgewählt: {devZipFile.name} (wird beim Speichern hochgeladen)
+                  </p>
+                )}
+                {devZipUrl && !devZipFile && (
                   <p className="text-[11px] text-emerald-300 mt-1 truncate">
                     Aktuelle Dev-ZIP: {devZipName}
                   </p>
@@ -1659,10 +1733,18 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 <input
                   type="url"
                   value={devZipUrl}
-                  onChange={(e) => setDevZipUrl(e.target.value)}
+                  onChange={(e) => {
+                    setDevZipUrl(e.target.value);
+                    if (devZipFile) setDevZipFile(null);
+                  }}
                   placeholder="https://..."
                   className="w-full bg-[#11111a] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-400"
                 />
+                {detectExternalFileHoster(devZipUrl) && !devZipFile && (
+                  <p className="text-[11px] text-amber-300 mt-1 font-semibold">
+                    ⚠️ {detectExternalFileHoster(devZipUrl)}-Links können nicht direkt im Browser entpackt werden (nur Download). Für Browser-„Run“ lade die .zip links direkt hoch.
+                  </p>
+                )}
               </div>
 
               <div>
