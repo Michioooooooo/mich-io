@@ -1,3 +1,15 @@
+export const SINGLE_UPLOAD_MAX_BYTES = 45 * 1024 * 1024; // 45 MB (sicher unter Supabase 50 MB Limit)
+export const CHUNK_SIZE_BYTES = 35 * 1024 * 1024; // 35 MB pro Teil-Datei
+export const MAX_BUILD_UPLOAD_BYTES = 250 * 1024 * 1024; // Bis 250 MB direkt über Supabase Storage
+
+export interface ChunkedBuildManifest {
+  type: 'mich_chunked_zip';
+  version: 1;
+  fileName: string;
+  totalSize: number;
+  parts: string[];
+}
+
 export function sanitizeStorageFileName(fileName: string): string {
   const trimmed = (fileName || 'build.zip').trim();
   const normalized = trimmed
@@ -15,7 +27,6 @@ export function normalizeExternalBuildUrl(rawUrl: string): string {
   if (!/^https?:\/\//i.test(url)) {
     url = `https://${url}`;
   }
-  // Dropbox share links can be turned into direct download links (?dl=1)
   try {
     const parsed = new URL(url);
     if (parsed.hostname.includes('dropbox.com') && parsed.searchParams.get('dl') === '0') {
@@ -54,4 +65,152 @@ export function detectExternalFileHoster(url: string | null | undefined): string
     if (pat.test(lower)) return 'Externer File-Hoster';
   }
   return null;
+}
+
+export function isChunkedBuildUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  return url.split('?')[0].toLowerCase().endsWith('.mich-chunks.json');
+}
+
+export async function uploadBuildFileSmart(
+  supabase: any,
+  bucket: string,
+  pathPrefix: string,
+  file: File,
+  onProgress?: (message: string) => void
+): Promise<string> {
+  if (file.size > MAX_BUILD_UPLOAD_BYTES) {
+    throw new Error(
+      `Die Datei ist mit ${(file.size / (1024 * 1024)).toFixed(1)} MB größer als das Limit von 250 MB. Nutze dafür bitte einen externen Download-Link.`
+    );
+  }
+
+  const safeName = sanitizeStorageFileName(file.name);
+  const stamp = Date.now();
+
+  if (file.size <= SINGLE_UPLOAD_MAX_BYTES) {
+    const singlePath = `${pathPrefix}/${stamp}-${safeName}`;
+    onProgress?.(`Lade ${file.name} hoch...`);
+    const { error: uploadErr } = await supabase.storage
+      .from(bucket)
+      .upload(singlePath, file, { upsert: false });
+    if (uploadErr) throw uploadErr;
+    const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(singlePath);
+    return urlData.publicUrl;
+  }
+
+  // Datei > 45 MB automatisch in 35 MB Teile aufspalten für Supabase Free Storage
+  const totalParts = Math.ceil(file.size / CHUNK_SIZE_BYTES);
+  const partUrls: string[] = [];
+
+  for (let i = 0; i < totalParts; i++) {
+    onProgress?.(`Lade großen Build hoch: Teil ${i + 1} / ${totalParts}...`);
+    const start = i * CHUNK_SIZE_BYTES;
+    const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
+    const sliceBlob = file.slice(start, end, 'application/octet-stream');
+    const partPath = `${pathPrefix}/${stamp}-${safeName}.part-${i}.bin`;
+
+    const { error: partErr } = await supabase.storage
+      .from(bucket)
+      .upload(partPath, sliceBlob, {
+        upsert: false,
+        contentType: 'application/octet-stream',
+      });
+    if (partErr) throw partErr;
+
+    const { data: partUrlData } = supabase.storage.from(bucket).getPublicUrl(partPath);
+    partUrls.push(partUrlData.publicUrl);
+  }
+
+  onProgress?.('Erstelle Build-Manifest...');
+  const manifest: ChunkedBuildManifest = {
+    type: 'mich_chunked_zip',
+    version: 1,
+    fileName: file.name,
+    totalSize: file.size,
+    parts: partUrls,
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], {
+    type: 'application/json; charset=utf-8',
+  });
+  const manifestPath = `${pathPrefix}/${stamp}-${safeName}.mich-chunks.json`;
+  const { error: manifestErr } = await supabase.storage
+    .from(bucket)
+    .upload(manifestPath, manifestBlob, {
+      upsert: false,
+      contentType: 'application/json',
+    });
+  if (manifestErr) throw manifestErr;
+
+  const { data: manifestUrlData } = supabase.storage.from(bucket).getPublicUrl(manifestPath);
+  return manifestUrlData.publicUrl;
+}
+
+export async function fetchZipBufferSmart(
+  fileUrl: string,
+  onProgress?: (message: string) => void
+): Promise<{ buffer: ArrayBuffer; fileName?: string }> {
+  if (!isChunkedBuildUrl(fileUrl)) {
+    onProgress?.('Lade Game-Archiv...');
+    const res = await fetch(fileUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    if (contentType.includes('text/html')) {
+      throw new Error(
+        'Die verlinkte URL liefert eine HTML-Webseite statt einer ZIP-Datei. Bitte direkt eine .zip hochladen oder den Download-Button nutzen.'
+      );
+    }
+    return { buffer: await res.arrayBuffer() };
+  }
+
+  onProgress?.('Lade Build-Manifest...');
+  const manRes = await fetch(fileUrl);
+  if (!manRes.ok) throw new Error(`Manifest HTTP ${manRes.status}`);
+  const manifest = (await manRes.json()) as ChunkedBuildManifest;
+
+  if (manifest?.type !== 'mich_chunked_zip' || !Array.isArray(manifest.parts) || manifest.parts.length === 0) {
+    throw new Error('Ungültiges Chunked-Build-Manifest.');
+  }
+
+  const buffers: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  for (let i = 0; i < manifest.parts.length; i++) {
+    onProgress?.(`Lade Spiel-Paket (Teil ${i + 1} / ${manifest.parts.length})...`);
+    const partRes = await fetch(manifest.parts[i]);
+    if (!partRes.ok) throw new Error(`Teil ${i + 1} konnte nicht geladen werden (HTTP ${partRes.status})`);
+    const partArr = new Uint8Array(await partRes.arrayBuffer());
+    buffers.push(partArr);
+    totalBytes += partArr.byteLength;
+  }
+
+  onProgress?.('Füge Spiel-Paket zusammen...');
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of buffers) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return { buffer: merged.buffer, fileName: manifest.fileName };
+}
+
+export async function triggerSmartBuildDownload(
+  fileUrl: string,
+  fallbackName = 'game.zip',
+  onProgress?: (message: string) => void
+): Promise<void> {
+  if (!isChunkedBuildUrl(fileUrl)) {
+    window.open(fileUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const { buffer, fileName } = await fetchZipBufferSmart(fileUrl, onProgress);
+  const blobUrl = URL.createObjectURL(new Blob([buffer], { type: 'application/zip' }));
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fileName || fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
 }

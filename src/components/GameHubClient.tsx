@@ -74,6 +74,7 @@ import {
   getLastAutoModReport,
   type RuleViolation,
 } from '@/lib/rulesEngine';
+import { isChunkedBuildUrl, triggerSmartBuildDownload } from '@/lib/buildUrlHelper';
 import {
   GameDlc,
   DLC_TYPE_LABELS,
@@ -1730,6 +1731,12 @@ export default function GameHubClient({
                           target="_blank"
                           rel="noreferrer"
                           download
+                          onClick={(e) => {
+                            if (isChunkedBuildUrl(file.file_url)) {
+                              e.preventDefault();
+                              triggerSmartBuildDownload(file.file_url, file.display_name || 'demo.zip');
+                            }
+                          }}
                           className="group flex items-center justify-between p-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 transition-all hover:scale-[1.01]"
                         >
                           <div className="flex items-center gap-3 overflow-hidden">
@@ -1799,6 +1806,12 @@ export default function GameHubClient({
                         target="_blank"
                         rel="noreferrer"
                         download
+                        onClick={(e) => {
+                          if (isChunkedBuildUrl(file.file_url)) {
+                            e.preventDefault();
+                            triggerSmartBuildDownload(file.file_url, file.display_name || 'game.zip');
+                          }
+                        }}
                         style={{ borderColor: `${accentColor}40` }}
                         className="group flex items-center justify-between p-3.5 rounded-xl bg-white/5 hover:bg-white/15 border transition-all hover:scale-[1.01]"
                       >
@@ -2003,6 +2016,12 @@ export default function GameHubClient({
                       target="_blank"
                       rel="noreferrer"
                       download
+                      onClick={(e) => {
+                        if (isChunkedBuildUrl(file.file_url)) {
+                          e.preventDefault();
+                          triggerSmartBuildDownload(file.file_url, file.display_name || 'demo.zip');
+                        }
+                      }}
                       className="group flex items-center justify-between p-4 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 transition-all hover:scale-[1.01]"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -2078,6 +2097,12 @@ export default function GameHubClient({
                     target="_blank"
                     rel="noreferrer"
                     download
+                    onClick={(e) => {
+                      if (isChunkedBuildUrl(file.file_url)) {
+                        e.preventDefault();
+                        triggerSmartBuildDownload(file.file_url, file.display_name || 'game.zip');
+                      }
+                    }}
                     className="group flex items-center justify-between p-4 rounded-2xl bg-black/40 hover:bg-white/10 border border-white/10 transition-all hover:scale-[1.01]"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">

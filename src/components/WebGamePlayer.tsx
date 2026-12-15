@@ -30,7 +30,12 @@ import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAn
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { createClient } from '@/lib/supabase/client';
-import { detectExternalFileHoster } from '@/lib/buildUrlHelper';
+import {
+  detectExternalFileHoster,
+  fetchZipBufferSmart,
+  isChunkedBuildUrl,
+  triggerSmartBuildDownload,
+} from '@/lib/buildUrlHelper';
 
 interface WebGamePlayerProps {
   fileId: string;
@@ -92,6 +97,7 @@ export default function WebGamePlayer({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
   const [loadingGame, setLoadingGame] = useState(false);
+  const [loadingProgressMsg, setLoadingProgressMsg] = useState('Entpacke Game-Archiv & initialisiere HTML5-Runtime');
   const [loadError, setLoadError] = useState<string | null>(null);
   const blobUrlsRef = useRef<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -149,15 +155,10 @@ export default function WebGamePlayer({
 
     (async () => {
       try {
-        const res = await fetch(fileUrl);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (contentType.includes('text/html')) {
-          throw new Error(
-            'Die verlinkte URL liefert eine HTML-Webseite statt einer ZIP-Datei. Bitte direkt eine .zip hochladen oder den Download-Button nutzen.'
-          );
-        }
-        const buf = await res.arrayBuffer();
+        const { buffer: buf } = await fetchZipBufferSmart(fileUrl, (msg) => {
+          if (!cancelled) setLoadingProgressMsg(msg);
+        });
+        if (!cancelled) setLoadingProgressMsg('Entpacke Game-Archiv & initialisiere HTML5-Runtime');
         const zip = await JSZip.loadAsync(buf);
 
         const entries = Object.values(zip.files).filter((f) => !f.dir);
@@ -688,7 +689,7 @@ export default function WebGamePlayer({
               <div className="space-y-1">
                 <div className="text-sm font-black text-white">Starte Cloud-Sandbox...</div>
                 <div className="text-xs text-zinc-400">
-                  Entpacke Game-Archiv &amp; initialisiere HTML5-Runtime
+                  {loadingProgressMsg}
                 </div>
               </div>
               <div className="w-48 h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -706,15 +707,25 @@ export default function WebGamePlayer({
               </div>
               <p className="text-xs text-zinc-400">{loadError}</p>
               {fileUrl && (
-                <a
-                  href={fileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  download
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
-                >
-                  ZIP stattdessen herunterladen
-                </a>
+                isChunkedBuildUrl(fileUrl) ? (
+                  <button
+                    type="button"
+                    onClick={() => triggerSmartBuildDownload(fileUrl, `${gameTitle || 'game'}.zip`)}
+                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
+                  >
+                    ZIP stattdessen herunterladen
+                  </button>
+                ) : (
+                  <a
+                    href={fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    download
+                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
+                  >
+                    ZIP stattdessen herunterladen
+                  </a>
+                )
               )}
             </div>
           ) : (

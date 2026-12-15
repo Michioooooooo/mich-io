@@ -14,7 +14,7 @@ import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
 import {
   detectExternalFileHoster,
   normalizeExternalBuildUrl,
-  sanitizeStorageFileName,
+  uploadBuildFileSmart,
 } from '@/lib/buildUrlHelper';
 import {
   acceptPlatformRules,
@@ -325,22 +325,13 @@ export default function UploadGamePage() {
       if (buildSourceType === 'url') {
         if (externalBuildUrl) uploadedBuildUrl = normalizeExternalBuildUrl(externalBuildUrl);
       } else if (buildFile) {
-        if (buildFile.size > 50 * 1024 * 1024) {
-          throw new Error(
-            `Die Datei ist mit ${(buildFile.size / (1024 * 1024)).toFixed(1)} MB zu groß für den Supabase Free Speicher (max. 50 MB). Wähle bitte die Option 'Externer Download-Link'!`
-          );
-        }
-        setStatusMessage('Lade Game-Build hoch...');
-        const safeBuildName = sanitizeStorageFileName(buildFile.name);
-        const buildPath = `${user.id}/${slug}-${Date.now()}-${safeBuildName}`;
-        const { error: buildErr } = await supabase.storage
-          .from('game-builds')
-          .upload(buildPath, buildFile, { upsert: false });
-
-        if (buildErr) throw buildErr;
-
-        const { data: buildUrlData } = supabase.storage.from('game-builds').getPublicUrl(buildPath);
-        uploadedBuildUrl = buildUrlData.publicUrl;
+        uploadedBuildUrl = await uploadBuildFileSmart(
+          supabase,
+          'game-builds',
+          `${user.id}/${slug}`,
+          buildFile,
+          (msg) => setStatusMessage(msg)
+        );
       }
 
       setStatusMessage('Speichere Spieldaten...');
@@ -845,7 +836,7 @@ export default function UploadGamePage() {
                         : 'bg-[#0e0e18] text-zinc-400 border border-white/10'
                     }`}
                   >
-                    Direkt-Upload (max. 50 MB)
+                    Direkt-Upload (bis 250 MB)
                   </button>
                   <button
                     type="button"
@@ -856,7 +847,7 @@ export default function UploadGamePage() {
                         : 'bg-[#0e0e18] text-zinc-400 border border-white/10'
                     }`}
                   >
-                    Externer Download-Link (100 MB+)
+                    Externer Download-Link (z. B. MediaFire)
                   </button>
                 </div>
 

@@ -86,7 +86,7 @@ import { evaluateGameAgainstRules } from '@/lib/rulesEngine';
 import {
   detectExternalFileHoster,
   normalizeExternalBuildUrl,
-  sanitizeStorageFileName,
+  uploadBuildFileSmart,
 } from '@/lib/buildUrlHelper';
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import {
@@ -637,25 +637,13 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
       let finalDisplayName = '';
 
       if (buildSourceType === 'upload' && buildFile) {
-        if (buildFile.size > 50 * 1024 * 1024) {
-          throw new Error(
-            `Die Datei ist mit ${(buildFile.size / (1024 * 1024)).toFixed(1)} MB zu groß für den Supabase Free Speicher (max. 50 MB). Wähle bitte die Option 'Externer Download-Link'!`
-          );
-        }
-
-        const safeFileName = sanitizeStorageFileName(buildFile.name);
-        const buildPath = `${game.creator_id}/${game.slug}/${Date.now()}-${safeFileName}`;
-        const { error: uploadErr } = await supabase.storage
-          .from('game-builds')
-          .upload(buildPath, buildFile, { upsert: false });
-
-        if (uploadErr) throw uploadErr;
-
-        const { data: urlData } = supabase.storage
-          .from('game-builds')
-          .getPublicUrl(buildPath);
-
-        finalBuildUrl = urlData.publicUrl;
+        finalBuildUrl = await uploadBuildFileSmart(
+          supabase,
+          'game-builds',
+          `${game.creator_id}/${game.slug}`,
+          buildFile,
+          (msg) => setStatusMessage(msg)
+        );
         finalFileSize = buildFile.size;
         finalDisplayName = buildFile.name;
       } else {
@@ -994,17 +982,13 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
       let finalName = devZipName.trim() || 'dev-build.zip';
 
       if (devZipFile) {
-        if (devZipFile.size > 50 * 1024 * 1024) {
-          throw new Error('Die Dev-ZIP-Datei ist größer als 50 MB.');
-        }
-        const safeDevName = sanitizeStorageFileName(devZipFile.name);
-        const filePath = `${game.id}/dev-${Date.now()}-${safeDevName}`;
-        const { error: upErr } = await supabase.storage
-          .from('game-builds')
-          .upload(filePath, devZipFile, { upsert: false });
-        if (upErr) throw upErr;
-        const { data: pubData } = supabase.storage.from('game-builds').getPublicUrl(filePath);
-        finalUrl = pubData.publicUrl;
+        finalUrl = await uploadBuildFileSmart(
+          supabase,
+          'game-builds',
+          `${game.id}/dev`,
+          devZipFile,
+          (msg) => setDevZipNotice(msg)
+        );
         finalName = devZipFile.name;
         setDevZipUrl(finalUrl);
         setDevZipName(finalName);
@@ -1370,7 +1354,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
                       <div className="sm:col-span-9 space-y-1">
                         <label className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                          Oder neue Datei / ZIP direkt hochladen (max. 50 MB)
+                          Oder neue Datei / ZIP direkt hochladen (bis 250 MB)
                         </label>
                         <div className="flex items-center gap-2 flex-wrap">
                           <input
@@ -1408,25 +1392,18 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                               let nextWebPlayable = editFileWebPlayable;
 
                               if (editBuildUploadFile) {
-                                if (editBuildUploadFile.size > 50 * 1024 * 1024) {
-                                  alert(
-                                    `Die Datei ist mit ${(editBuildUploadFile.size / (1024 * 1024)).toFixed(1)} MB zu groß (max. 50 MB).`
+                                try {
+                                  nextUrl = await uploadBuildFileSmart(
+                                    supabase,
+                                    'game-builds',
+                                    `${game.creator_id}/${game.slug}`,
+                                    editBuildUploadFile,
+                                    (msg) => setStatusMessage(msg)
                                   );
+                                } catch (upErr: any) {
+                                  alert('Upload-Fehler: ' + (upErr?.message || 'Unbekannter Fehler'));
                                   return;
                                 }
-                                const safeName = sanitizeStorageFileName(editBuildUploadFile.name);
-                                const buildPath = `${game.creator_id}/${game.slug}/${Date.now()}-${safeName}`;
-                                const { error: uploadErr } = await supabase.storage
-                                  .from('game-builds')
-                                  .upload(buildPath, editBuildUploadFile, { upsert: false });
-                                if (uploadErr) {
-                                  alert('Upload-Fehler: ' + uploadErr.message);
-                                  return;
-                                }
-                                const { data: urlData } = supabase.storage
-                                  .from('game-builds')
-                                  .getPublicUrl(buildPath);
-                                nextUrl = urlData.publicUrl;
                                 nextSize = editBuildUploadFile.size;
                                 if (!editFileName.trim()) {
                                   nextName = editBuildUploadFile.name;
@@ -1536,7 +1513,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 >
                   Direkter Datei-Upload (.zip)
                   <span className="block text-[10px] text-zinc-400 font-normal mt-0.5">
-                    Bis maximal 50 MB (Supabase Storage)
+                    Bis 250 MB direkt im Browser spielbar (ab 45 MB Auto-Split)
                   </span>
                 </button>
               </div>
@@ -1577,7 +1554,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               ) : (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                    ZIP-Datei auswählen (max. 50 MB)
+                    ZIP-Datei auswählen (bis 250 MB)
                   </label>
                   <input
                     type="file"
@@ -1706,7 +1683,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-                  Dev-ZIP Datei auswählen (max. 50 MB)
+                  Dev-ZIP Datei auswählen (bis 250 MB)
                 </label>
                 <input
                   type="file"
