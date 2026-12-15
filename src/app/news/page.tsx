@@ -37,6 +37,23 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'creator-share-75-2026',
+    date: '15. Dezember 2026',
+    badge: '🚀 CREATOR-BOOST · 75 % ANTEIL',
+    badgeColor: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50',
+    title: 'MASSIVES UPGRADE: Creator-Anteil ab sofort von 15 % auf 75 % verfünffacht!',
+    summary:
+      'Gute Nachrichten für alle Entwickler und Creator auf mich.io: Wir erhöhen die Support-a-Creator Beteiligung pro unterstütztem Kauf ab sofort von 15 % auf satte 75 %! Wer dich mit deinem Creator-Code im Shop oder bei PRO unterstützt, beschert dir jetzt 5× so viele MichCoins.',
+    highlights: [
+      '💸 75 % statt 15 % Creator-Anteil: Bei jedem Shop-Bundle, Item oder PRO-Abschluss mit deinem Code fließen ab sofort 75 % des Coin-Gegenwerts in deinen Creator-Topf (mindestens +5 🪙).',
+      '🔗 Sofort aktiv: Alle bestehenden Einladungs-Links (/shop/?creator=... und /premium/?creator=...) sowie 14-Tage-Supports profitieren automatisch vom neuen 75-%-Satz.',
+      '🛡️ Ebenfalls neu auf mich.io: Das offizielle Regelwerk (/rules) inklusive automatischer 30-Sekunden-Sicherheitskontrolle für Spiele, Profile und Reviews.',
+    ],
+    ctaLabel: 'Zum Creator-Code Dashboard',
+    ctaHref: '/creator-code',
+    icon: 'shop',
+  },
+  {
     id: 'creative-ai-studio-update-2026',
     date: '8. Dezember 2026',
     badge: '🤖 MEGA-UPDATE · CREATIVE KI & REDESIGN',

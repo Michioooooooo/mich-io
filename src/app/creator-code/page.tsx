@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import {
   CreatorCodeRecord,
+  CREATOR_SHARE_PERCENT,
   fetchMyCreatorCode,
   claimCreatorEarnedCoins,
   toggleMyCreatorCodeActive,
@@ -222,7 +223,7 @@ export default function CreatorCodeDashboardPage() {
               Creator-Code Dashboard
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
-              Verfolge deine Unterstützer, unterstützte Shop- &amp; PRO-Käufe und zahle deine verdienten MichCoins (15 % Beteiligung pro Kauf) direkt auf dein Konto aus.
+              Verfolge deine Unterstützer, unterstützte Shop- &amp; PRO-Käufe und zahle deine verdienten MichCoins ({CREATOR_SHARE_PERCENT} % Beteiligung pro Kauf) direkt auf dein Konto aus.
             </p>
           </div>
 
@@ -375,7 +376,7 @@ export default function CreatorCodeDashboardPage() {
                 <span className="text-[11px] font-black uppercase tracking-wider">Creator-Anteil</span>
                 <Percent className="w-4 h-4 text-emerald-400" />
               </div>
-              <div className="text-3xl font-black text-emerald-300">15 %</div>
+              <div className="text-3xl font-black text-emerald-300">{CREATOR_SHARE_PERCENT} %</div>
               <p className="text-[11px] text-zinc-500">
                 Automatisch je Kauf (mind. +5 🪙), Code bleibt 14 Tage pro Fan aktiv
               </p>

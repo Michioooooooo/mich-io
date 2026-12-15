@@ -23,6 +23,8 @@ export interface ActiveCreatorSupport {
 
 const ACTIVE_CREATOR_KEY = 'mich_active_creator_code_v1';
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+export const CREATOR_SHARE_PERCENT = 75;
+export const CREATOR_SHARE_RATE = CREATOR_SHARE_PERCENT / 100;
 
 export function getActiveCreatorCode(): (ActiveCreatorSupport & { daysLeft: number }) | null {
   if (typeof window === 'undefined') return null;
@@ -107,7 +109,7 @@ export async function recordCreatorPurchaseSupport(
   const active = getActiveCreatorCode();
   if (!active || purchaseCoinsEquivalent <= 0) return {};
 
-  const creatorShare = Math.max(5, Math.round(purchaseCoinsEquivalent * 0.15));
+  const creatorShare = Math.max(5, Math.round(purchaseCoinsEquivalent * CREATOR_SHARE_RATE));
   try {
     const { data } = await supabase
       .from('creator_codes')

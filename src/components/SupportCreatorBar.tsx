@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
+  CREATOR_SHARE_PERCENT,
   getActiveCreatorCode,
   validateAndSetCreatorCode,
   clearActiveCreatorCode,
@@ -87,7 +88,7 @@ export default function SupportCreatorBar() {
                 <Check className="w-3.5 h-3.5 text-emerald-400" />
               </div>
               <div className="text-[11px] text-zinc-400">
-                Noch {active.daysLeft} Tage aktiv · 15 % Creator-Anteil in 🪙 Coins bei Käufen
+                Noch {active.daysLeft} Tage aktiv · {CREATOR_SHARE_PERCENT} % Creator-Anteil in 🪙 Coins bei Käufen
               </div>
             </div>
           ) : (
