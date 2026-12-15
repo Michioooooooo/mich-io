@@ -487,6 +487,45 @@ export function saveAutoModConfig(patch: Partial<AutoModConfig>): AutoModConfig 
   return next;
 }
 
+export async function fetchAutoModConfigFromSupabase(supabase: any): Promise<AutoModConfig> {
+  const local = getAutoModConfig();
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'auto_mod_config')
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === 'object') {
+      const next = saveAutoModConfig({
+        enabled: (data.value as any).enabled !== false,
+        autoEnforceCritical: Boolean((data.value as any).autoEnforceCritical),
+      });
+      return next;
+    }
+  } catch {}
+  return local;
+}
+
+export async function saveAutoModConfigToSupabase(
+  supabase: any,
+  patch: Partial<AutoModConfig>
+): Promise<{ savedToSupabase: boolean; config: AutoModConfig }> {
+  const next = saveAutoModConfig(patch);
+  try {
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: 'auto_mod_config',
+        value: next,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    return { savedToSupabase: !error, config: next };
+  } catch {
+    return { savedToSupabase: false, config: next };
+  }
+}
+
 export function getIgnoredViolationIds(): string[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -509,12 +548,84 @@ export function ignoreViolationId(violationId: string) {
   } catch {}
 }
 
+export async function syncIgnoredViolationsFromSupabase(supabase: any): Promise<string[]> {
+  const local = getIgnoredViolationIds();
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'auto_mod_ignored')
+      .maybeSingle();
+    if (!error && Array.isArray(data?.value)) {
+      const ids = data.value.filter((x: any) => typeof x === 'string');
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(AUTO_MOD_IGNORED_KEY, JSON.stringify(ids));
+      }
+      return ids;
+    }
+  } catch {}
+  return local;
+}
+
+export async function saveIgnoredViolationsToSupabase(
+  supabase: any,
+  ids: string[]
+): Promise<boolean> {
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(AUTO_MOD_IGNORED_KEY, JSON.stringify(ids.slice(-200)));
+      window.dispatchEvent(new CustomEvent('mich-auto-check-updated'));
+    } catch {}
+  }
+  try {
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: 'auto_mod_ignored',
+        value: ids.slice(-200),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export function clearIgnoredViolations() {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(AUTO_MOD_IGNORED_KEY);
     window.dispatchEvent(new CustomEvent('mich-auto-check-updated'));
   } catch {}
+}
+
+export async function fetchAllGameReports(supabase: any): Promise<GameReport[]> {
+  const local = getLocalGameReports();
+  try {
+    const { data, error } = await supabase
+      .from('game_reports')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (!error && Array.isArray(data)) {
+      const seen = new Set(data.map((r: any) => r.id));
+      return [...(data as GameReport[]), ...local.filter((l) => !seen.has(l.id))];
+    }
+  } catch {}
+  return local;
+}
+
+export async function markGameReportReviewed(supabase: any, reportId: string): Promise<boolean> {
+  try {
+    const { error } = await supabase
+      .from('game_reports')
+      .update({ status: 'reviewed' })
+      .eq('id', reportId);
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export function getLastAutoModReport(): AutoModScanSummary | null {

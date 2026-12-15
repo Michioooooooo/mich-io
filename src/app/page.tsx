@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import GameCard from '@/components/GameCard';
 import { Game } from '@/types/database';
 import {
@@ -33,6 +34,7 @@ function HomeContent() {
   const status = searchParams.get('status') || '';
 
   const [games, setGames] = useState<Game[]>([]);
+  const [featuredGameSlug, setFeaturedGameSlug] = useState('');
   const [loading, setLoading] = useState(true);
   const [localSearch, setLocalSearch] = useState(q);
   const [sortBy, setSortBy] = useState<'newest' | 'free_first' | 'paid_first'>('newest');
@@ -46,12 +48,16 @@ function HomeContent() {
       setLoading(true);
       try {
         const supabase = createClient();
-        const { data } = await supabase
-          .from('games')
-          .select('*, creator:profiles(*), files:game_files(*)')
-          .eq('is_published', true)
-          .order('created_at', { ascending: false });
+        const [{ data }, cfg] = await Promise.all([
+          supabase
+            .from('games')
+            .select('*, creator:profiles(*), files:game_files(*)')
+            .eq('is_published', true)
+            .order('created_at', { ascending: false }),
+          fetchSiteConfigClient(supabase),
+        ]);
         setGames(((data || []) as Game[]).filter((g) => !g.is_banned));
+        if (cfg?.featuredGameSlug) setFeaturedGameSlug(cfg.featuredGameSlug);
       } catch {
         setGames([]);
       } finally {
@@ -103,7 +109,8 @@ function HomeContent() {
     return list;
   }, [games, genre, tag, status, filter, localSearch, sortBy]);
 
-  const featuredGame = games[0] || null;
+  const featuredGame =
+    (featuredGameSlug && games.find((g) => g.slug === featuredGameSlug)) || games[0] || null;
   const webCount = useMemo(
     () => games.filter((g) => g.files?.some((f) => f.is_web_playable)).length,
     [games]

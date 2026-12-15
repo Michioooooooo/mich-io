@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import { RARITY_CONFIG } from '@/lib/achievements';
 import {
   SHOP_ITEMS,
@@ -184,6 +185,9 @@ export default function MichShopPage() {
       window.history.replaceState({}, '', '/mich-io/shop/');
     }
 
+    fetchSiteConfigClient(supabase).then((cfg) => {
+      if (cfg?.saleEvent) setSaleEvent(cfg.saleEvent);
+    });
     if (!process.env.NEXT_PUBLIC_BASE_PATH && !window.location.hostname.includes('github.io')) {
       fetch('/api/admin/site-config', { cache: 'no-store' })
         .then((r) => r.json())

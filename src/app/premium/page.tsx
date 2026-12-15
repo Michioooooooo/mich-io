@@ -15,6 +15,7 @@ import { playAchievementSound } from '@/lib/achievements';
 import TeamVipCelebrationModal from '@/components/TeamVipCelebrationModal';
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import { createClient } from '@/lib/supabase/client';
+import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
 import {
   Crown,
@@ -65,6 +66,9 @@ export default function PremiumPage() {
 
   useEffect(() => {
     refreshStatus();
+    fetchSiteConfigClient(supabase).then((cfg) => {
+      if (cfg?.saleEvent) setSaleEvent(cfg.saleEvent);
+    });
     const handleUpdate = () => refreshStatus();
     window.addEventListener('mich-premium-updated', handleUpdate);
     window.addEventListener('focus', handleUpdate);

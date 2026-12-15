@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   AUTO_CHECK_INTERVAL_MS,
-  getAutoModConfig,
+  fetchAutoModConfigFromSupabase,
   runAutoModerationScan,
+  syncIgnoredViolationsFromSupabase,
 } from '@/lib/rulesEngine';
 
 export default function AutoModerationMonitor() {
@@ -17,11 +18,12 @@ export default function AutoModerationMonitor() {
 
     const executeCheck = async () => {
       if (cancelled || runningRef.current) return;
-      const cfg = getAutoModConfig();
+      const cfg = await fetchAutoModConfigFromSupabase(supabase);
       if (!cfg.enabled) return;
 
       runningRef.current = true;
       try {
+        await syncIgnoredViolationsFromSupabase(supabase);
         let isAdmin = false;
         if (cfg.autoEnforceCritical) {
           try {

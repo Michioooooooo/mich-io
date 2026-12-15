@@ -39,25 +39,36 @@ import {
   getEffectiveCreatorSharePercent,
   isDoubleCreatorEventActive,
   saveDoubleCreatorEvent,
+  type CreatorCodeRecord,
   type DoubleCreatorEventConfig,
 } from '@/lib/creatorCodeStore';
 import {
   AUTO_CHECK_INTERVAL_SECONDS,
-  clearIgnoredViolations,
+  fetchAllGameReports,
+  fetchAutoModConfigFromSupabase,
   getAutoModConfig,
   getAutoModHistory,
+  getIgnoredViolationIds,
   getLastAutoModReport,
-  ignoreViolationId,
+  markGameReportReviewed,
   PLATFORM_RULES,
-  saveAutoModConfig,
+  saveAutoModConfigToSupabase,
+  saveIgnoredViolationsToSupabase,
+  syncIgnoredViolationsFromSupabase,
   type AutoModConfig,
   type AutoModHistoryEntry,
   type AutoModScanSummary,
 } from '@/lib/rulesEngine';
+import type { GameReport } from '@/lib/reportsStore';
 import { addCoins, addExtraGameSlots, playCoinSound } from '@/lib/coinsStore';
 import { activatePremium, deactivatePremium, isPremiumUser } from '@/lib/premiumStore';
+import { syncStateToSupabaseAccount } from '@/lib/accountSync';
 import { createClient } from '@/lib/supabase/client';
 import type { SiteConfig, AdminNewsItem } from '@/lib/siteConfigStore';
+import {
+  fetchSiteConfigClient,
+  saveSiteConfigClient,
+} from '@/lib/siteConfigClient';
 import {
   MAINTENANCE_AREAS,
   type MaintenanceAreaId,
@@ -166,6 +177,14 @@ export default function HiddenAdminPage() {
   );
   const [savingCreatorEvent, setSavingCreatorEvent] = useState(false);
 
+  // Supabase Creator-Codes & Community Reports
+  const [creatorCodesList, setCreatorCodesList] = useState<CreatorCodeRecord[]>([]);
+  const [newCreatorCode, setNewCreatorCode] = useState('');
+  const [newCreatorName, setNewCreatorName] = useState('');
+  const [newCreatorUserId, setNewCreatorUserId] = useState('');
+  const [savingCreatorCode, setSavingCreatorCode] = useState(false);
+  const [gameReports, setGameReports] = useState<GameReport[]>([]);
+
   // Rules & 30s Auto-Check State
   const [autoModReport, setAutoModReport] = useState<AutoModScanSummary | null>(null);
   const [autoModHistory, setAutoModHistory] = useState<AutoModHistoryEntry[]>([]);
@@ -203,81 +222,94 @@ export default function HiddenAdminPage() {
   const loadAdminData = async () => {
     setLoadingGames(true);
     const isStatic = isStaticHostEnvironment();
+    const supabase = createClient();
     try {
-      if (isStatic) {
-        const m = await fetchMaintenanceClient();
-        if (m) {
-          setMaintEnabled(Boolean(m.enabled));
-          setMaintMessage(m.message || '');
-          setMaintEnd(m.estimatedEnd || '');
-          setMaintAreas(m.areas || {});
-          setMaintAreaMessages(m.areaMessages || {});
-        }
-        try {
-          const localCfg = localStorage.getItem('mich_site_config_v1');
-          if (localCfg) setSiteConfig(JSON.parse(localCfg));
-        } catch {}
-
-        const supabase = createClient();
-        const [{ data: sbGames }, { data: sbUsers }, dcEvent] = await Promise.all([
-          supabase
-            .from('games')
-            .select('*, creator:profiles(username, display_name)')
-            .order('created_at', { ascending: false }),
-          supabase
-            .from('profiles')
-            .select('id, username, display_name, avatar_url, created_at')
-            .order('created_at', { ascending: false }),
-          fetchDoubleCreatorEvent(supabase),
-        ]);
-        setDoubleCreatorEvent(dcEvent);
-        if (sbGames) setGames(sbGames as AdminGameRow[]);
-        if (sbUsers) {
-          setUsers(sbUsers.map((u: any) => ({ ...u, games_count: 0 })));
-        }
-        setIsPro(isPremiumUser());
-        setLoadingGames(false);
-        return;
-      }
-
-      const [mRes, cRes, gRes, uRes] = await Promise.all([
-        fetch('/api/admin/maintenance', { cache: 'no-store' }),
-        fetch('/api/admin/site-config', { cache: 'no-store' }),
-        fetch('/api/admin/games', { cache: 'no-store' }),
-        fetch('/api/admin/users', { cache: 'no-store' }),
+      const [
+        mClient,
+        cfgClient,
+        dcEvent,
+        autoCfg,
+        reportsList,
+        gamesRes,
+        profilesRes,
+        codesRes,
+      ] = await Promise.all([
+        fetchMaintenanceClient(),
+        fetchSiteConfigClient(supabase),
+        fetchDoubleCreatorEvent(supabase),
+        fetchAutoModConfigFromSupabase(supabase),
+        fetchAllGameReports(supabase),
+        supabase
+          .from('games')
+          .select('*, creator:profiles(username, display_name)')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url, is_pro, created_at')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('creator_codes')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        syncIgnoredViolationsFromSupabase(supabase),
       ]);
-      if (mRes.ok) {
-        const m = await mRes.json();
-        setMaintEnabled(Boolean(m.enabled));
-        setMaintMessage(m.message || '');
-        setMaintEnd(m.estimatedEnd || '');
-        setMaintAreas(m.areas && typeof m.areas === 'object' ? m.areas : {});
-        setMaintAreaMessages(
-          m.areaMessages && typeof m.areaMessages === 'object' ? m.areaMessages : {}
-        );
-      } else {
-        const m = await fetchMaintenanceClient();
-        if (m) {
-          setMaintEnabled(Boolean(m.enabled));
-          setMaintMessage(m.message || '');
-          setMaintEnd(m.estimatedEnd || '');
-          setMaintAreas(m.areas || {});
-          setMaintAreaMessages(m.areaMessages || {});
-        }
-      }
-      if (cRes.ok) {
-        setSiteConfig(await cRes.json());
-      }
-      if (gRes.ok) {
-        const g = await gRes.json();
-        setGames(g.games || []);
-      }
-      if (uRes.ok) {
-        const u = await uRes.json();
-        setUsers(u.users || []);
-      }
-      const dcEvent = await fetchDoubleCreatorEvent(createClient());
+
+      setSiteConfig(cfgClient);
       setDoubleCreatorEvent(dcEvent);
+      setAutoModConfig(autoCfg);
+      setGameReports(reportsList);
+      if (!codesRes.error && Array.isArray(codesRes.data)) {
+        setCreatorCodesList(codesRes.data as CreatorCodeRecord[]);
+      }
+
+      if (mClient) {
+        setMaintEnabled(Boolean(mClient.enabled));
+        setMaintMessage(mClient.message || '');
+        setMaintEnd(mClient.estimatedEnd || '');
+        setMaintAreas(mClient.areas || {});
+        setMaintAreaMessages(mClient.areaMessages || {});
+      }
+
+      const loadedGames = (gamesRes.data || []) as (AdminGameRow & { creator_id?: string })[];
+      setGames(loadedGames);
+
+      if (profilesRes.data) {
+        const countByUser = new Map<string, number>();
+        for (const g of loadedGames) {
+          if (g.creator_id) {
+            countByUser.set(g.creator_id, (countByUser.get(g.creator_id) || 0) + 1);
+          }
+        }
+        setUsers(
+          profilesRes.data.map((u: any) => ({
+            ...u,
+            is_pro: Boolean(u.is_pro),
+            games_count: countByUser.get(u.id) || 0,
+          }))
+        );
+      }
+
+      if (!isStatic) {
+        try {
+          const [mRes, cRes] = await Promise.all([
+            fetch('/api/admin/maintenance', { cache: 'no-store' }),
+            fetch('/api/admin/site-config', { cache: 'no-store' }),
+          ]);
+          if (mRes.ok) {
+            const m = await mRes.json();
+            setMaintEnabled(Boolean(m.enabled));
+            setMaintMessage(m.message || '');
+            setMaintEnd(m.estimatedEnd || '');
+            setMaintAreas(m.areas && typeof m.areas === 'object' ? m.areas : {});
+            setMaintAreaMessages(
+              m.areaMessages && typeof m.areaMessages === 'object' ? m.areaMessages : {}
+            );
+          }
+          if (cRes.ok) {
+            setSiteConfig(await cRes.json());
+          }
+        } catch {}
+      }
     } catch {}
     setIsPro(isPremiumUser());
     setLoadingGames(false);
@@ -484,17 +516,23 @@ export default function HiddenAdminPage() {
   const saveSiteConfigPatch = async (patch: Partial<SiteConfig>, notice: string) => {
     setSavingConfig(true);
     try {
-      const res = await fetch('/api/admin/site-config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      if (res.ok) {
-        const updated = await res.json();
-        setSiteConfig(updated);
-        window.dispatchEvent(new CustomEvent('mich-site-config-updated'));
-        showNotice(notice);
+      const supabase = createClient();
+      const { savedToSupabase, config } = await saveSiteConfigClient(supabase, patch);
+      setSiteConfig(config);
+
+      if (!isStaticHostEnvironment()) {
+        try {
+          await fetch('/api/admin/site-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(patch),
+          });
+        } catch {}
       }
+
+      showNotice(
+        savedToSupabase ? notice : `${notice} (Lokal gespeichert – prüfe platform_settings SQL)`
+      );
     } finally {
       setSavingConfig(false);
     }
@@ -602,27 +640,131 @@ export default function HiddenAdminPage() {
 
   const handleToggleUserPro = async (u: AdminUserRow) => {
     setUpdatingUserId(u.id);
+    const nextPro = !u.is_pro;
     try {
-      const res = await fetch('/api/admin/users', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: u.id, is_pro: !u.is_pro }),
-      });
-      const data = await res.json();
-      if (res.ok && data.user) {
+      if (!isStaticHostEnvironment()) {
+        try {
+          const res = await fetch('/api/admin/users', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: u.id, is_pro: nextPro }),
+          });
+          if (res.status !== 404 && res.status !== 405) {
+            const data = await res.json();
+            if (res.ok && data.user) {
+              setUsers((prev) =>
+                prev.map((row) => (row.id === u.id ? { ...row, is_pro: nextPro } : row))
+              );
+              showNotice(
+                nextPro ? `👑 PRO für @${u.username} aktiviert!` : `PRO für @${u.username} entfernt.`
+              );
+              return;
+            }
+          }
+        } catch {}
+      }
+
+      const supabase = createClient();
+      const { error } = await supabase
+        .from('profiles')
+        .update({ is_pro: nextPro })
+        .eq('id', u.id);
+
+      if (!error) {
         setUsers((prev) =>
-          prev.map((row) => (row.id === u.id ? { ...row, is_pro: !u.is_pro } : row))
+          prev.map((row) => (row.id === u.id ? { ...row, is_pro: nextPro } : row))
         );
         showNotice(
-          !u.is_pro
-            ? `👑 PRO für @${u.username} aktiviert!`
-            : `PRO für @${u.username} entfernt.`
+          nextPro ? `👑 PRO für @${u.username} aktiviert!` : `PRO für @${u.username} entfernt.`
         );
       } else {
-        showNotice(`Fehler: ${data.error || 'Führe ggf. das SQL für is_pro aus.'}`);
+        showNotice(`Fehler: ${error.message || 'Führe full_setup.sql für profiles/is_pro aus.'}`);
       }
     } finally {
       setUpdatingUserId(null);
+    }
+  };
+
+  const handleCreateCreatorCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = newCreatorCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (cleanCode.length < 2) {
+      showNotice('Bitte gib einen gültigen Creator-Code (mind. 2 Zeichen) ein.');
+      return;
+    }
+    setSavingCreatorCode(true);
+    try {
+      const supabase = createClient();
+      const matchedUser = users.find((u) => u.id === newCreatorUserId) || null;
+      const { data, error } = await supabase
+        .from('creator_codes')
+        .insert({
+          code: cleanCode,
+          creator_name: newCreatorName.trim() || matchedUser?.display_name || matchedUser?.username || cleanCode,
+          user_id: newCreatorUserId || null,
+          is_active: true,
+        })
+        .select('*')
+        .single();
+
+      if (error) {
+        showNotice(`Fehler: ${error.message}`);
+        return;
+      }
+      if (data) {
+        setCreatorCodesList((prev) => [data as CreatorCodeRecord, ...prev]);
+        setNewCreatorCode('');
+        setNewCreatorName('');
+        setNewCreatorUserId('');
+        showNotice(`🌟 Creator-Code "${cleanCode}" in Supabase erstellt!`);
+      }
+    } finally {
+      setSavingCreatorCode(false);
+    }
+  };
+
+  const handleToggleCreatorCodeStatus = async (row: CreatorCodeRecord) => {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('creator_codes')
+      .update({ is_active: !row.is_active })
+      .eq('id', row.id);
+    if (!error) {
+      setCreatorCodesList((prev) =>
+        prev.map((c) => (c.id === row.id ? { ...c, is_active: !row.is_active } : c))
+      );
+      showNotice(`Code "${row.code}" ${!row.is_active ? 'aktiviert' : 'pausiert'}.`);
+    } else {
+      showNotice(`Fehler: ${error.message}`);
+    }
+  };
+
+  const handleGrantCreatorCoins = async (row: CreatorCodeRecord, bonusCoins: number) => {
+    const supabase = createClient();
+    const nextEarned = (Number(row.earned_coins) || 0) + bonusCoins;
+    const { error } = await supabase
+      .from('creator_codes')
+      .update({ earned_coins: nextEarned })
+      .eq('id', row.id);
+    if (!error) {
+      setCreatorCodesList((prev) =>
+        prev.map((c) => (c.id === row.id ? { ...c, earned_coins: nextEarned } : c))
+      );
+      showNotice(`🪙 +${bonusCoins} Coins für Code "${row.code}" in Supabase gutgeschrieben!`);
+    } else {
+      showNotice(`Fehler: ${error.message}`);
+    }
+  };
+
+  const handleDeleteCreatorCode = async (row: CreatorCodeRecord) => {
+    if (!confirm(`Creator-Code "${row.code}" wirklich löschen?`)) return;
+    const supabase = createClient();
+    const { error } = await supabase.from('creator_codes').delete().eq('id', row.id);
+    if (!error) {
+      setCreatorCodesList((prev) => prev.filter((c) => c.id !== row.id));
+      showNotice(`🗑️ Creator-Code "${row.code}" gelöscht.`);
+    } else {
+      showNotice(`Fehler: ${error.message}`);
     }
   };
 
@@ -1820,13 +1962,17 @@ export default function HiddenAdminPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    const next = saveAutoModConfig({ enabled: !autoModConfig.enabled });
-                    setAutoModConfig(next);
+                  onClick={async () => {
+                    const { savedToSupabase, config } = await saveAutoModConfigToSupabase(
+                      createClient(),
+                      { enabled: !autoModConfig.enabled }
+                    );
+                    setAutoModConfig(config);
                     showNotice(
-                      next.enabled
+                      (config.enabled
                         ? '✅ Automatische 30s-Kontrolle aktiviert.'
-                        : '⏸️ Automatische 30s-Kontrolle pausiert.'
+                        : '⏸️ Automatische 30s-Kontrolle pausiert.') +
+                        (savedToSupabase ? ' (Supabase)' : '')
                     );
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
@@ -1840,15 +1986,17 @@ export default function HiddenAdminPage() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    const next = saveAutoModConfig({
-                      autoEnforceCritical: !autoModConfig.autoEnforceCritical,
-                    });
-                    setAutoModConfig(next);
+                  onClick={async () => {
+                    const { savedToSupabase, config } = await saveAutoModConfigToSupabase(
+                      createClient(),
+                      { autoEnforceCritical: !autoModConfig.autoEnforceCritical }
+                    );
+                    setAutoModConfig(config);
                     showNotice(
-                      next.autoEnforceCritical
+                      (config.autoEnforceCritical
                         ? '⚡ Auto-Verwarnung bei kritischen Verstößen AKTIV!'
-                        : 'Nur melden (keine Auto-Verwarnung).'
+                        : 'Nur melden (keine Auto-Verwarnung).') +
+                        (savedToSupabase ? ' (Supabase)' : '')
                     );
                   }}
                   className={`px-4 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
@@ -1925,10 +2073,10 @@ export default function HiddenAdminPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      clearIgnoredViolations();
+                    onClick={async () => {
+                      await saveIgnoredViolationsToSupabase(createClient(), []);
                       window.dispatchEvent(new CustomEvent('mich-auto-check-trigger'));
-                      showNotice('Ignorierte Hinweise zurückgesetzt.');
+                      showNotice('Ignorierte Hinweise in Supabase zurückgesetzt.');
                     }}
                     className="text-[11px] font-bold text-zinc-400 hover:text-white underline cursor-pointer"
                   >
@@ -2045,15 +2193,75 @@ export default function HiddenAdminPage() {
                         )}
                         <button
                           type="button"
-                          onClick={() => {
-                            ignoreViolationId(v.id);
-                            showNotice('Hinweis als geprüft markiert.');
+                          onClick={async () => {
+                            const nextIds = Array.from(new Set([...getIgnoredViolationIds(), v.id]));
+                            await saveIgnoredViolationsToSupabase(createClient(), nextIds);
+                            showNotice('Hinweis in Supabase als geprüft markiert.');
                           }}
                           className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-200 text-[11px] font-bold cursor-pointer"
                         >
                           Ignorieren
                         </button>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Community Reports from Supabase */}
+            <div className="pt-3 space-y-3 border-t border-white/10">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black text-white">
+                  🚩 Community-Meldungen aus Supabase ({gameReports.filter((r) => r.status !== 'reviewed').length} offen / {gameReports.length} gesamt)
+                </h3>
+              </div>
+              {gameReports.length === 0 ? (
+                <p className="text-xs text-zinc-500">Keine Meldungen in Supabase vorhanden.</p>
+              ) : (
+                <div className="space-y-2">
+                  {gameReports.slice(0, 12).map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="rounded-2xl bg-black/35 border border-white/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span
+                            className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                              rep.status === 'reviewed'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'bg-red-500/20 text-red-300'
+                            }`}
+                          >
+                            {rep.status === 'reviewed' ? 'Geprüft' : 'Offen'}
+                          </span>
+                          <Link href={`/games/${rep.game_slug}`} className="font-extrabold text-white hover:text-[#fa5c5c]">
+                            {rep.game_title}
+                          </Link>
+                          <span className="text-[11px] font-mono text-zinc-400">({rep.reason})</span>
+                        </div>
+                        {rep.details && <p className="text-xs text-zinc-300">{rep.details}</p>}
+                      </div>
+                      {rep.status !== 'reviewed' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await markGameReportReviewed(createClient(), rep.id);
+                            if (ok) {
+                              setGameReports((prev) =>
+                                prev.map((r) => (r.id === rep.id ? { ...r, status: 'reviewed' } : r))
+                              );
+                              showNotice('Meldung in Supabase als geprüft markiert.');
+                            } else {
+                              showNotice('Konnte Status in Supabase nicht ändern (prüfe full_setup.sql).');
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 text-[11px] font-bold cursor-pointer shrink-0"
+                        >
+                          ✓ Als geprüft markieren
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -2164,79 +2372,203 @@ export default function HiddenAdminPage() {
         </section>
       )}
 
-      {/* TAB 6: ACCOUNT TOOLS */}
+      {/* TAB 6: ACCOUNT TOOLS & SUPABASE CREATOR CODES */}
       {activeTab === 'tools' && (
-        <section className="rounded-3xl bg-[#141422] border border-white/10 p-6 sm:p-8 space-y-4 shadow-xl">
-          <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <Crown className="w-5 h-5 text-amber-300" />
-            <span>Schnell-Tools für dein Browser-Konto</span>
-          </h2>
+        <div className="space-y-6">
+          <section className="rounded-3xl bg-[#141422] border border-white/10 p-6 sm:p-8 space-y-4 shadow-xl">
+            <h2 className="text-lg font-black text-white flex items-center gap-2">
+              <Crown className="w-5 h-5 text-amber-300" />
+              <span>Konto-Tools (mit Supabase-Sync für dein Konto)</span>
+            </h2>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {[500, 2500, 10000].map((amt) => (
+            <div className="flex flex-wrap items-center gap-2.5">
+              {[500, 2500, 10000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  onClick={async () => {
+                    addCoins(amt);
+                    playCoinSound();
+                    await syncStateToSupabaseAccount();
+                    showNotice(`+${amt} 🪙 MichCoins gutgeschrieben & mit Supabase synchronisiert!`);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Coins className="w-3.5 h-3.5" />
+                  <span>+{amt} 🪙</span>
+                </button>
+              ))}
+
               <button
-                key={amt}
                 type="button"
-                onClick={() => {
-                  addCoins(amt);
-                  playCoinSound();
-                  showNotice(`+${amt} 🪙 MichCoins gutgeschrieben!`);
+                onClick={async () => {
+                  const next = !isPro;
+                  if (next) {
+                    activatePremium('admin-override');
+                  } else {
+                    deactivatePremium();
+                  }
+                  setIsPro(next);
+                  await syncStateToSupabaseAccount();
+                  try {
+                    const supabase = createClient();
+                    const { data: authData } = await supabase.auth.getUser();
+                    if (authData?.user?.id) {
+                      await supabase
+                        .from('profiles')
+                        .update({ is_pro: next })
+                        .eq('id', authData.user.id);
+                    }
+                  } catch {}
+                  showNotice(next ? '👑 mich.io PRO in Supabase aktiviert!' : 'PRO deaktiviert.');
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                className={`px-4 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer ${
+                  isPro
+                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                    : 'bg-white/10 border-white/15 text-white'
+                }`}
               >
-                <Coins className="w-3.5 h-3.5" />
-                <span>+{amt} 🪙</span>
+                <Crown className="w-3.5 h-3.5" />
+                <span>{isPro ? 'PRO aktiv (Klicken zum Aus)' : 'PRO aktivieren'}</span>
               </button>
-            ))}
 
-            <button
-              type="button"
-              onClick={() => {
-                const next = !isPro;
-                if (next) {
-                  activatePremium('admin-override');
-                } else {
-                  deactivatePremium();
-                }
-                setIsPro(next);
-                showNotice(next ? '👑 mich.io PRO aktiviert!' : 'PRO deaktiviert.');
-              }}
-              className={`px-4 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 cursor-pointer ${
-                isPro
-                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
-                  : 'bg-white/10 border-white/15 text-white'
-              }`}
-            >
-              <Crown className="w-3.5 h-3.5" />
-              <span>{isPro ? 'PRO aktiv (Klicken zum Aus)' : 'PRO aktivieren'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const total = addExtraGameSlots(5);
+                  await syncStateToSupabaseAccount();
+                  showNotice(`🎮 +5 Extra Game-Slots in Supabase gespeichert (Gesamt extra: ${total})`);
+                }}
+                className="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+5 Game-Slots</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                const total = addExtraGameSlots(5);
-                showNotice(`🎮 +5 Extra Game-Slots hinzugefügt (Gesamt extra: ${total})`);
-              }}
-              className="px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+5 Game-Slots</span>
-            </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  localStorage.setItem('mich_2xp_until_v1', String(Date.now() + 24 * 3600 * 1000));
+                  window.dispatchEvent(new CustomEvent('mich-coins-updated'));
+                  await syncStateToSupabaseAccount();
+                  showNotice('⚡ 2x XP-Booster für 24h in Supabase gespeichert!');
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>24h 2x XP</span>
+              </button>
+            </div>
+          </section>
 
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('mich_2xp_until_v1', String(Date.now() + 24 * 3600 * 1000));
-                window.dispatchEvent(new CustomEvent('mich-coins-updated'));
-                showNotice('⚡ 2x XP-Booster für 24h aktiviert!');
-              }}
-              className="px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-300 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              <span>24h 2x XP</span>
-            </button>
-          </div>
-        </section>
+          {/* Supabase Creator-Codes Manager */}
+          <section className="rounded-3xl bg-[#141422] border border-pink-400/25 p-6 sm:p-8 space-y-5 shadow-xl">
+            <div className="space-y-1 border-b border-white/10 pb-4">
+              <h2 className="text-lg font-black text-white flex items-center gap-2">
+                <Heart className="w-5 h-5 text-pink-400 fill-pink-400/40" />
+                <span>Creator-Codes in Supabase verwalten ({creatorCodesList.length})</span>
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Lege neue Support-a-Creator Codes direkt in der Supabase-Tabelle <code className="text-pink-300">creator_codes</code> an, aktiviere/pausiere sie oder schreibe Bonus-Coins gut.
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateCreatorCode} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <input
+                type="text"
+                required
+                value={newCreatorCode}
+                onChange={(e) => setNewCreatorCode(e.target.value.toUpperCase())}
+                placeholder="CODE (z. B. TIM)"
+                className="bg-[#0c0c14] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-white uppercase"
+              />
+              <input
+                type="text"
+                value={newCreatorName}
+                onChange={(e) => setNewCreatorName(e.target.value)}
+                placeholder="Creator-Anzeigename"
+                className="bg-[#0c0c14] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white"
+              />
+              <select
+                value={newCreatorUserId}
+                onChange={(e) => setNewCreatorUserId(e.target.value)}
+                className="bg-[#0c0c14] border border-white/15 rounded-xl px-3 py-2.5 text-xs text-white"
+              >
+                <option value="">-- Optional: User zuordnen --</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    @{u.username} ({u.display_name || u.username})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                disabled={savingCreatorCode}
+                className="px-4 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs cursor-pointer disabled:opacity-50"
+              >
+                {savingCreatorCode ? 'Speichere...' : '+ Creator-Code anlegen'}
+              </button>
+            </form>
+
+            {creatorCodesList.length === 0 ? (
+              <p className="text-xs text-zinc-500">Noch keine Creator-Codes in Supabase vorhanden.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {creatorCodesList.map((row) => (
+                  <div
+                    key={row.id}
+                    className="rounded-2xl bg-black/35 border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-black text-pink-300">{row.code}</span>
+                        <span className="text-xs font-bold text-white">{row.creator_name}</span>
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                            row.is_active
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-zinc-700 text-zinc-300'
+                          }`}
+                        >
+                          {row.is_active ? 'AKTIV' : 'PAUSIERT'}
+                        </span>
+                      </div>
+                      <div className="text-xs text-zinc-400">
+                        {row.supporters_count} Unterstützer · {row.purchases_count} Käufe ·{' '}
+                        <strong className="text-amber-300">{row.earned_coins} 🪙 abholbar</strong>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleGrantCreatorCoins(row, 100)}
+                        className="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 text-xs font-bold cursor-pointer"
+                      >
+                        +100 🪙
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCreatorCodeStatus(row)}
+                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer"
+                      >
+                        {row.is_active ? 'Pausieren' : 'Aktivieren'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCreatorCode(row)}
+                        className="p-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 cursor-pointer"
+                        title="Code löschen"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

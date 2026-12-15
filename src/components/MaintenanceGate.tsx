@@ -15,6 +15,10 @@ import {
   isStaticHostEnvironment,
   readLocalMaintenance,
 } from '@/lib/platformMaintenanceClient';
+import {
+  fetchSiteConfigClient,
+  readLocalSiteConfig,
+} from '@/lib/siteConfigClient';
 import { createClient } from '@/lib/supabase/client';
 
 interface MaintenanceData {
@@ -61,16 +65,18 @@ export default function MaintenanceGate() {
   };
 
   const fetchAll = async () => {
+    const supabase = createClient();
     if (isStaticHostEnvironment()) {
       const local = readLocalMaintenance();
       if (local) setState(local);
-      try {
-        const localCfg = localStorage.getItem('mich_site_config_v1');
-        if (localCfg) setSiteConfig(JSON.parse(localCfg));
-      } catch {}
+      setSiteConfig(readLocalSiteConfig());
 
-      const remote = await fetchMaintenanceClient();
+      const [remote, remoteCfg] = await Promise.all([
+        fetchMaintenanceClient(),
+        fetchSiteConfigClient(supabase),
+      ]);
       if (remote) setState(remote);
+      if (remoteCfg) setSiteConfig(remoteCfg);
       return;
     }
 
@@ -80,8 +86,14 @@ export default function MaintenanceGate() {
         fetch('/api/admin/site-config', { cache: 'no-store' }),
       ]);
       if (mRes.ok) setState(await mRes.json());
-      if (cRes.ok) setSiteConfig(await cRes.json());
-    } catch {}
+      if (cRes.ok) {
+        setSiteConfig(await cRes.json());
+      } else {
+        setSiteConfig(await fetchSiteConfigClient(supabase));
+      }
+    } catch {
+      setSiteConfig(await fetchSiteConfigClient(supabase));
+    }
   };
 
   useEffect(() => {

@@ -400,6 +400,24 @@ drop policy if exists "game_reports_insert" on public.game_reports;
 create policy "game_reports_insert" on public.game_reports
   for insert with check (true);
 
+drop policy if exists "game_reports_admin_update" on public.game_reports;
+create policy "game_reports_admin_update" on public.game_reports
+  for update using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and lower(p.username) = 'timadmin'
+    )
+  );
+
+drop policy if exists "game_reports_admin_delete" on public.game_reports;
+create policy "game_reports_admin_delete" on public.game_reports
+  for delete using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and lower(p.username) = 'timadmin'
+    )
+  );
+
 create table if not exists public.creator_codes (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references auth.users on delete set null,
@@ -424,7 +442,22 @@ create policy "creator_codes_update" on public.creator_codes
 
 drop policy if exists "creator_codes_insert" on public.creator_codes;
 create policy "creator_codes_insert" on public.creator_codes
-  for insert with check (auth.uid() = user_id);
+  for insert with check (
+    auth.uid() = user_id
+    or exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and lower(p.username) = 'timadmin'
+    )
+  );
+
+drop policy if exists "creator_codes_delete_admin" on public.creator_codes;
+create policy "creator_codes_delete_admin" on public.creator_codes
+  for delete using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and lower(p.username) = 'timadmin'
+    )
+  );
 
 create table if not exists public.creator_follows (
   id uuid default gen_random_uuid() primary key,

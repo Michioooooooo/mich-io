@@ -1,7 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
+import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
+import type { AdminNewsItem } from '@/lib/siteConfigStore';
 import {
   Newspaper,
   Crown,
@@ -216,7 +219,30 @@ const NEWS_POSTS: NewsPost[] = [
 
 export default function NewsPage() {
   const [filter, setFilter] = useState<'all' | 'events' | 'updates' | 'roadmap'>('all');
-  const allPosts = NEWS_POSTS.filter((p) => {
+  const [adminNews, setAdminNews] = useState<AdminNewsItem[]>([]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    fetchSiteConfigClient(supabase).then((cfg) => {
+      if (Array.isArray(cfg?.customNews)) setAdminNews(cfg.customNews);
+    });
+  }, []);
+
+  const mappedAdminPosts: NewsPost[] = adminNews.map((item) => ({
+    id: item.id,
+    date: item.date,
+    badge: item.badge || 'ADMIN NEWS',
+    badgeColor: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+    title: item.title,
+    summary: item.summary,
+    highlights: Array.isArray(item.highlights) ? item.highlights : [],
+    ctaLabel: item.ctaLabel || 'Entdecken',
+    ctaHref: item.ctaHref || '/',
+    icon: 'redesign',
+  }));
+
+  const combinedPosts = [...mappedAdminPosts, ...NEWS_POSTS];
+  const allPosts = combinedPosts.filter((p) => {
     if (filter === 'events') return p.id.includes('advent') || p.id.includes('winter-fracture');
     if (filter === 'updates') return !p.id.includes('advent') && !p.id.includes('winter-fracture');
     return true;
