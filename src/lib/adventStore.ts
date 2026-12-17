@@ -69,11 +69,15 @@ export function getFlappedAdventDays(): number[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(FLAPPED_KEY);
-    const flapped = raw ? JSON.parse(raw) : [];
-    const opened = getOpenedAdventDays();
-    return Array.from(new Set([...(Array.isArray(flapped) ? flapped : []), ...opened]));
+    if (raw === null) {
+      const opened = getOpenedAdventDays();
+      localStorage.setItem(FLAPPED_KEY, JSON.stringify(opened));
+      return opened;
+    }
+    const flapped = JSON.parse(raw);
+    return Array.isArray(flapped) ? flapped : [];
   } catch {
-    return getOpenedAdventDays();
+    return [];
   }
 }
 
@@ -87,6 +91,22 @@ export function markAdventFlapOpened(day: number): number[] {
     return next;
   }
   return current;
+}
+
+export function closeAdventFlap(day: number): number[] {
+  const next = getFlappedAdventDays().filter((d) => d !== day);
+  try {
+    localStorage.setItem(FLAPPED_KEY, JSON.stringify(next));
+  } catch {}
+  return next;
+}
+
+export function setAllFlappedDays(days: number[]): number[] {
+  const unique = Array.from(new Set(days));
+  try {
+    localStorage.setItem(FLAPPED_KEY, JSON.stringify(unique));
+  } catch {}
+  return unique;
 }
 
 export function canOpenAdventDay(day: number): boolean {
