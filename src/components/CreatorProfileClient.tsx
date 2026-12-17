@@ -12,6 +12,12 @@ import {
   toggleCreatorFollow,
 } from '@/lib/followStore';
 import {
+  getFriendshipBetween,
+  respondFriendRequest,
+  sendFriendRequest,
+  type FriendshipRecord,
+} from '@/lib/friendsStore';
+import {
   Globe,
   Share2,
   Code2,
@@ -25,6 +31,7 @@ import {
   UserPlus,
   UserCheck,
   Users,
+  Gift,
 } from 'lucide-react';
 
 export default function CreatorProfileClient({ username }: { username: string }) {
@@ -36,6 +43,8 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [isFollowing, setIsFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [togglingFollow, setTogglingFollow] = useState(false);
+  const [friendship, setFriendship] = useState<FriendshipRecord | null>(null);
+  const [togglingFriend, setTogglingFriend] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,9 +80,13 @@ export default function CreatorProfileClient({ username }: { username: string })
         setViewerId(uid);
         setIsOwner(Boolean(uid && uid === typedProfile.id));
 
-        const followState = await fetchCreatorFollowState(supabase, typedProfile.id, uid);
+        const [followState, friendRec] = await Promise.all([
+          fetchCreatorFollowState(supabase, typedProfile.id, uid),
+          getFriendshipBetween(supabase, uid, typedProfile.id),
+        ]);
         setIsFollowing(followState.isFollowing);
         setFollowerCount(followState.followerCount);
+        setFriendship(friendRec);
       } catch {
         setProfile(null);
       } finally {
@@ -93,6 +106,27 @@ export default function CreatorProfileClient({ username }: { username: string })
       setFollowerCount(next.followerCount);
     } finally {
       setTogglingFollow(false);
+    }
+  };
+
+  const handleFriendAction = async () => {
+    if (!profile || !viewerId || isOwner || togglingFriend) return;
+    setTogglingFriend(true);
+    try {
+      const supabase = createClient();
+      if (friendship && friendship.status === 'pending' && friendship.addressee_id === viewerId) {
+        const res = await respondFriendRequest(supabase, friendship.id, true);
+        if (res.ok) {
+          setFriendship({ ...friendship, status: 'accepted' });
+        }
+      } else if (!friendship) {
+        const res = await sendFriendRequest(supabase, viewerId, profile.id);
+        if (res.ok && res.record) {
+          setFriendship(res.record);
+        }
+      }
+    } finally {
+      setTogglingFriend(false);
     }
   };
 
@@ -178,28 +212,72 @@ export default function CreatorProfileClient({ username }: { username: string })
               </div>
 
               {!isOwner && (
-                <button
-                  type="button"
-                  disabled={togglingFollow}
-                  onClick={handleToggleFollow}
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
-                    isFollowing
-                      ? 'bg-emerald-500/20 hover:bg-red-500/20 border border-emerald-400/40 hover:border-red-400/40 text-emerald-200 hover:text-red-200'
-                      : 'bg-[#fa5c5c] hover:bg-[#e04848] text-white shadow-lg shadow-[#fa5c5c]/25'
-                  }`}
-                >
-                  {isFollowing ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={togglingFollow}
+                    onClick={handleToggleFollow}
+                    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
+                      isFollowing
+                        ? 'bg-emerald-500/20 hover:bg-red-500/20 border border-emerald-400/40 hover:border-red-400/40 text-emerald-200 hover:text-red-200'
+                        : 'bg-[#fa5c5c] hover:bg-[#e04848] text-white shadow-lg shadow-[#fa5c5c]/25'
+                    }`}
+                  >
+                    {isFollowing ? (
+                      <>
+                        <UserCheck className="w-3.5 h-3.5" />
+                        <span>Gefolgt</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>Folgen</span>
+                      </>
+                    )}
+                  </button>
+
+                  {viewerId && (
                     <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Gefolgt</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="w-3.5 h-3.5" />
-                      <span>Folgen</span>
+                      <button
+                        type="button"
+                        disabled={
+                          togglingFriend ||
+                          friendship?.status === 'accepted' ||
+                          (friendship?.status === 'pending' && friendship.requester_id === viewerId)
+                        }
+                        onClick={handleFriendAction}
+                        className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-black border transition-all ${
+                          friendship?.status === 'accepted'
+                            ? 'bg-sky-500/20 border-sky-400/40 text-sky-200 cursor-default'
+                            : friendship?.status === 'pending' && friendship.addressee_id === viewerId
+                            ? 'bg-amber-400 text-black border-amber-300 cursor-pointer'
+                            : friendship?.status === 'pending'
+                            ? 'bg-white/5 border-white/10 text-zinc-400 cursor-default'
+                            : 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-400/35 text-sky-200 cursor-pointer'
+                        }`}
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>
+                          {friendship?.status === 'accepted'
+                            ? 'Freunde ✓'
+                            : friendship?.status === 'pending' && friendship.addressee_id === viewerId
+                            ? 'Anfrage annehmen'
+                            : friendship?.status === 'pending'
+                            ? 'Angefragt'
+                            : '+ Freund'}
+                        </span>
+                      </button>
+
+                      <Link
+                        href={`/gift?to=${encodeURIComponent(profile.username)}`}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-pink-200 text-xs font-black transition-all"
+                      >
+                        <Gift className="w-3.5 h-3.5" />
+                        <span>Geschenk</span>
+                      </Link>
                     </>
                   )}
-                </button>
+                </>
               )}
 
               {isOwner && (

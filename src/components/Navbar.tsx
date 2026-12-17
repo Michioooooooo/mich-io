@@ -29,7 +29,9 @@ import {
   Bot,
   LayoutDashboard,
   ShieldCheck,
+  Users,
 } from 'lucide-react';
+import { fetchFriendsOverview, fetchMyDirectGifts } from '@/lib/friendsStore';
 import TrophyModal from '@/components/TrophyModal';
 import PwaInstallButton from '@/components/PwaInstallButton';
 import { getUserAchievementStats } from '@/lib/achievementsStore';
@@ -60,6 +62,7 @@ export default function Navbar() {
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [socialBadgeCount, setSocialBadgeCount] = useState(0);
 
   const categoriesRef = useRef<HTMLDivElement | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
@@ -147,6 +150,14 @@ export default function Navbar() {
         .eq('id', currentUser.id)
         .single();
       setProfile(p);
+
+      try {
+        const [ov, gifts] = await Promise.all([
+          fetchFriendsOverview(supabase, currentUser.id),
+          fetchMyDirectGifts(supabase, currentUser.id),
+        ]);
+        setSocialBadgeCount(ov.incoming.length + gifts.unclaimedCount);
+      } catch {}
     }
 
     async function getUserData() {
@@ -340,6 +351,23 @@ export default function Navbar() {
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>Regeln</span>
             </Link>
+
+            <Link
+              href="/friends"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/friends')
+                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/30'
+                  : 'text-zinc-400 hover:text-sky-300 hover:bg-white/[0.06]'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5 text-sky-400" />
+              <span>Freunde</span>
+              {socialBadgeCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-pink-500 text-white text-[10px] font-black">
+                  {socialBadgeCount}
+                </span>
+              )}
+            </Link>
           </nav>
         </div>
 
@@ -473,7 +501,16 @@ export default function Navbar() {
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
                   >
                     <Gift className="w-4 h-4 text-pink-400" />
-                    <span>Geschenke &amp; Codes</span>
+                    <span>Geschenke &amp; Postfach</span>
+                  </Link>
+
+                  <Link
+                    href="/friends"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition-colors"
+                  >
+                    <Users className="w-4 h-4 text-sky-400" />
+                    <span>Freunde ({socialBadgeCount > 0 ? `${socialBadgeCount} neu` : 'Liste'})</span>
                   </Link>
 
                   <Link
@@ -583,10 +620,18 @@ export default function Navbar() {
             <Link
               href="/rules"
               onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs font-bold text-emerald-200 flex items-center gap-1.5 col-span-2"
+              className="px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs font-bold text-emerald-200 flex items-center gap-1.5"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Regelwerk &amp; 30s-Schutz</span>
+              <span>Regeln</span>
+            </Link>
+            <Link
+              href="/friends"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs font-bold text-sky-200 flex items-center gap-1.5"
+            >
+              <Users className="w-3.5 h-3.5 text-sky-400" />
+              <span>Freunde{socialBadgeCount > 0 ? ` (${socialBadgeCount})` : ''}</span>
             </Link>
           </div>
 

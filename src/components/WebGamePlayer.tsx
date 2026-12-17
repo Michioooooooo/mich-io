@@ -36,6 +36,7 @@ import {
   isChunkedBuildUrl,
   triggerSmartBuildDownload,
 } from '@/lib/buildUrlHelper';
+import { updateMyPlayingPresence } from '@/lib/friendsStore';
 
 interface WebGamePlayerProps {
   fileId: string;
@@ -238,6 +239,19 @@ export default function WebGamePlayer({
       setElapsedSeconds(0);
       return;
     }
+
+    let presenceUid: string | null = null;
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      presenceUid = data?.user?.id || null;
+      if (presenceUid) {
+        updateMyPlayingPresence(supabase, presenceUid, {
+          title: gameTitle,
+          slug: gameSlug || '',
+        });
+      }
+    });
+
     const interval = setInterval(() => {
       setElapsedSeconds((prev) => {
         const next = prev + 1;
@@ -247,10 +261,21 @@ export default function WebGamePlayer({
         if (next % 15 === 0) {
           pushPublicGameAnalytics(gameSlug || gameTitle, 0, 15);
         }
+        if (next % 45 === 0 && presenceUid) {
+          updateMyPlayingPresence(supabase, presenceUid, {
+            title: gameTitle,
+            slug: gameSlug || '',
+          });
+        }
         return next;
       });
     }, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (presenceUid) {
+        updateMyPlayingPresence(supabase, presenceUid, null);
+      }
+    };
   }, [isPlaying, gameSlug, gameTitle]);
 
   // Listen for in-game achievement unlock & auth user requests via postMessage

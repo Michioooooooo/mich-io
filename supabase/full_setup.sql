@@ -478,6 +478,70 @@ create policy "creator_follows_manage" on public.creator_follows
   for all using (auth.uid() = follower_id) with check (auth.uid() = follower_id);
 
 -- ============================================================
+-- 5b. FRIENDSHIPS & DIRECT GIFTS
+-- ============================================================
+create table if not exists public.friendships (
+  id uuid default gen_random_uuid() primary key,
+  requester_id uuid references public.profiles(id) on delete cascade not null,
+  addressee_id uuid references public.profiles(id) on delete cascade not null,
+  status text default 'pending' not null check (status in ('pending', 'accepted')),
+  created_at timestamptz default timezone('utc', now()) not null,
+  unique (requester_id, addressee_id)
+);
+
+alter table public.friendships enable row level security;
+
+drop policy if exists "friendships_select_own" on public.friendships;
+create policy "friendships_select_own" on public.friendships
+  for select using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+drop policy if exists "friendships_insert_own" on public.friendships;
+create policy "friendships_insert_own" on public.friendships
+  for insert with check (auth.uid() = requester_id and requester_id <> addressee_id);
+
+drop policy if exists "friendships_update_own" on public.friendships;
+create policy "friendships_update_own" on public.friendships
+  for update using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+drop policy if exists "friendships_delete_own" on public.friendships;
+create policy "friendships_delete_own" on public.friendships
+  for delete using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+create table if not exists public.direct_gifts (
+  id uuid default gen_random_uuid() primary key,
+  sender_id uuid references public.profiles(id) on delete cascade not null,
+  sender_username text not null,
+  sender_display_name text,
+  recipient_id uuid references public.profiles(id) on delete cascade not null,
+  recipient_username text not null,
+  gift_type text not null check (gift_type in ('coins', 'item', 'pro_week', 'game')),
+  coins_amount integer default 0,
+  item_id text,
+  game_id uuid references public.games(id) on delete set null,
+  game_slug text,
+  game_title text,
+  message text default '',
+  wrap_style text default 'classic',
+  is_claimed boolean default false,
+  claimed_at timestamptz,
+  created_at timestamptz default timezone('utc', now()) not null
+);
+
+alter table public.direct_gifts enable row level security;
+
+drop policy if exists "direct_gifts_select_own" on public.direct_gifts;
+create policy "direct_gifts_select_own" on public.direct_gifts
+  for select using (auth.uid() = sender_id or auth.uid() = recipient_id);
+
+drop policy if exists "direct_gifts_insert_sender" on public.direct_gifts;
+create policy "direct_gifts_insert_sender" on public.direct_gifts
+  for insert with check (auth.uid() = sender_id and sender_id <> recipient_id);
+
+drop policy if exists "direct_gifts_update_recipient" on public.direct_gifts;
+create policy "direct_gifts_update_recipient" on public.direct_gifts
+  for update using (auth.uid() = recipient_id);
+
+-- ============================================================
 -- 6. STORAGE BUCKETS (Covers & Builds)
 -- ============================================================
 insert into storage.buckets (id, name, public)

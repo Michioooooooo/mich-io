@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Gamepad2, ShoppingBag, Crown, UploadCloud, Sparkles, Newspaper, Gift, ShieldCheck } from 'lucide-react';
+import { Gamepad2, ShoppingBag, Crown, UploadCloud, Sparkles, Newspaper, Gift, ShieldCheck, Users } from 'lucide-react';
 
 export default function Footer() {
   return (
@@ -108,9 +108,15 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/friends" className="hover:text-sky-300 transition-colors inline-flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Freunde &amp; Live-Aktivität</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/gift" className="hover:text-pink-300 transition-colors inline-flex items-center gap-1.5">
                   <Gift className="w-3.5 h-3.5 text-pink-400" />
-                  <span>Geschenk-Codes</span>
+                  <span>Direkt-Geschenke &amp; Codes</span>
                 </Link>
               </li>
             </ul>
