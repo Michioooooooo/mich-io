@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   ADVENT_DOORS,
@@ -28,9 +28,13 @@ import {
   VolumeX,
   FolderClosed,
   FolderOpen,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 
 export default function AdventCalendarPage() {
+  const calendarRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [openedDays, setOpenedDays] = useState<number[]>([]);
   const [flappedDays, setFlappedDays] = useState<number[]>([]);
   const [mixedOrder, setMixedOrder] = useState(true);
@@ -53,11 +57,24 @@ export default function AdventCalendarPage() {
     window.addEventListener('mich-coins-updated', refresh);
     // Aktualisiert Datum automatisch (damit um 00:00 Uhr das neue Türchen freigeschaltet wird)
     const clockId = setInterval(() => setNowDate(new Date()), 30_000);
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
     return () => {
       window.removeEventListener('mich-coins-updated', refresh);
+      document.removeEventListener('fullscreenchange', onFsChange);
       clearInterval(clockId);
     };
   }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && calendarRef.current) {
+        await calendarRef.current.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {}
+  };
 
   const today = nowDate.getMonth() + 1 === 12 ? nowDate.getDate() : 24;
   const todayDoor = ADVENT_DOORS.find((d) => d.day === today) || null;
@@ -120,7 +137,12 @@ export default function AdventCalendarPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 pb-24 space-y-6">
+    <div
+      ref={calendarRef}
+      className={`w-full min-h-screen px-3 sm:px-5 lg:px-8 py-5 pb-16 space-y-5 ${
+        isFullscreen ? 'bg-[#090910] overflow-y-auto' : ''
+      }`}
+    >
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -190,6 +212,15 @@ export default function AdventCalendarPage() {
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-300" /> : <VolumeX className="w-3.5 h-3.5 text-zinc-500" />}
             <span className="hidden sm:inline">{soundEnabled ? 'Ton an' : 'Ton aus'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black cursor-pointer shadow"
+            title="Kalender im echten Vollbild anzeigen"
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{isFullscreen ? 'Vollbild beenden' : 'Vollbild'}</span>
           </button>
         </div>
       </div>
@@ -358,21 +389,20 @@ export default function AdventCalendarPage() {
             </div>
           </div>
 
-          {/* 24 GESTANZTE 3D PAPP-TÜRCHEN */}
-          <div className="relative z-10 px-5 sm:px-9 pb-10">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+          {/* 24 GESTANZTE 3D PAPP-TÜRCHEN (exakt 6x4 = 24 ohne Überhang) */}
+          <div className="relative z-10 px-4 sm:px-8 pb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
               {orderedDoors.map((door) => {
                 const isUnlocked = canOpenAdventDay(door.day);
                 const isFlapped = isUnlocked && flappedDays.includes(door.day);
                 const isEaten = openedDays.includes(door.day);
                 const isShaking = shakingDay === door.day;
                 const isToday = door.day === today;
-                const spanClass = door.doorSize === 'wide' ? 'sm:col-span-2' : '';
 
                 return (
                   <div
                     key={door.day}
-                    className={`relative h-[172px] select-none ${spanClass} ${
+                    className={`relative h-[178px] sm:h-[195px] select-none ${
                       isFlapped ? 'z-30' : 'z-10'
                     } ${isShaking ? 'animate-bounce' : ''}`}
                     style={{ perspective: '1000px' }}
