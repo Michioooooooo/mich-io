@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 
 export default function PremiumPage() {
+  const supabase = createClient();
   const [status, setStatus] = useState<PremiumStatus>({
     isPremium: false,
     planName: 'Free',
