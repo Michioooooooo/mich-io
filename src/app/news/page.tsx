@@ -40,6 +40,23 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'christmas-creator-share-100-2026',
+    date: '21. Dezember 2026',
+    badge: '🎄 WEIHNACHTS-SPECIAL · 100 % ANTEIL',
+    badgeColor: 'bg-red-500/25 text-emerald-200 border-emerald-400/50',
+    title: 'Weihnachts-Geschenk für alle Creator: 100 % Creator-Anteil bis Heiligabend (24.12., 23:59 Uhr)!',
+    summary:
+      'Frohe Weihnachtszeit auf mich.io! Als Dankeschön für unsere Entwickler und Creator erhöhen wir den Support-a-Creator Anteil vom 21.12. bis einschließlich 24.12.2026 um 23:59 Uhr automatisch von 75 % auf volle 100 %!',
+    highlights: [
+      '🎄 Volle 100 % Creator-Anteil: Bei jedem Kauf mit deinem Creator-Code landen 100 % des Coin-Gegenwerts direkt auf deinem Creator-Code-Konto.',
+      '🛍️ Gilt überall: Ob MichCoins Shop, PRO / TEAM VIP Mitgliedschaft oder der neue Asset- & Template-Marktplatz (/assets inkl. PNG-Sprites).',
+      '⏰ Aktionszeitraum: Aktiv ab sofort (21.12.2026) bis genau 24.12.2026 um 23:59 Uhr – danach greifen automatisch wieder die regulären 75 %.',
+    ],
+    ctaLabel: 'Zum Creator-Code Dashboard',
+    ctaHref: '/creator-code',
+    icon: 'shop',
+  },
+  {
     id: 'creator-share-75-2026',
     date: '15. Dezember 2026',
     badge: '🚀 CREATOR-BOOST · 75 % ANTEIL',

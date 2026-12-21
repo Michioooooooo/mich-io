@@ -25,6 +25,21 @@ const ACTIVE_CREATOR_KEY = 'mich_active_creator_code_v1';
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 export const CREATOR_SHARE_PERCENT = 75;
 export const CREATOR_SHARE_RATE = CREATOR_SHARE_PERCENT / 100;
+export const CHRISTMAS_CREATOR_SHARE_PERCENT = 100;
+export const CHRISTMAS_PROMO_START_ISO = '2026-12-21T00:00:00+01:00';
+export const CHRISTMAS_PROMO_END_ISO = '2026-12-24T23:59:59+01:00';
+
+export function isChristmasCreatorShareActive(nowMs: number = Date.now()): boolean {
+  const start = new Date(CHRISTMAS_PROMO_START_ISO).getTime();
+  const end = new Date(CHRISTMAS_PROMO_END_ISO).getTime();
+  return nowMs >= start && nowMs <= end;
+}
+
+export function getBaseCreatorSharePercent(nowMs: number = Date.now()): number {
+  return isChristmasCreatorShareActive(nowMs)
+    ? CHRISTMAS_CREATOR_SHARE_PERCENT
+    : CREATOR_SHARE_PERCENT;
+}
 
 export interface DoubleCreatorEventConfig {
   enabled: boolean;
@@ -58,9 +73,10 @@ export function isDoubleCreatorEventActive(cfg: DoubleCreatorEventConfig | null 
 export function getEffectiveCreatorSharePercent(
   cfg: DoubleCreatorEventConfig | null | undefined
 ): number {
-  if (!isDoubleCreatorEventActive(cfg)) return CREATOR_SHARE_PERCENT;
+  const basePercent = getBaseCreatorSharePercent();
+  if (!isDoubleCreatorEventActive(cfg)) return basePercent;
   const mult = Math.max(1, Number(cfg?.multiplier) || 2);
-  return Math.round(CREATOR_SHARE_PERCENT * mult);
+  return Math.round(basePercent * mult);
 }
 
 export function getLocalDoubleCreatorEvent(): DoubleCreatorEventConfig {
@@ -232,7 +248,8 @@ export async function recordCreatorPurchaseSupport(
   const activeMult = isDoubleCreatorEventActive(eventCfg)
     ? Math.max(1, Number(eventCfg.multiplier) || 2)
     : 1;
-  const creatorShare = Math.max(5, Math.round(purchaseCoinsEquivalent * CREATOR_SHARE_RATE * activeMult));
+  const baseRate = getBaseCreatorSharePercent() / 100;
+  const creatorShare = Math.max(5, Math.round(purchaseCoinsEquivalent * baseRate * activeMult));
   try {
     const { data } = await supabase
       .from('creator_codes')

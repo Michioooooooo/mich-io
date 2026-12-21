@@ -9,6 +9,7 @@ import {
   DEFAULT_DOUBLE_CREATOR_EVENT,
   fetchDoubleCreatorEvent,
   getEffectiveCreatorSharePercent,
+  isChristmasCreatorShareActive,
   isDoubleCreatorEventActive,
   fetchMyCreatorCode,
   claimCreatorEarnedCoins,
@@ -243,6 +244,7 @@ export default function CreatorCodeDashboardPage() {
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
               Verfolge deine Unterstützer, unterstützte Shop- &amp; PRO-Käufe und zahle deine verdienten MichCoins ({getEffectiveCreatorSharePercent(creatorEvent)} % Beteiligung pro Kauf
+              {isChristmasCreatorShareActive() ? ' · 🎄 Weihnachts-Special bis 24.12. 23:59 Uhr' : ''}
               {isDoubleCreatorEventActive(creatorEvent) ? ` · ⚡ ${creatorEvent.title} (${creatorEvent.multiplier}×)` : ''}) direkt auf dein Konto aus.
             </p>
           </div>
@@ -393,8 +395,8 @@ export default function CreatorCodeDashboardPage() {
 
             <div
               className={`rounded-2xl border p-5 space-y-2 shadow-lg ${
-                isDoubleCreatorEventActive(creatorEvent)
-                  ? 'bg-gradient-to-br from-pink-500/15 to-[#12121e] border-pink-400/45'
+                isDoubleCreatorEventActive(creatorEvent) || isChristmasCreatorShareActive()
+                  ? 'bg-gradient-to-br from-emerald-500/15 via-pink-500/10 to-[#12121e] border-emerald-400/45'
                   : 'bg-[#12121e]/95 border-white/10'
               }`}
             >
@@ -402,6 +404,8 @@ export default function CreatorCodeDashboardPage() {
                 <span className="text-[11px] font-black uppercase tracking-wider">
                   {isDoubleCreatorEventActive(creatorEvent)
                     ? `⚡ ${creatorEvent.multiplier}× Creator-Anteil`
+                    : isChristmasCreatorShareActive()
+                    ? '🎄 Weihnachts-Anteil'
                     : 'Creator-Anteil'}
                 </span>
                 <Percent className="w-4 h-4 text-emerald-400" />
@@ -411,8 +415,10 @@ export default function CreatorCodeDashboardPage() {
               </div>
               <p className="text-[11px] text-zinc-500">
                 {isDoubleCreatorEventActive(creatorEvent)
-                  ? `${creatorEvent.title} aktiv (Standard ${CREATOR_SHARE_PERCENT} % × ${creatorEvent.multiplier})`
-                  : 'Automatisch je Kauf (mind. +5 🪙), Code bleibt 14 Tage pro Fan aktiv'}
+                  ? `${creatorEvent.title} aktiv`
+                  : isChristmasCreatorShareActive()
+                  ? '🎄 Weihnachts-Special aktiv vom 21.12. bis 24.12.2026 (23:59 Uhr)'
+                  : `Automatisch je Kauf (Standard ${CREATOR_SHARE_PERCENT} %, mind. +5 🪙)`}
               </p>
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   fetchDoubleCreatorEvent,
   getActiveCreatorCode,
   getEffectiveCreatorSharePercent,
+  isChristmasCreatorShareActive,
   isDoubleCreatorEventActive,
   validateAndSetCreatorCode,
   clearActiveCreatorCode,
@@ -67,6 +68,7 @@ export default function SupportCreatorBar() {
   }, [supabase]);
 
   const eventActive = isDoubleCreatorEventActive(creatorEvent);
+  const christmasActive = isChristmasCreatorShareActive();
   const effectivePercent = getEffectiveCreatorSharePercent(creatorEvent);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -93,6 +95,19 @@ export default function SupportCreatorBar() {
 
   return (
     <div className="rounded-2xl bg-gradient-to-r from-[#1a1529] via-[#15182b] to-[#13202e] border border-pink-400/30 px-4 py-3.5 shadow-lg space-y-2">
+      {christmasActive && (
+        <div className="rounded-xl bg-gradient-to-r from-red-500/20 via-amber-400/15 to-emerald-500/20 border border-emerald-400/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-black text-white">
+          <span className="inline-flex items-center gap-1.5 text-emerald-200">
+            <span>🎄</span>
+            <span>
+              Weihnachts-Special: {effectivePercent} % Creator-Anteil auf alle Käufe!
+            </span>
+          </span>
+          <span className="text-[10px] text-amber-200 font-bold">
+            21.12. – 24.12.2026 (23:59 Uhr)
+          </span>
+        </div>
+      )}
       {eventActive && (
         <div className="rounded-xl bg-gradient-to-r from-pink-500/20 via-amber-400/15 to-emerald-500/20 border border-pink-400/40 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-black text-white">
           <span className="inline-flex items-center gap-1.5 text-amber-200">
