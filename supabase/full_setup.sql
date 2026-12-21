@@ -542,6 +542,43 @@ create policy "direct_gifts_update_recipient" on public.direct_gifts
   for update using (auth.uid() = recipient_id);
 
 -- ============================================================
+-- 5c. ASSET & TEMPLATE MARKETPLACE (/assets)
+-- ============================================================
+create table if not exists public.marketplace_assets (
+  id uuid default gen_random_uuid() primary key,
+  title text not null,
+  description text default '',
+  category text not null check (category in ('template', 'sprite', 'audio', 'shader', 'sdk')),
+  icon text default '🧩',
+  price_coins integer default 0,
+  author_name text not null,
+  author_username text,
+  author_id uuid references public.profiles(id) on delete set null,
+  license text default 'MIT · Frei nutzbar',
+  tags text[] default '{}'::text[],
+  file_name text default 'asset.txt',
+  code_content text default '',
+  external_url text,
+  preview_gradient text,
+  downloads_count integer default 0,
+  created_at timestamptz default timezone('utc', now()) not null
+);
+
+alter table public.marketplace_assets enable row level security;
+
+drop policy if exists "marketplace_assets_select" on public.marketplace_assets;
+create policy "marketplace_assets_select" on public.marketplace_assets
+  for select using (true);
+
+drop policy if exists "marketplace_assets_insert" on public.marketplace_assets;
+create policy "marketplace_assets_insert" on public.marketplace_assets
+  for insert with check (auth.role() = 'authenticated');
+
+drop policy if exists "marketplace_assets_delete_owner" on public.marketplace_assets;
+create policy "marketplace_assets_delete_owner" on public.marketplace_assets
+  for delete using (auth.uid() = author_id);
+
+-- ============================================================
 -- 6. STORAGE BUCKETS (Covers & Builds)
 -- ============================================================
 insert into storage.buckets (id, name, public)

@@ -71,6 +71,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/assets" className="hover:text-indigo-300 transition-colors inline-flex items-center gap-1.5">
+                  <span>🧩</span>
+                  <span>Asset- &amp; Template-Marktplatz</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/dashboard/profile" className="hover:text-white transition-colors">
                   Profil &amp; Design
                 </Link>

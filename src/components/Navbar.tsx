@@ -282,6 +282,14 @@ export default function Navbar() {
                   </div>
                   <div className="my-2 border-t border-white/10" />
                   <Link
+                    href="/assets"
+                    onClick={() => setIsCategoriesOpen(false)}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-300 hover:text-white hover:bg-indigo-500/15 transition-colors"
+                  >
+                    <span>🧩</span>
+                    <span>Asset- &amp; Template-Shop</span>
+                  </Link>
+                  <Link
                     href="/gift"
                     onClick={() => setIsCategoriesOpen(false)}
                     className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-pink-300 hover:text-white hover:bg-pink-500/15 transition-colors"
@@ -593,6 +601,13 @@ export default function Navbar() {
             >
               <Bot className="w-3.5 h-3.5" />
               <span>Creative KI</span>
+            </Link>
+            <Link
+              href="/assets"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-purple-500/15 border border-purple-400/30 text-xs font-bold text-purple-200"
+            >
+              🧩 Dev-Assets
             </Link>
             <Link
               href="/advent"

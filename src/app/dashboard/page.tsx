@@ -546,6 +546,12 @@ export default function CreatorDashboardPage() {
                 <span>Shop</span>
               </Link>
               <Link
+                href="/assets"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 text-indigo-200 font-bold text-xs"
+              >
+                <span>🧩 Assets</span>
+              </Link>
+              <Link
                 href="/gift"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/30 text-pink-200 font-bold text-xs"
               >
