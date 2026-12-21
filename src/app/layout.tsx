@@ -19,8 +19,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'mich.io — Play, Create & Share Indie Games',
-  description: 'A customizable indie game platform and marketplace built with Next.js and Supabase.',
+  title: '503 Service Unavailable · GitHub Pages',
+  description: 'GitHub Pages site temporarily unavailable due to an ongoing service disruption.',
 };
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';

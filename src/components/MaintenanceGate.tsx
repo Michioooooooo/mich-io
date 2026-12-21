@@ -20,6 +20,9 @@ import {
   readLocalSiteConfig,
 } from '@/lib/siteConfigClient';
 import { createClient } from '@/lib/supabase/client';
+import GitHubOutageOverlay, {
+  GITHUB_OUTAGE_SIMULATION_ENABLED,
+} from '@/components/GitHubOutageOverlay';
 
 interface MaintenanceData {
   enabled: boolean;
@@ -113,6 +116,11 @@ export default function MaintenanceGate() {
   const isAdminPage = pathname?.startsWith('/admin');
   const effectiveAdmin = Boolean((state?.isAdmin || isTimAdmin) && !previewAsVisitor);
   const matchedArea = !state?.enabled ? matchMaintenanceArea(pathname, state?.areas) : null;
+
+  // 0. Simulated GitHub Outage Screen (takes whole site down visually)
+  if (GITHUB_OUTAGE_SIMULATION_ENABLED && !isAdminPage) {
+    return <GitHubOutageOverlay />;
+  }
 
   // 1. Fullscreen Global Maintenance Gate
   if (state?.enabled && !isAdminPage && !effectiveAdmin) {
