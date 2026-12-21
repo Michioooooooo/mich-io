@@ -13,10 +13,13 @@ import {
 import {
   getShopItemById,
   getEquippedCosmetics,
+  getCoinsBalance,
+  spendCoins,
   addCoins,
   playCoinSound,
   ShopItem,
 } from '@/lib/coinsStore';
+import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
 import { getDevStatusConfig } from '@/lib/devStatus';
 import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
 import {
@@ -94,6 +97,8 @@ import {
   markGamePurchased,
   isGameSessionClaimed,
   resellPurchasedGame,
+  euroToMichCoins,
+  purchaseGameWithCoins,
 } from '@/lib/gamePurchasesStore';
 import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
 import { evaluateGameMaintenance, EvaluatedMaintenance } from '@/lib/maintenanceScheduleStore';
@@ -176,6 +181,7 @@ export default function GameHubClient({
     text: string;
   } | null>(null);
   const [buyingGame, setBuyingGame] = useState(false);
+  const [coinsBalance, setCoinsBalance] = useState(0);
   const [showPwywModal, setShowPwywModal] = useState(false);
   const [pwywAmount, setPwywAmount] = useState(
     String(Math.max(1, Number(game.suggested_price || 2)))
@@ -239,7 +245,10 @@ export default function GameHubClient({
       setBetaConfig(getGameBetaConfig(game.id, game.is_beta_locked, game.beta_keys));
       setBetaUnlocked(hasBetaAccess(game.id));
       setHasPurchased(hasPurchasedGame(game.id));
+      setCoinsBalance(getCoinsBalance());
     } catch {}
+    const syncCoins = () => setCoinsBalance(getCoinsBalance());
+    window.addEventListener('mich-coins-updated', syncCoins);
 
     // Handle Stripe game purchase redirect back
     const params = new URLSearchParams(window.location.search);
@@ -363,6 +372,7 @@ export default function GameHubClient({
       window.removeEventListener('mich-release-updated', syncDemo);
       window.removeEventListener('mich-dlc-updated', loadDlcs);
       window.removeEventListener('mich-premium-updated', syncPro);
+      window.removeEventListener('mich-coins-updated', syncCoins);
     };
   }, [game.id, game.screenshots, game.creator_id, game.creator, isOwner]);
 
@@ -407,6 +417,7 @@ export default function GameHubClient({
       ? 0
       : Math.max(0.5, calculateDiscountedPrice(finalPriceBeforeCoupon, appliedCoupon.discountPercent))
     : finalPriceBeforeCoupon;
+  const finalPriceCoins = euroToMichCoins(finalPriceEur);
 
   const handleRedeemCoupon = () => {
     const res = redeemGameCoupon(game.id, couponCodeInput);
@@ -457,35 +468,55 @@ export default function GameHubClient({
     }
   };
 
-  const handleStartGameCheckout = async (customAmountEuro?: number, isGift = false) => {
+  const handleStartGameCheckout = async (customAmountEuro?: number) => {
     setBuyingGame(true);
     setPurchaseNotice(null);
     try {
-      const res = await fetch('/api/stripe/game-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          gameId: game.id,
-          customAmountEuro,
-          discountPercent: hasDiscount ? discountPercent : 0,
-          isGift,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
+      const supabase = createClient();
+
+      if (customAmountEuro !== undefined) {
+        const supportCoins = euroToMichCoins(customAmountEuro);
+        if (supportCoins <= 0) {
+          setPurchaseNotice({
+            type: 'error',
+            text: 'Bitte gib einen gültigen Betrag ein.',
+          });
+          return;
+        }
+        const spendRes = spendCoins(supportCoins);
+        if (!spendRes.success) {
+          setPurchaseNotice({
+            type: 'error',
+            text: `Nicht genug MichCoins! Du brauchst ${supportCoins.toLocaleString('de-DE')} 🪙 (Kontostand: ${spendRes.balance.toLocaleString('de-DE')} 🪙).`,
+          });
+          return;
+        }
+        await recordCreatorPurchaseSupport(supabase, supportCoins);
+        setShowPwywModal(false);
+        playAchievementSound();
+        setCoinsBalance(getCoinsBalance());
         setPurchaseNotice({
-          type: 'error',
-          text: data.message || 'Stripe Checkout konnte nicht gestartet werden.',
+          type: 'success',
+          text: `❤️ Vielen Dank! Du hast "${game.title}" mit ${supportCoins.toLocaleString('de-DE')} 🪙 MichCoins unterstützt!`,
         });
         return;
       }
-      if (data.url) {
-        window.location.href = data.url;
+
+      const res = await purchaseGameWithCoins(supabase, game.id, finalPriceCoins);
+      if (!res.success) {
+        setPurchaseNotice({
+          type: 'error',
+          text: res.error || 'Kauf mit MichCoins fehlgeschlagen.',
+        });
+        return;
       }
-    } catch {
+      setHasPurchased(true);
+      setShowDemoUpgradeModal(false);
+      setCoinsBalance(getCoinsBalance());
+      playAchievementSound();
       setPurchaseNotice({
-        type: 'error',
-        text: 'Verbindungsfehler beim Starten von Stripe Checkout.',
+        type: 'success',
+        text: `🎉 Vollversion freigeschaltet! Du hast "${game.title}" für ${finalPriceCoins.toLocaleString('de-DE')} 🪙 MichCoins gekauft!`,
       });
     } finally {
       setBuyingGame(false);
@@ -619,20 +650,30 @@ export default function GameHubClient({
       {/* Purchase Feedback Notice */}
       {purchaseNotice && (
         <div
-          className={`p-4 rounded-2xl border text-sm font-bold flex items-center justify-between gap-3 animate-in fade-in ${
+          className={`p-4 rounded-2xl border text-sm font-bold flex flex-wrap items-center justify-between gap-3 animate-in fade-in ${
             purchaseNotice.type === 'success'
               ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
               : 'bg-red-500/15 border-red-500/35 text-red-300'
           }`}
         >
           <span>{purchaseNotice.text}</span>
-          <button
-            type="button"
-            onClick={() => setPurchaseNotice(null)}
-            className="p-1 rounded-lg hover:bg-white/10 text-current cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {purchaseNotice.type === 'error' && (
+              <Link
+                href="/shop"
+                className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black"
+              >
+                🪙 Coins im Shop laden →
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setPurchaseNotice(null)}
+              className="p-1 rounded-lg hover:bg-white/10 text-current cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -920,43 +961,53 @@ export default function GameHubClient({
                 {game.title}
               </h2>
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                Kaufe dieses Indie-Spiel sicher über Stripe für{' '}
-                <strong className="text-emerald-300">
-                  {Number(game.min_price).toFixed(2).replace('.', ',')} €
-                </strong>
-                , um sofort im Browser zu spielen & alle Downloads freizuschalten.
+                Schalte dieses Indie-Spiel direkt mit{' '}
+                <strong className="text-amber-300">
+                  {finalPriceCoins.toLocaleString('de-DE')} 🪙 MichCoins
+                </strong>{' '}
+                ({finalPriceEur.toFixed(2).replace('.', ',')} € Wert) frei — sofort spielbar ohne Stripe-Umweg!
               </p>
+              <div className="text-[11px] font-bold text-zinc-400">
+                Dein Kontostand:{' '}
+                <span className={coinsBalance >= finalPriceCoins ? 'text-emerald-300' : 'text-amber-300'}>
+                  {coinsBalance.toLocaleString('de-DE')} 🪙
+                </span>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={() => handleStartGameCheckout()}
               disabled={buyingGame}
-              className="w-full py-3.5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25 cursor-pointer transition-transform hover:scale-[1.02] disabled:opacity-50"
+              className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-amber-500/20 cursor-pointer transition-transform hover:scale-[1.02] disabled:opacity-50"
             >
               {buyingGame ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Leite zu Stripe weiter...</span>
+                  <span>Schalte frei...</span>
                 </>
               ) : (
                 <>
-                  <CreditCard className="w-4 h-4" />
-                  <span>
-                    Jetzt kaufen ({finalPriceEur.toFixed(2).replace('.', ',')} €)
-                  </span>
+                  <span>🪙 Mit MichCoins kaufen ({finalPriceCoins.toLocaleString('de-DE')} 🪙)</span>
                 </>
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleStartGameCheckout(undefined, true)}
-              disabled={buyingGame}
-              className="w-full py-2.5 px-4 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/40 text-pink-200 font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+            {coinsBalance < finalPriceCoins && (
+              <Link
+                href="/shop"
+                className="w-full py-2.5 px-4 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 font-extrabold text-xs flex items-center justify-center gap-2 transition-all"
+              >
+                <span>💳 Zu wenig Coins? Im MichCoins-Shop aufladen →</span>
+              </Link>
+            )}
+
+            <Link
+              href="/gift"
+              className="w-full py-2.5 px-4 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/40 text-pink-200 font-extrabold text-xs flex items-center justify-center gap-2 transition-all"
             >
-              <span>🎁 Als Geschenk kaufen (Gift-Link)</span>
-            </button>
+              <span>🎁 An einen Freund verschenken</span>
+            </Link>
 
             {isOwner && (
               <button
@@ -996,7 +1047,7 @@ export default function GameHubClient({
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-400">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Sichere Stripe-Zahlung • Sofortiger Zugang</span>
+              <span>Sofortige Freischaltung per MichCoins • Inkl. Creator-Code Support</span>
             </div>
           </div>
         </div>
@@ -1781,11 +1832,10 @@ export default function GameHubClient({
                     type="button"
                     onClick={() => handleStartGameCheckout()}
                     disabled={buyingGame}
-                    className="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
+                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
                   >
-                    <CreditCard className="w-4 h-4" />
                     <span>
-                      Vollversion kaufen ({finalPriceEur.toFixed(2).replace('.', ',')} €)
+                      🪙 Mit MichCoins kaufen ({finalPriceCoins.toLocaleString('de-DE')} 🪙)
                       {hasDiscount ? ` · -${discountPercent}%` : ''}
                     </span>
                   </button>
@@ -2062,20 +2112,19 @@ export default function GameHubClient({
           ) : requiresPurchase ? (
             <div className="text-center py-12 space-y-4">
               <p className="text-sm text-zinc-300">
-                Kaufe dieses Spiel für{' '}
-                <strong className="text-emerald-300">
-                  {Number(game.min_price).toFixed(2).replace('.', ',')} €
-                </strong>
-                , um alle Downloads freizuschalten.
+                Schalte dieses Spiel mit{' '}
+                <strong className="text-amber-300">
+                  {finalPriceCoins.toLocaleString('de-DE')} 🪙 MichCoins
+                </strong>{' '}
+                ({finalPriceEur.toFixed(2).replace('.', ',')} €) frei, um alle Downloads zu nutzen.
               </p>
               <button
                 type="button"
                 onClick={() => handleStartGameCheckout()}
                 disabled={buyingGame}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs shadow-lg cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-black font-black text-xs shadow-lg cursor-pointer"
               >
-                <CreditCard className="w-4 h-4" />
-                <span>Jetzt kaufen ({Number(game.min_price).toFixed(2).replace('.', ',')} €)</span>
+                <span>🪙 Jetzt kaufen ({finalPriceCoins.toLocaleString('de-DE')} 🪙)</span>
               </button>
             </div>
           ) : requiresBetaKey ? (
@@ -2176,7 +2225,7 @@ export default function GameHubClient({
             </div>
 
             <p className="text-xs text-zinc-300 leading-relaxed">
-              Dieses Spiel ist kostenlos spielbar! Wenn es dir gefällt, kannst du den Entwickler freiwillig über Stripe unterstützen:
+              Dieses Spiel ist kostenlos spielbar! Wenn es dir gefällt, kannst du den Entwickler freiwillig mit <strong>MichCoins</strong> unterstützen (1 € = 100 🪙):
             </p>
 
             {/* Quick Amount Buttons */}
@@ -2219,18 +2268,17 @@ export default function GameHubClient({
                 type="button"
                 onClick={() => handleStartGameCheckout(Number(pwywAmount))}
                 disabled={buyingGame || Number(pwywAmount) < 1}
-                className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
               >
                 {buyingGame ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Leite zu Stripe weiter...</span>
+                    <span>Sende MichCoins...</span>
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-4 h-4" />
                     <span>
-                      Mit Stripe unterstützen ({Number(pwywAmount || 0).toFixed(2).replace('.', ',')} €)
+                      🪙 Mit {euroToMichCoins(Number(pwywAmount || 0)).toLocaleString('de-DE')} 🪙 unterstützen
                     </span>
                   </>
                 )}
@@ -2274,7 +2322,7 @@ export default function GameHubClient({
             <div className="space-y-1.5">
               <h3 className="text-2xl font-black text-white">{game.title}</h3>
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-                Dir gefällt die Demo? Schalte jetzt die komplette Vollversion inklusive aller Level & Downloads sicher über Stripe frei!
+                Dir gefällt die Demo? Schalte jetzt die komplette Vollversion inklusive aller Level & Downloads direkt mit <strong>MichCoins</strong> frei!
               </p>
             </div>
 
@@ -2283,11 +2331,11 @@ export default function GameHubClient({
               <div className="flex items-center gap-2">
                 {hasDiscount && (
                   <span className="text-xs line-through text-zinc-500">
-                    {basePriceEur.toFixed(2).replace('.', ',')} €
+                    {euroToMichCoins(basePriceEur).toLocaleString('de-DE')} 🪙
                   </span>
                 )}
-                <span className="text-xl font-black text-emerald-300">
-                  {finalPriceEur.toFixed(2).replace('.', ',')} €
+                <span className="text-xl font-black text-amber-300">
+                  {finalPriceCoins.toLocaleString('de-DE')} 🪙
                 </span>
               </div>
             </div>
@@ -2295,19 +2343,18 @@ export default function GameHubClient({
             <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={() => handleStartGameCheckout(undefined, false)}
+                onClick={() => handleStartGameCheckout(undefined)}
                 disabled={buyingGame}
-                className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl cursor-pointer disabled:opacity-50"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl cursor-pointer disabled:opacity-50"
               >
                 {buyingGame ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Leite zu Stripe weiter...</span>
+                    <span>Schalte frei...</span>
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-4 h-4" />
-                    <span>Jetzt freischalten ({finalPriceEur.toFixed(2).replace('.', ',')} €)</span>
+                    <span>🪙 Jetzt freischalten ({finalPriceCoins.toLocaleString('de-DE')} 🪙)</span>
                   </>
                 )}
               </button>

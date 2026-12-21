@@ -2439,9 +2439,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             <div className="space-y-4">
               <div className="bg-black/30 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="text-sm font-bold text-white block">Kaufpreis in Euro (€)</span>
+                  <span className="text-sm font-bold text-white block">Kaufpreis in Euro / MichCoins</span>
                   <span className="text-xs text-zinc-400">
-                    Spieler müssen diesen Betrag über Stripe bezahlen, um dein Spiel zu starten & herunterzuladen.
+                    Spieler schalten dein Spiel direkt mit MichCoins frei (1 € = 100 🪙, z. B. 14,99 € = 1.499 🪙) – ganz ohne Stripe.
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -2529,11 +2529,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 <label className="flex items-center justify-between gap-4 cursor-pointer">
                   <div>
                     <span className="text-sm font-extrabold text-white block">
-                      🔐 Demo gratis, Vollversion per Stripe (In-Game Upgrade)
+                      🔐 Demo gratis, Vollversion per MichCoins (In-Game Upgrade)
                     </span>
                     <span className="text-xs text-zinc-300 block mt-0.5">
                       Erlaubt Spielern, dein HTML5-Spiel als Demo im Browser zu starten. Sobald dein Spiel im Code{' '}
-                      <code className="text-emerald-300">MICH_OPEN_CHECKOUT</code> sendet, öffnet sich automatisch der Stripe-Kauf-Dialog!
+                      <code className="text-emerald-300">MICH_OPEN_CHECKOUT</code> sendet, öffnet sich automatisch der MichCoins-Kauf-Dialog!
                     </span>
                   </div>
                   <input
@@ -2581,7 +2581,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               <div>
                 <span className="text-sm font-bold text-white block">Vorgeschlagene Spende (€)</span>
                 <span className="text-xs text-zinc-400">
-                  Spieler können gratis spielen oder dir über Stripe einen beliebigen Betrag spenden.
+                  Spieler können gratis spielen oder dir freiwillig MichCoins spenden (1 € = 100 🪙).
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">

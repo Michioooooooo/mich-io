@@ -11,6 +11,7 @@ import { getGameBetaConfig } from '@/lib/betaKeysStore';
 import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
 import { getGameReleaseAt, getCountdownParts, getGameDemoOnlyComingSoon } from '@/lib/releaseScheduleStore';
 import { isFileMarkedDemo } from '@/lib/demoUpgradeStore';
+import { euroToMichCoins } from '@/lib/gamePurchasesStore';
 
 interface GameCardProps {
   game: Game;
@@ -85,7 +86,7 @@ export default function GameCard({ game }: GameCardProps) {
       ? 'Free'
       : game.pricing_type === 'pwyw'
       ? 'Pay what you want'
-      : `${finalPrice.toFixed(2).replace('.', ',')} €`;
+      : `${finalPrice.toFixed(2).replace('.', ',')} € · ${euroToMichCoins(finalPrice).toLocaleString('de-DE')} 🪙`;
 
   return (
     <Link

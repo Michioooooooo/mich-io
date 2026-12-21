@@ -1,7 +1,19 @@
 'use client';
 
+import { spendCoins, playCoinSound } from '@/lib/coinsStore';
+import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
+import { syncStateToSupabaseAccount } from '@/lib/accountSync';
+
 const PURCHASED_GAMES_KEY = 'mich_purchased_games_v1';
 const CLAIMED_GAME_SESSIONS_KEY = 'mich_claimed_game_sessions_v1';
+
+export const COINS_PER_EURO = 100;
+
+export function euroToMichCoins(priceEur: number): number {
+  const num = Number(priceEur) || 0;
+  if (num <= 0) return 0;
+  return Math.max(10, Math.round(num * COINS_PER_EURO));
+}
 
 export function getPurchasedGameIds(): string[] {
   if (typeof window === 'undefined') return [];
@@ -70,4 +82,30 @@ export function isGameSessionClaimed(sessionId: string): boolean {
   } catch {
     return false;
   }
+}
+
+export async function purchaseGameWithCoins(
+  supabase: any,
+  gameId: string,
+  coinsCost: number
+): Promise<{ success: boolean; error?: string }> {
+  if (!gameId) return { success: false, error: 'Spiel nicht gefunden.' };
+  if (hasPurchasedGame(gameId)) return { success: true };
+
+  const cost = Math.max(0, Math.round(coinsCost));
+  if (cost > 0) {
+    const res = spendCoins(cost);
+    if (!res.success) {
+      return {
+        success: false,
+        error: `Nicht genug MichCoins! Du brauchst ${cost.toLocaleString('de-DE')} 🪙 (Kontostand: ${res.balance.toLocaleString('de-DE')} 🪙).`,
+      };
+    }
+    await recordCreatorPurchaseSupport(supabase, cost);
+  }
+
+  markGamePurchased(gameId, `coins-${Date.now()}`);
+  playCoinSound();
+  await syncStateToSupabaseAccount();
+  return { success: true };
 }
