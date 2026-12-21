@@ -558,11 +558,14 @@ create table if not exists public.marketplace_assets (
   tags text[] default '{}'::text[],
   file_name text default 'asset.txt',
   code_content text default '',
+  image_url text,
   external_url text,
   preview_gradient text,
   downloads_count integer default 0,
   created_at timestamptz default timezone('utc', now()) not null
 );
+
+alter table public.marketplace_assets add column if not exists image_url text;
 
 alter table public.marketplace_assets enable row level security;
 

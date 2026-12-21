@@ -26,6 +26,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Image as ImageIcon,
   Loader2,
   Play,
   Plus,
@@ -58,6 +59,7 @@ export default function AssetsMarketplacePage() {
   // Modal Preview / Code Viewer
   const [inspectAsset, setInspectAsset] = useState<MarketplaceAsset | null>(null);
   const [previewMode, setPreviewMode] = useState<'code' | 'live'>('code');
+  const [pixelatedPreview, setPixelatedPreview] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Publish Form
@@ -70,6 +72,8 @@ export default function AssetsMarketplacePage() {
   const [pubTags, setPubTags] = useState('HTML5, Canvas, Indie');
   const [pubFileName, setPubFileName] = useState('mein-template.html');
   const [pubCode, setPubCode] = useState('');
+  const [pubImageFile, setPubImageFile] = useState<File | null>(null);
+  const [pubImagePreview, setPubImagePreview] = useState<string | null>(null);
   const [pubExternalUrl, setPubExternalUrl] = useState('');
   const [publishing, setPublishing] = useState(false);
 
@@ -146,7 +150,24 @@ export default function AssetsMarketplacePage() {
     }
   };
 
-  const handleDownload = (asset: MarketplaceAsset) => {
+  const handleDownload = async (asset: MarketplaceAsset) => {
+    if (asset.imageUrl && !asset.codeContent.trim()) {
+      try {
+        const res = await fetch(asset.imageUrl);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = asset.fileName || 'sprite.png';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('success', `⬇️ ${asset.fileName} heruntergeladen!`);
+        return;
+      } catch {
+        window.open(asset.imageUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+    }
     if (asset.externalUrl && !asset.codeContent.trim()) {
       window.open(asset.externalUrl, '_blank', 'noopener,noreferrer');
       return;
@@ -159,6 +180,19 @@ export default function AssetsMarketplacePage() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('success', `⬇️ ${asset.fileName} heruntergeladen!`);
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPubImageFile(file);
+    setPubImagePreview(URL.createObjectURL(file));
+    if (!pubCode.trim() && pubCategory === 'template') {
+      setPubCategory('sprite');
+      setPubIcon('👾');
+      setPubTags('PNG, Sprite, PixelArt, 2D');
+    }
+    setPubFileName(file.name);
   };
 
   const handleCopy = (asset: MarketplaceAsset) => {
@@ -176,6 +210,27 @@ export default function AssetsMarketplacePage() {
     }
     setPublishing(true);
     try {
+      let uploadedImageUrl: string | undefined = undefined;
+      if (pubImageFile) {
+        const safeName = pubImageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `assets/${user.id}/${Date.now()}-${safeName}`;
+        const { error: upErr } = await supabase.storage
+          .from('game-media')
+          .upload(path, pubImageFile, { upsert: true });
+
+        if (!upErr) {
+          const { data: pubUrlData } = supabase.storage.from('game-media').getPublicUrl(path);
+          uploadedImageUrl = pubUrlData.publicUrl;
+        } else {
+          // Fallback to base64 Data-URL if storage policy rejects upload
+          uploadedImageUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.readAsDataURL(pubImageFile);
+          });
+        }
+      }
+
       const res = await publishMarketplaceAsset(supabase, {
         title: pubTitle,
         description: pubDesc,
@@ -192,6 +247,7 @@ export default function AssetsMarketplacePage() {
           .filter(Boolean),
         fileName: pubFileName,
         codeContent: pubCode,
+        imageUrl: uploadedImageUrl,
         externalUrl: pubExternalUrl,
       });
 
@@ -200,6 +256,8 @@ export default function AssetsMarketplacePage() {
         setPubTitle('');
         setPubDesc('');
         setPubCode('');
+        setPubImageFile(null);
+        setPubImagePreview(null);
         setPubExternalUrl('');
         setSection('all');
         showToast('success', `🚀 „${res.asset.title}“ ist jetzt im Marktplatz live!`);
@@ -579,14 +637,62 @@ export default function AssetsMarketplacePage() {
 
             <div className="space-y-4">
               <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-violet-300" />
+                  <span>PNG / Sprite-Sheet / Bild hochladen</span>
+                </label>
+                <div className="rounded-2xl bg-[#0b0b14] border border-dashed border-white/15 p-4 space-y-3">
+                  {pubImagePreview ? (
+                    <div className="flex items-center gap-4">
+                      <div className="w-24 h-24 rounded-xl border border-white/15 bg-[radial-gradient(#ffffff22_1px,transparent_1px)] [background-size:10px_10px] flex items-center justify-center overflow-hidden p-1.5 shrink-0">
+                        <img
+                          src={pubImagePreview}
+                          alt="Sprite Vorschau"
+                          className="max-w-full max-h-full object-contain [image-rendering:pixelated]"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-xs font-black text-white truncate">
+                          {pubImageFile?.name}
+                        </div>
+                        <div className="text-[11px] text-emerald-300 font-semibold">
+                          ✓ Bild bereit zum Veröffentlichen
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPubImageFile(null);
+                            setPubImagePreview(null);
+                          }}
+                          className="text-[11px] text-red-300 hover:underline cursor-pointer"
+                        >
+                          Bild entfernen
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Lade PNG-Sprites, Charakter-Sheets, Tilesets, Hintergründe oder ein Vorschaubild hoch (.png, .webp, .gif, .jpg, .svg).
+                    </p>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                    onChange={handleImageSelect}
+                    className="block w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-violet-500/20 file:text-violet-200 hover:file:bg-violet-500/30 cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                  Code / HTML5-Template / SVG / JSON
+                  Optional: Code / HTML5-Template / SVG / JSON
                 </label>
                 <textarea
-                  rows={11}
+                  rows={6}
                   value={pubCode}
                   onChange={(e) => setPubCode(e.target.value)}
-                  placeholder="<!DOCTYPE html> ... oder JS/CSS/SVG Code einfügen"
+                  placeholder="<!DOCTYPE html> ... oder JS/CSS/SVG Code (bei reinem PNG-Sprite leer lassen)"
                   className="w-full bg-[#0b0b14] border border-white/10 rounded-xl p-3.5 text-xs font-mono text-emerald-200 focus:outline-none focus:border-indigo-400"
                 />
               </div>
@@ -724,6 +830,16 @@ export default function AssetsMarketplacePage() {
                       </div>
 
                       <div className="p-5 space-y-3">
+                        {asset.imageUrl && (
+                          <div className="w-full h-36 rounded-2xl border border-white/10 bg-[#0b0b14] bg-[radial-gradient(#ffffff1e_1px,transparent_1px)] [background-size:12px_12px] flex items-center justify-center overflow-hidden p-2">
+                            <img
+                              src={asset.imageUrl}
+                              alt={asset.title}
+                              className="max-w-full max-h-full object-contain [image-rendering:pixelated]"
+                            />
+                          </div>
+                        )}
+
                         <p className="text-xs text-zinc-300 leading-relaxed line-clamp-3">
                           {asset.description}
                         </p>
@@ -777,7 +893,11 @@ export default function AssetsMarketplacePage() {
                             className="flex-1 py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Code2 className="w-3.5 h-3.5 text-indigo-300" />
-                            <span>Code &amp; Vorschau</span>
+                            <span>
+                              {asset.imageUrl && !asset.codeContent
+                                ? 'Bild & Download'
+                                : 'Code & Vorschau'}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -815,7 +935,7 @@ export default function AssetsMarketplacePage() {
                             <Sparkles className="w-3.5 h-3.5" />
                             <span>
                               {isFree
-                                ? 'Gratis holen & Code öffnen'
+                                ? 'Gratis holen & öffnen'
                                 : `Für ${asset.priceCoins} 🪙 freischalten`}
                             </span>
                           </button>
@@ -906,6 +1026,37 @@ export default function AssetsMarketplacePage() {
                 </div>
               )}
 
+              {inspectAsset.imageUrl && (
+                <div className="rounded-2xl border border-white/15 bg-[#090910] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-violet-200 flex items-center gap-1.5">
+                      <ImageIcon className="w-4 h-4" />
+                      <span>PNG / Sprite-Vorschau</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPixelatedPreview((p) => !p)}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                        pixelatedPreview
+                          ? 'bg-violet-500/25 border-violet-400/40 text-violet-200'
+                          : 'bg-white/5 border-white/10 text-zinc-400'
+                      }`}
+                    >
+                      {pixelatedPreview ? 'Pixel-Art scharf: AN' : 'Pixel-Art scharf: AUS'}
+                    </button>
+                  </div>
+                  <div className="h-64 rounded-xl border border-white/10 bg-[radial-gradient(#ffffff20_1px,transparent_1px)] [background-size:14px_14px] flex items-center justify-center overflow-hidden p-4">
+                    <img
+                      src={inspectAsset.imageUrl}
+                      alt={inspectAsset.title}
+                      className={`max-w-full max-h-full object-contain ${
+                        pixelatedPreview ? '[image-rendering:pixelated]' : ''
+                      }`}
+                    />
+                  </div>
+                </div>
+              )}
+
               {previewMode === 'live' && inspectAsset.fileName.endsWith('.html') ? (
                 <div className="rounded-2xl overflow-hidden border border-white/15 bg-black h-[460px]">
                   <iframe
@@ -916,9 +1067,15 @@ export default function AssetsMarketplacePage() {
                   />
                 </div>
               ) : ownedIds.includes(inspectAsset.id) || inspectAsset.priceCoins === 0 ? (
-                <pre className="rounded-2xl bg-[#090910] border border-white/10 p-4 text-xs font-mono text-emerald-200 overflow-x-auto max-h-[440px] leading-relaxed">
-                  {inspectAsset.codeContent || '// Externer Download-Link verfügbar'}
-                </pre>
+                inspectAsset.codeContent ? (
+                  <pre className="rounded-2xl bg-[#090910] border border-white/10 p-4 text-xs font-mono text-emerald-200 overflow-x-auto max-h-[440px] leading-relaxed">
+                    {inspectAsset.codeContent}
+                  </pre>
+                ) : !inspectAsset.imageUrl ? (
+                  <div className="rounded-2xl bg-[#090910] border border-white/10 p-4 text-xs text-zinc-300">
+                    Externer Download-Link verfügbar.
+                  </div>
+                ) : null
               ) : (
                 <div className="rounded-2xl bg-black/40 border border-amber-400/30 p-8 text-center space-y-3">
                   <p className="text-sm font-bold text-zinc-200">

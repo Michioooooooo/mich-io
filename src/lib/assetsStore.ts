@@ -19,6 +19,7 @@ export interface MarketplaceAsset {
   tags: string[];
   fileName: string;
   codeContent: string;
+  imageUrl?: string;
   externalUrl?: string;
   previewGradient: string;
   downloadsCount: number;
@@ -581,6 +582,7 @@ export async function fetchMarketplaceAssets(supabase: any): Promise<Marketplace
         tags: Array.isArray(row.tags) ? row.tags : [],
         fileName: row.file_name || 'asset.txt',
         codeContent: row.code_content || '',
+        imageUrl: row.image_url || undefined,
         externalUrl: row.external_url || undefined,
         previewGradient: row.preview_gradient || 'from-indigo-500/20 via-slate-800 to-slate-900',
         downloadsCount: Number(row.downloads_count || 0),
@@ -621,14 +623,18 @@ export async function publishMarketplaceAsset(
     tags: string[];
     fileName: string;
     codeContent: string;
+    imageUrl?: string;
     externalUrl?: string;
   }
 ): Promise<{ ok: boolean; asset?: MarketplaceAsset; error?: string }> {
   if (!input.title.trim() || input.title.trim().length < 3) {
     return { ok: false, error: 'Bitte gib einen Titel mit mindestens 3 Zeichen ein.' };
   }
-  if (!input.codeContent.trim() && !input.externalUrl?.trim()) {
-    return { ok: false, error: 'Bitte füge Code/Inhalt oder eine externe Download-URL hinzu.' };
+  if (!input.codeContent.trim() && !input.imageUrl?.trim() && !input.externalUrl?.trim()) {
+    return {
+      ok: false,
+      error: 'Bitte lade ein PNG/Bild hoch, füge Code/Inhalt ein oder gib eine Download-URL an.',
+    };
   }
 
   const gradients: Record<AssetCategory, string> = {
@@ -653,6 +659,7 @@ export async function publishMarketplaceAsset(
     tags: input.tags.filter(Boolean).slice(0, 6),
     fileName: input.fileName.trim() || 'asset.txt',
     codeContent: input.codeContent,
+    imageUrl: input.imageUrl?.trim() || undefined,
     externalUrl: input.externalUrl?.trim() || undefined,
     previewGradient: gradients[input.category],
     downloadsCount: 0,
@@ -677,6 +684,7 @@ export async function publishMarketplaceAsset(
       tags: newAsset.tags,
       file_name: newAsset.fileName,
       code_content: newAsset.codeContent,
+      image_url: newAsset.imageUrl || null,
       external_url: newAsset.externalUrl || null,
       preview_gradient: newAsset.previewGradient,
       downloads_count: 0,
