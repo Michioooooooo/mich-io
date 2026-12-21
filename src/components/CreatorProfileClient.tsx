@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client';
 import GameCard from '@/components/GameCard';
 import ProfileTrophyShowcase from '@/components/ProfileTrophyShowcase';
 import CreatorHeaderIdentity from '@/components/CreatorHeaderIdentity';
+import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
+import { getEquippedProfileEffectItem, type ProfileEffectKind } from '@/lib/coinsStore';
 import { Profile, Game } from '@/types/database';
 import {
   fetchCreatorFollowState,
@@ -45,7 +47,17 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [togglingFollow, setTogglingFollow] = useState(false);
   const [friendship, setFriendship] = useState<FriendshipRecord | null>(null);
   const [togglingFriend, setTogglingFriend] = useState(false);
+  const [profileEffectKind, setProfileEffectKind] = useState<ProfileEffectKind | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const syncEffect = () => {
+      setProfileEffectKind(getEquippedProfileEffectItem()?.effectKind || null);
+    };
+    syncEffect();
+    window.addEventListener('mich-coins-updated', syncEffect);
+    return () => window.removeEventListener('mich-coins-updated', syncEffect);
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -193,8 +205,9 @@ export default function CreatorProfileClient({ username }: { username: string })
 
       {/* Main Bento Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 sm:-mt-24 relative z-10 space-y-6">
-        <div className="bg-[#13131f]/90 backdrop-blur-xl border border-white/12 rounded-3xl p-6 sm:p-8 shadow-2xl">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="relative overflow-hidden bg-[#13131f]/90 backdrop-blur-xl border border-white/12 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          {isOwner && <ProfileParticlesOverlay effectKind={profileEffectKind} />}
+          <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <CreatorHeaderIdentity
               profile={profile}
               isOwner={isOwner}

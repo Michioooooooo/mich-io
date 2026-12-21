@@ -34,6 +34,7 @@ import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { getWinterEventState } from '@/lib/winterEventStore';
 import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
 import SupportCreatorBar from '@/components/SupportCreatorBar';
+import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import {
   Snowflake,
   Coins,
@@ -54,6 +55,7 @@ import {
   Tv,
   Wand2,
   PackageOpen,
+  Volume2,
 } from 'lucide-react';
 
 interface SimpleGame {
@@ -71,11 +73,27 @@ export default function MichShopPage() {
     frameId: string | null;
     titleId: string | null;
     nameGlowId: string | null;
-  }>({ frameId: null, titleId: null, nameGlowId: null });
+    profileEffectId: string | null;
+    soundPackId: string | null;
+  }>({
+    frameId: null,
+    titleId: null,
+    nameGlowId: null,
+    profileEffectId: null,
+    soundPackId: null,
+  });
   const [xpBoostActive, setXpBoostActive] = useState(false);
   const [canClaimDaily, setCanClaimDaily] = useState(false);
   const [filter, setFilter] = useState<
-    'all' | 'frame' | 'title' | 'name_glow' | 'game_theme' | 'gadget' | 'boost'
+    | 'all'
+    | 'frame'
+    | 'title'
+    | 'name_glow'
+    | 'profile_effect'
+    | 'sound_pack'
+    | 'game_theme'
+    | 'gadget'
+    | 'boost'
   >('all');
   const [sectionTab, setSectionTab] = useState<'all' | 'coins' | 'mystery' | 'cosmetics'>('all');
   const [gamesList, setGamesList] = useState<SimpleGame[]>([]);
@@ -84,7 +102,6 @@ export default function MichShopPage() {
   const [isOpeningBox, setIsOpeningBox] = useState(false);
   const [boxResult, setBoxResult] = useState<{ rewardTitle: string; rewardIcon: string } | null>(null);
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
-  const [packQuantities, setPackQuantities] = useState<Record<string, number>>({});
   const [isPro, setIsPro] = useState(false);
   const [canClaimProLoot, setCanClaimProLoot] = useState(false);
   const [isShopFrozen, setIsShopFrozen] = useState(false);
@@ -217,12 +234,11 @@ export default function MichShopPage() {
   }, [supabase]);
 
   const handleBuyCoinPack = async (pack: CoinPack) => {
-    const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
     const paymentLink = STRIPE_PAYMENT_LINKS.coinPacks[pack.id];
     if (paymentLink && paymentLink.startsWith('http')) {
       try {
         localStorage.setItem('mich_pending_pack_id', pack.id);
-        localStorage.setItem('mich_pending_pack_qty', String(qty));
+        localStorage.setItem('mich_pending_pack_qty', '1');
       } catch {}
       window.location.href = paymentLink;
       return;
@@ -232,7 +248,7 @@ export default function MichShopPage() {
       const res = await fetch('/api/stripe/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ packId: pack.id, quantity: qty }),
+        body: JSON.stringify({ packId: pack.id, quantity: 1 }),
       });
       const data = await res.json();
       if (res.ok && data.url) {
@@ -336,6 +352,8 @@ export default function MichShopPage() {
   const activeFrame = SHOP_ITEMS.find((i) => i.id === equipped.frameId);
   const activeTitle = SHOP_ITEMS.find((i) => i.id === equipped.titleId);
   const activeGlow = SHOP_ITEMS.find((i) => i.id === equipped.nameGlowId);
+  const activeEffect = SHOP_ITEMS.find((i) => i.id === equipped.profileEffectId);
+  const activeSoundPack = SHOP_ITEMS.find((i) => i.id === equipped.soundPackId);
 
   if (isShopFrozen) {
     return (
@@ -430,8 +448,9 @@ export default function MichShopPage() {
         </div>
 
         {/* Right Live Equipped Look Preview */}
-        <div className="lg:col-span-4 rounded-3xl bg-[#141422]/95 border border-white/10 p-6 shadow-2xl flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between">
+        <div className="relative overflow-hidden lg:col-span-4 rounded-3xl bg-[#141422]/95 border border-white/10 p-6 shadow-2xl flex flex-col justify-between gap-4">
+          <ProfileParticlesOverlay effectKind={activeEffect?.effectKind} />
+          <div className="relative z-10 flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-zinc-400">
               Dein aktueller Look
             </span>
@@ -440,7 +459,7 @@ export default function MichShopPage() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-4 bg-black/35 border border-white/10 rounded-2xl p-4">
+          <div className="relative z-10 flex items-center gap-4 bg-black/35 border border-white/10 rounded-2xl p-4">
             <div
               className={`w-16 h-16 rounded-full bg-[#222234] flex items-center justify-center text-white shrink-0 ${
                 activeFrame?.frameClass || 'border border-white/20'
@@ -455,17 +474,29 @@ export default function MichShopPage() {
               <div className="text-xs font-bold text-amber-300 truncate">
                 {activeTitle ? `${activeTitle.icon} ${activeTitle.name}` : 'Noch kein Titel'}
               </div>
-              {xpBoostActive && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">
-                  <Zap className="w-2.5 h-2.5" /> 2x XP aktiv
-                </span>
-              )}
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {activeEffect && (
+                  <span className="text-[10px] font-bold text-sky-200 bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 rounded-full">
+                    {activeEffect.icon} {activeEffect.name}
+                  </span>
+                )}
+                {activeSoundPack && (
+                  <span className="text-[10px] font-bold text-purple-200 bg-purple-500/15 border border-purple-400/30 px-2 py-0.5 rounded-full">
+                    {activeSoundPack.icon} {activeSoundPack.name}
+                  </span>
+                )}
+                {xpBoostActive && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">
+                    <Zap className="w-2.5 h-2.5" /> 2x XP aktiv
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
           <Link
             href="/premium"
-            className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400/15 to-cyan-400/15 hover:from-amber-400/25 hover:to-cyan-400/25 border border-amber-400/30 text-xs font-black text-amber-200 text-center transition-all"
+            className="relative z-10 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400/15 to-cyan-400/15 hover:from-amber-400/25 hover:to-cyan-400/25 border border-amber-400/30 text-xs font-black text-amber-200 text-center transition-all"
           >
             👑 mich.io PRO &amp; 💎 TEAM VIP ansehen →
           </Link>
@@ -580,13 +611,12 @@ export default function MichShopPage() {
             {COIN_PACKS.map((pack) => {
               const isBuying = buyingPackId === pack.id;
               const canClaimFree = !claimedFreePackIds.includes(pack.id);
-              const qty = Math.max(1, Math.min(100, packQuantities[pack.id] || 1));
               const eventActive = saleEvent.enabled && saleEvent.discountPercent > 0;
               const finalCents = eventActive
                 ? Math.max(50, Math.round(pack.priceCents * (1 - saleEvent.discountPercent / 100)))
                 : pack.priceCents;
-              const totalDisplay = `${((finalCents * qty) / 100).toFixed(2).replace('.', ',')} €`;
-              const totalCoins = canClaimFree ? pack.coins : pack.coins * qty;
+              const totalDisplay = `${(finalCents / 100).toFixed(2).replace('.', ',')} €`;
+              const totalCoins = pack.coins;
 
               return (
                 <div
@@ -632,34 +662,15 @@ export default function MichShopPage() {
                       <span>Gratis abholen (0,00 €)</span>
                     </button>
                   ) : (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-2.5 py-1">
-                        <button
-                          type="button"
-                          onClick={() => setPackQuantities((prev) => ({ ...prev, [pack.id]: Math.max(1, (prev[pack.id] || 1) - 1) }))}
-                          className="w-6 h-6 rounded bg-white/10 text-white font-black text-xs cursor-pointer"
-                        >
-                          −
-                        </button>
-                        <span className="text-xs font-black text-white">{qty}x</span>
-                        <button
-                          type="button"
-                          onClick={() => setPackQuantities((prev) => ({ ...prev, [pack.id]: Math.min(100, (prev[pack.id] || 1) + 1) }))}
-                          className="w-6 h-6 rounded bg-white/10 text-white font-black text-xs cursor-pointer"
-                        >
-                          +
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleBuyCoinPack(pack)}
-                        disabled={!!buyingPackId}
-                        className="w-full py-2.5 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                      >
-                        {isBuying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
-                        <span>Kaufen ({totalDisplay})</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleBuyCoinPack(pack)}
+                      disabled={!!buyingPackId}
+                      className="w-full py-2.5 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isBuying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                      <span>Kaufen ({totalDisplay})</span>
+                    </button>
                   )}
                 </div>
               );
@@ -713,6 +724,8 @@ export default function MichShopPage() {
               { id: 'frame' as const, label: 'Avatar-Rahmen', icon: Crown },
               { id: 'name_glow' as const, label: 'Leuchtende Namen', icon: Wand2 },
               { id: 'title' as const, label: 'Gamer-Titel', icon: Coins },
+              { id: 'profile_effect' as const, label: 'Profil-Effekte', icon: Sparkles },
+              { id: 'sound_pack' as const, label: 'Sound-Packs', icon: Volume2 },
               { id: 'game_theme' as const, label: 'Spiel-Themes', icon: ShoppingBag },
               { id: 'gadget' as const, label: 'Player & XP-Gadgets', icon: Tv },
               { id: 'boost' as const, label: 'Game-Boosts', icon: Rocket },
@@ -741,7 +754,9 @@ export default function MichShopPage() {
               const isEquipped =
                 (item.type === 'frame' && equipped.frameId === item.id) ||
                 (item.type === 'title' && equipped.titleId === item.id) ||
-                (item.type === 'name_glow' && equipped.nameGlowId === item.id);
+                (item.type === 'name_glow' && equipped.nameGlowId === item.id) ||
+                (item.type === 'profile_effect' && equipped.profileEffectId === item.id) ||
+                (item.type === 'sound_pack' && equipped.soundPackId === item.id);
               const rarity = RARITY_CONFIG[item.rarity];
               const canAfford = balance >= item.price;
 
@@ -818,6 +833,24 @@ export default function MichShopPage() {
                         <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-black font-black text-xs">
                           🚀 24h SPOTLIGHT
                         </span>
+                      )}
+                      {item.type === 'profile_effect' && (
+                        <div className="relative w-full h-full rounded-xl bg-[#11111e] border border-white/10 flex items-center justify-center overflow-hidden">
+                          <ProfileParticlesOverlay effectKind={item.effectKind} />
+                          <span className="relative z-10 text-xs font-black text-white px-3 py-1 rounded-full bg-black/55 border border-white/15">
+                            {item.icon} LIVE-PARTIKEL
+                          </span>
+                        </div>
+                      )}
+                      {item.type === 'sound_pack' && (
+                        <button
+                          type="button"
+                          onClick={() => playCoinSound(item.soundPackId)}
+                          className="px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/35 text-purple-100 font-black text-xs flex items-center gap-2 cursor-pointer transition-all"
+                        >
+                          <Volume2 className="w-4 h-4 text-purple-300" />
+                          <span>{item.icon} Sound anhören</span>
+                        </button>
                       )}
                     </div>
 

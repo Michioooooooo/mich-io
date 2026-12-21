@@ -28,6 +28,7 @@ import {
   getOwnedItemIds,
   getEquippedCosmetics,
 } from '@/lib/coinsStore';
+import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import { syncStateToSupabaseAccount } from '@/lib/accountSync';
 
 interface DashboardProfileTabProps {
@@ -73,18 +74,25 @@ export default function DashboardProfileTab({
   const equipped = getEquippedCosmetics();
   const ownedCosmetics = SHOP_ITEMS.filter(
     (item) =>
-      (item.type === 'frame' || item.type === 'title' || item.type === 'name_glow') &&
+      (item.type === 'frame' ||
+        item.type === 'title' ||
+        item.type === 'name_glow' ||
+        item.type === 'profile_effect' ||
+        item.type === 'sound_pack') &&
       ownedIds.includes(item.id)
   );
 
   const activeFrame = SHOP_ITEMS.find((i) => i.id === equipped.frameId) || null;
   const activeTitle = SHOP_ITEMS.find((i) => i.id === equipped.titleId) || null;
   const activeGlow = SHOP_ITEMS.find((i) => i.id === equipped.nameGlowId) || null;
+  const activeEffect = SHOP_ITEMS.find((i) => i.id === equipped.profileEffectId) || null;
 
   const isItemEquipped = (item: ShopItem) => {
     if (item.type === 'frame') return equipped.frameId === item.id;
     if (item.type === 'title') return equipped.titleId === item.id;
     if (item.type === 'name_glow') return equipped.nameGlowId === item.id;
+    if (item.type === 'profile_effect') return equipped.profileEffectId === item.id;
+    if (item.type === 'sound_pack') return equipped.soundPackId === item.id;
     return false;
   };
 
@@ -243,7 +251,11 @@ export default function DashboardProfileTab({
                             ? 'Rahmen'
                             : item.type === 'title'
                             ? 'Titel'
-                            : 'Name-Glow'}
+                            : item.type === 'name_glow'
+                            ? 'Name-Glow'
+                            : item.type === 'profile_effect'
+                            ? 'Profil-Effekt'
+                            : 'Sound-Pack'}
                         </div>
                       </div>
                     </div>
@@ -514,8 +526,9 @@ export default function DashboardProfileTab({
           </div>
 
           <div style={{ backgroundColor: bgColor }} className="p-4">
-            <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#11111a]/90">
-              <div className="h-24 bg-[#1a1a28] relative">
+            <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#11111a]/90">
+              <ProfileParticlesOverlay effectKind={activeEffect?.effectKind} />
+              <div className="h-24 bg-[#1a1a28] relative z-10">
                 {bannerUrl && (
                   <img src={bannerUrl} alt="Banner" className="w-full h-full object-cover" />
                 )}

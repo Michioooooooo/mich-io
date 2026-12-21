@@ -36,12 +36,14 @@ import {
   getEquippedFrameItem,
   getEquippedTitleItem,
   getEquippedNameGlowItem,
+  getEquippedProfileEffectItem,
   canClaimDailyCoins,
   claimDailyCoins,
   getExtraGameSlots,
   isGameBoosted,
   ShopItem,
 } from '@/lib/coinsStore';
+import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import { FREE_GAME_SLOT_LIMIT } from '@/lib/realMoneyItems';
 import { getUserAchievementStats } from '@/lib/achievementsStore';
 import { fetchCreatorFollowState } from '@/lib/followStore';
@@ -119,6 +121,7 @@ export default function CreatorDashboardPage() {
   const [activeFrame, setActiveFrame] = useState<ShopItem | null>(null);
   const [activeTitle, setActiveTitle] = useState<ShopItem | null>(null);
   const [activeGlow, setActiveGlow] = useState<ShopItem | null>(null);
+  const [activeEffect, setActiveEffect] = useState<ShopItem | null>(null);
   const [trophyStats, setTrophyStats] = useState({
     level: 1,
     unlockedCount: 0,
@@ -166,6 +169,7 @@ export default function CreatorDashboardPage() {
     setActiveFrame(getEquippedFrameItem());
     setActiveTitle(getEquippedTitleItem());
     setActiveGlow(getEquippedNameGlowItem());
+    setActiveEffect(getEquippedProfileEffectItem());
     const ach = getUserAchievementStats();
     setTrophyStats({
       level: ach.level,
@@ -563,8 +567,9 @@ export default function CreatorDashboardPage() {
         </div>
 
         {/* Right 4-Col Live Look & Membership Card */}
-        <div className="lg:col-span-4 rounded-3xl bg-[#141422]/95 border border-white/10 p-6 shadow-2xl flex flex-col justify-between gap-4">
-          <div className="flex items-center justify-between">
+        <div className="relative overflow-hidden lg:col-span-4 rounded-3xl bg-[#141422]/95 border border-white/10 p-6 shadow-2xl flex flex-col justify-between gap-4">
+          <ProfileParticlesOverlay effectKind={activeEffect?.effectKind} />
+          <div className="relative z-10 flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
               Dein Look &amp; Status
             </span>

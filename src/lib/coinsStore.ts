@@ -12,9 +12,20 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
   platinum: 125,
 };
 
+export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura';
+
 export interface ShopItem {
   id: string;
-  type: 'frame' | 'title' | 'boost' | 'name_glow' | 'gadget' | 'game_theme';
+  type:
+    | 'frame'
+    | 'title'
+    | 'boost'
+    | 'name_glow'
+    | 'gadget'
+    | 'game_theme'
+    | 'profile_effect'
+    | 'sound_pack';
   name: string;
   description: string;
   icon: string;
@@ -28,6 +39,8 @@ export interface ShopItem {
   glowClass?: string;
   previewBg?: string;
   previewAccent?: string;
+  effectKind?: ProfileEffectKind;
+  soundPackId?: SoundPackKind;
 }
 
 export const SHOP_ITEMS: ShopItem[] = [
@@ -391,6 +404,90 @@ export const SHOP_ITEMS: ShopItem[] = [
     price: 200,
     rarity: 'gold',
   },
+
+  // --- ANIMATED PROFILE PARTICLE EFFECTS ---
+  {
+    id: 'effect-stars',
+    type: 'profile_effect',
+    name: 'Sternenfunken-Schleier',
+    description: 'Animierte Polarsterne schweben glitzernd über deine Profil- & Vorschaukarte.',
+    icon: '✨',
+    price: 190,
+    rarity: 'silver',
+    effectKind: 'stars',
+  },
+  {
+    id: 'effect-matrix',
+    type: 'profile_effect',
+    name: 'Matrix-Code-Regen',
+    description: 'Leuchtend grüne Hacker-Symbole rieseln über dein Creator-Profil.',
+    icon: '💻',
+    price: 240,
+    rarity: 'gold',
+    effectKind: 'matrix',
+  },
+  {
+    id: 'effect-gold',
+    type: 'profile_effect',
+    name: 'Goldstaub-Sturm',
+    description: 'Funkelnde Gold-Partikel & Münzen regnen exklusiv über deine Profilkarte.',
+    icon: '🪙',
+    price: 320,
+    rarity: 'platinum',
+    effectKind: 'gold',
+  },
+  {
+    id: 'effect-sakura',
+    type: 'profile_effect',
+    name: 'Kirschblüten-Brise',
+    description: 'Zarte rosa Blütenblätter treiben animiert durch dein Profil-Layout.',
+    icon: '🌸',
+    price: 260,
+    rarity: 'gold',
+    effectKind: 'sakura',
+  },
+
+  // --- BUYABLE SOUND PACKS ---
+  {
+    id: 'sound-8bit',
+    type: 'sound_pack',
+    name: '8-Bit Arcade-Chime',
+    description: 'Klassischer Retro-Handheld Münz- und Bestätigungs-Sound.',
+    icon: '🕹️',
+    price: 110,
+    rarity: 'bronze',
+    soundPackId: 'retro',
+  },
+  {
+    id: 'sound-scifi',
+    type: 'sound_pack',
+    name: 'Sci-Fi Laser-Synth',
+    description: 'Futuristischer Neon-Synth-Klang für jede Belohnung & jeden Klick.',
+    icon: '🛸',
+    price: 150,
+    rarity: 'silver',
+    soundPackId: 'scifi',
+  },
+  {
+    id: 'sound-piano',
+    type: 'sound_pack',
+    name: 'Klavier-Akkord Deluxe',
+    description: 'Warmer, kristallklarer Dur-Dreiklang wie im Edel-Menü.',
+    icon: '🎹',
+    price: 180,
+    rarity: 'gold',
+    soundPackId: 'piano',
+  },
+  {
+    id: 'sound-jingle',
+    type: 'sound_pack',
+    name: 'Weihnachts-Glöckchen',
+    description: 'Festlicher Winter-Glockenklang passend zur Adventszeit.',
+    icon: '🔔',
+    price: 160,
+    rarity: 'gold',
+    soundPackId: 'jingle',
+  },
 ];
 
 const BALANCE_KEY = 'mich_coins_balance_v1';
@@ -399,8 +496,8 @@ const EQUIPPED_KEY = 'mich_shop_equipped_v1';
 const DAILY_CLAIM_KEY = 'mich_daily_claim_v1';
 const BOOSTED_GAMES_KEY = 'mich_boosted_games_v1';
 
-// Retro 2-note coin chime (like B5 -> E6)
-export function playCoinSound() {
+// Play active Sound Pack chime (default B5 -> E6 or equipped Sound Pack)
+export function playCoinSound(overrideSoundPackId?: SoundPackKind) {
   if (typeof window === 'undefined') return;
   try {
     const rawSettings = localStorage.getItem('mich_user_settings_v1');
@@ -412,15 +509,31 @@ export function playCoinSound() {
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
 
-    const notes = [987.77, 1318.51]; // B5 -> E6
-    const startTime = ctx.currentTime;
+    let pack: SoundPackKind = overrideSoundPackId || 'retro';
+    if (!overrideSoundPackId) {
+      const eq = getEquippedCosmetics();
+      const equippedSound = SHOP_ITEMS.find((i) => i.id === eq.soundPackId);
+      if (equippedSound?.soundPackId) pack = equippedSound.soundPackId;
+    }
 
-    notes.forEach((freq, idx) => {
+    const startTime = ctx.currentTime;
+    const notesByPack: Record<
+      SoundPackKind,
+      { freqs: number[]; type: OscillatorType; step: number; dur: number }
+    > = {
+      retro: { freqs: [987.77, 1318.51], type: 'square', step: 0.08, dur: 0.28 },
+      scifi: { freqs: [520, 780, 1240], type: 'sawtooth', step: 0.06, dur: 0.22 },
+      piano: { freqs: [523.25, 659.25, 783.99, 1046.5], type: 'triangle', step: 0.065, dur: 0.36 },
+      jingle: { freqs: [1318.51, 1318.51, 1567.98, 2093.0], type: 'sine', step: 0.09, dur: 0.35 },
+    };
+    const cfg = notesByPack[pack] || notesByPack.retro;
+
+    cfg.freqs.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'square';
-      const offset = idx === 0 ? 0 : 0.08;
-      const duration = idx === 0 ? 0.08 : 0.3;
+      osc.type = cfg.type;
+      const offset = idx * cfg.step;
+      const duration = idx === cfg.freqs.length - 1 ? cfg.dur : cfg.step + 0.03;
 
       osc.frequency.setValueAtTime(freq, startTime + offset);
       gain.gain.setValueAtTime(0.08, startTime + offset);
@@ -500,14 +613,23 @@ export function getOwnedItemIds(): string[] {
 export function getEquippedCosmetics(): {
   frameId: string | null;
   titleId: string | null;
-  nameGlowId?: string | null;
+  nameGlowId: string | null;
+  profileEffectId: string | null;
+  soundPackId: string | null;
 } {
-  if (typeof window === 'undefined') return { frameId: null, titleId: null, nameGlowId: null };
+  const empty = {
+    frameId: null,
+    titleId: null,
+    nameGlowId: null,
+    profileEffectId: null,
+    soundPackId: null,
+  };
+  if (typeof window === 'undefined') return empty;
   try {
     const raw = localStorage.getItem(EQUIPPED_KEY);
-    return raw ? JSON.parse(raw) : { frameId: null, titleId: null, nameGlowId: null };
+    return raw ? { ...empty, ...JSON.parse(raw) } : empty;
   } catch {
-    return { frameId: null, titleId: null, nameGlowId: null };
+    return empty;
   }
 }
 
@@ -527,6 +649,18 @@ export function getEquippedNameGlowItem(): ShopItem | null {
   const eq = getEquippedCosmetics();
   if (!eq.nameGlowId) return null;
   return SHOP_ITEMS.find((i) => i.id === eq.nameGlowId) || null;
+}
+
+export function getEquippedProfileEffectItem(): ShopItem | null {
+  const eq = getEquippedCosmetics();
+  if (!eq.profileEffectId) return null;
+  return SHOP_ITEMS.find((i) => i.id === eq.profileEffectId) || null;
+}
+
+export function getEquippedSoundPackItem(): ShopItem | null {
+  const eq = getEquippedCosmetics();
+  if (!eq.soundPackId) return null;
+  return SHOP_ITEMS.find((i) => i.id === eq.soundPackId) || null;
 }
 
 export function hasCrtFilterUnlocked(): boolean {
@@ -620,6 +754,13 @@ export function equipShopItem(itemId: string) {
     eq.titleId = eq.titleId === itemId ? null : itemId;
   } else if (item.type === 'name_glow') {
     eq.nameGlowId = eq.nameGlowId === itemId ? null : itemId;
+  } else if (item.type === 'profile_effect') {
+    eq.profileEffectId = eq.profileEffectId === itemId ? null : itemId;
+  } else if (item.type === 'sound_pack') {
+    eq.soundPackId = eq.soundPackId === itemId ? null : itemId;
+    if (eq.soundPackId && item.soundPackId) {
+      playCoinSound(item.soundPackId);
+    }
   }
   localStorage.setItem(EQUIPPED_KEY, JSON.stringify(eq));
   syncCosmeticsToProfile(eq.frameId, eq.titleId);
@@ -865,7 +1006,11 @@ export function claimMonthlyProLoot(): {
   const owned = getOwnedItemIds();
   const unownedCosmetics = SHOP_ITEMS.filter(
     (item) =>
-      (item.category === 'frame' || item.category === 'title' || item.category === 'glow') &&
+      (item.type === 'frame' ||
+        item.type === 'title' ||
+        item.type === 'name_glow' ||
+        item.type === 'profile_effect' ||
+        item.type === 'sound_pack') &&
       !owned.includes(item.id)
   );
 

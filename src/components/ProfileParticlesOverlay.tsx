@@ -1,0 +1,90 @@
+'use client';
+
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura';
+
+interface ParticleSpec {
+  id: number;
+  left: string;
+  delay: string;
+  duration: string;
+  size: number;
+  symbol: string;
+  colorClass: string;
+}
+
+const EFFECT_PARTICLES: Record<ProfileEffectKind, ParticleSpec[]> = {
+  stars: Array.from({ length: 14 }, (_, i) => ({
+    id: i,
+    left: `${(i * 7.3 + 4) % 94}%`,
+    delay: `${(i * 0.45) % 4}s`,
+    duration: `${3.2 + (i % 4) * 0.8}s`,
+    size: 10 + (i % 3) * 4,
+    symbol: i % 2 === 0 ? '✦' : '★',
+    colorClass: 'text-sky-300/80 drop-shadow-[0_0_6px_rgba(125,211,252,0.8)]',
+  })),
+  matrix: Array.from({ length: 16 }, (_, i) => ({
+    id: i,
+    left: `${(i * 6.2 + 2) % 95}%`,
+    delay: `${(i * 0.35) % 3.5}s`,
+    duration: `${2.4 + (i % 4) * 0.6}s`,
+    size: 11 + (i % 2) * 3,
+    symbol: ['0', '1', 'λ', '⌘', '◈'][i % 5],
+    colorClass: 'font-mono font-black text-emerald-400/75 drop-shadow-[0_0_6px_rgba(52,211,153,0.75)]',
+  })),
+  gold: Array.from({ length: 14 }, (_, i) => ({
+    id: i,
+    left: `${(i * 7.1 + 3) % 94}%`,
+    delay: `${(i * 0.4) % 3.8}s`,
+    duration: `${3 + (i % 3) * 0.9}s`,
+    size: 10 + (i % 3) * 4,
+    symbol: i % 3 === 0 ? '🪙' : '✨',
+    colorClass: 'text-amber-300/85 drop-shadow-[0_0_8px_rgba(251,191,36,0.85)]',
+  })),
+  sakura: Array.from({ length: 14 }, (_, i) => ({
+    id: i,
+    left: `${(i * 7.4 + 3) % 94}%`,
+    delay: `${(i * 0.5) % 4.2}s`,
+    duration: `${3.6 + (i % 4) * 0.8}s`,
+    size: 11 + (i % 3) * 3,
+    symbol: i % 2 === 0 ? '🌸' : '✿',
+    colorClass: 'text-pink-300/85 drop-shadow-[0_0_6px_rgba(244,114,182,0.75)]',
+  })),
+};
+
+export default function ProfileParticlesOverlay({
+  effectKind,
+}: {
+  effectKind?: ProfileEffectKind | null;
+}) {
+  if (!effectKind || !EFFECT_PARTICLES[effectKind]) return null;
+  const particles = EFFECT_PARTICLES[effectKind];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden z-0"
+    >
+      <style>{`
+        @keyframes michFloatDown {
+          0% { transform: translateY(-18px) rotate(0deg); opacity: 0; }
+          15% { opacity: 0.9; }
+          85% { opacity: 0.85; }
+          100% { transform: translateY(260px) rotate(220deg); opacity: 0; }
+        }
+      `}</style>
+      {particles.map((p) => (
+        <span
+          key={p.id}
+          className={`absolute top-0 select-none ${p.colorClass}`}
+          style={{
+            left: p.left,
+            fontSize: `${p.size}px`,
+            animation: `michFloatDown ${p.duration} linear ${p.delay} infinite`,
+          }}
+        >
+          {p.symbol}
+        </span>
+      ))}
+    </div>
+  );
+}
