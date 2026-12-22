@@ -1188,182 +1188,279 @@ export default function GameHubClient({
           )}
         </div>
       ) : (
-        <div className="relative aspect-[21/9] sm:aspect-[2.4/1] rounded-3xl overflow-hidden shadow-2xl bg-black/40 border border-white/10 game-card-theme">
-          {game.cover_url ? (
-            <img
-              src={game.cover_url}
-              alt={game.title}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-900/60">
-              <Gamepad2 className="w-16 h-16 opacity-30" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex items-end p-6 sm:p-10">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  style={{ backgroundColor: accentColor }}
-                  className="text-white text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-md"
-                >
-                  {game.genre}
-                </span>
-                {game.is_verified && (
-                  <span className="bg-sky-500/90 text-white text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-md flex items-center gap-1.5 backdrop-blur-md">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    mich.io Verified
-                  </span>
-                )}
+        <div className="relative rounded-3xl overflow-hidden shadow-2xl bg-[#10101b] border border-white/12 game-card-theme">
+          <div className="relative aspect-[21/9] sm:aspect-[2.8/1] min-h-[260px]">
+            {game.cover_url ? (
+              <img
+                src={game.cover_url}
+                alt={game.title}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1d152b] via-[#121626] to-[#0f172a]">
+                <Gamepad2 className="w-20 h-20 opacity-25 text-white" />
               </div>
-              <h1 className="text-3xl sm:text-5xl font-black text-white drop-shadow-md game-title-custom mt-2">
-                {game.title}
-              </h1>
-              {game.tagline && (
-                <p className="text-zinc-200 text-sm sm:text-base mt-1 drop-shadow font-medium max-w-2xl">
-                  {game.tagline}
-                </p>
-              )}
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b14] via-[#0b0b14]/55 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b14]/80 via-transparent to-transparent" />
+
+            <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10">
+              <div className="max-w-3xl space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    style={{ backgroundColor: accentColor }}
+                    className="text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-lg"
+                  >
+                    {game.genre}
+                  </span>
+                  {game.is_verified && (
+                    <span className="bg-sky-500/90 text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-lg flex items-center gap-1.5 backdrop-blur-md">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Verified
+                    </span>
+                  )}
+                  <span
+                    className={`text-[11px] font-black px-3 py-1 rounded-full border flex items-center gap-1.5 backdrop-blur-md ${statusConfig.badgeClass}`}
+                  >
+                    <span>{statusConfig.icon}</span>
+                    <span>{statusConfig.label}</span>
+                  </span>
+                </div>
+
+                <h1 className="text-3xl sm:text-5xl font-black text-white drop-shadow-md tracking-tight game-title-custom">
+                  {game.title}
+                </h1>
+                {game.tagline && (
+                  <p className="text-zinc-200 text-sm sm:text-base drop-shadow font-medium max-w-2xl leading-relaxed">
+                    {game.tagline}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  {downloadableFiles.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('downloads')}
+                      style={{ backgroundColor: accentColor }}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white font-black text-xs sm:text-sm shadow-xl hover:brightness-110 transition-all cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Builds &amp; ZIP herunterladen ({downloadableFiles.length})</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('achievements')}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-black/55 hover:bg-black/75 border border-white/20 text-white font-bold text-xs sm:text-sm backdrop-blur-md cursor-pointer"
+                  >
+                    <Trophy className="w-4 h-4 text-amber-300" />
+                    <span>Trophäen</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* 3. COMMAND & CREATOR BAR */}
-      <div className="game-card-theme bg-[#13131f]/85 backdrop-blur-xl border border-white/12 rounded-3xl p-5 sm:px-7 flex flex-wrap items-center justify-between gap-4 shadow-2xl">
-        {/* Left: Creator & Badges */}
-        <div className="flex flex-wrap items-center gap-4">
-          <Link
-            href={`/creator/${game.creator?.username || ''}`}
-            className="flex items-center gap-3 hover:opacity-85 transition-opacity group"
-          >
-            <div
-              className={`w-10 h-10 rounded-full bg-white/10 flex items-center justify-center font-bold overflow-hidden group-hover:scale-105 transition-transform ${
-                creatorFrame?.frameClass || 'border border-white/15'
-              }`}
+      {/* 3. REBUILT BENTO COMMAND & CREATOR DECK */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Left 8-Col: Creator Identity + Metadata + Actions */}
+        <div className="lg:col-span-8 game-card-theme bg-gradient-to-br from-[#161526]/95 via-[#121320]/95 to-[#0f1624]/95 backdrop-blur-xl border border-white/12 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link
+              href={`/creator/${game.creator?.username || ''}`}
+              className="flex items-center gap-3.5 hover:opacity-90 transition-opacity group min-w-0"
             >
-              {game.creator?.avatar_url ? (
-                <img
-                  src={game.creator.avatar_url}
-                  alt={game.creator.username}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              ) : (
-                <User className="w-5 h-5 opacity-80" />
-              )}
-            </div>
-            <div>
-              <span className="block text-[10px] uppercase tracking-wider font-bold opacity-60">
-                Entwickler
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-white group-hover:underline">
-                  {game.creator?.display_name || game.creator?.username || 'Indie Dev'}
-                </span>
-                {(game.creator?.is_pro || (isOwner && viewerIsPro)) && (
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 inline-flex items-center gap-1">
-                    <Crown className="w-3 h-3" />
-                    <span>PRO Creator</span>
-                  </span>
-                )}
-                {creatorTitle && (
-                  <span
-                    style={{
-                      color: creatorTitle.badgeColor || '#fbbf24',
-                      borderColor: `${creatorTitle.badgeColor || '#fbbf24'}45`,
-                      backgroundColor: `${creatorTitle.badgeColor || '#fbbf24'}15`,
-                    }}
-                    className="text-[10px] font-extrabold px-2 py-0.5 rounded-full border hidden sm:inline-flex items-center gap-1"
-                  >
-                    <span>{creatorTitle.icon}</span>
-                    <span>{creatorTitle.name}</span>
-                  </span>
+              <div
+                className={`w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center font-bold overflow-hidden shrink-0 group-hover:scale-105 transition-transform ${
+                  creatorFrame?.frameClass || 'border border-white/15'
+                }`}
+              >
+                {game.creator?.avatar_url ? (
+                  <img
+                    src={game.creator.avatar_url}
+                    alt={game.creator.username}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-5 h-5 opacity-80" />
                 )}
               </div>
+              <div className="min-w-0">
+                <span className="block text-[10px] uppercase tracking-wider font-black text-zinc-400">
+                  Entwickler
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-black text-base text-white group-hover:underline truncate">
+                    {game.creator?.display_name || game.creator?.username || 'Indie Dev'}
+                  </span>
+                  {(game.creator?.is_pro || (isOwner && viewerIsPro)) && (
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 inline-flex items-center gap-1">
+                      <Crown className="w-3 h-3" />
+                      <span>PRO</span>
+                    </span>
+                  )}
+                  {creatorTitle && (
+                    <span
+                      style={{
+                        color: creatorTitle.badgeColor || '#fbbf24',
+                        borderColor: `${creatorTitle.badgeColor || '#fbbf24'}45`,
+                        backgroundColor: `${creatorTitle.badgeColor || '#fbbf24'}15`,
+                      }}
+                      className="text-[10px] font-extrabold px-2 py-0.5 rounded-full border hidden sm:inline-flex items-center gap-1"
+                    >
+                      <span>{creatorTitle.icon}</span>
+                      <span>{creatorTitle.name}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </Link>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleShare}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/15 text-zinc-200 font-bold text-xs border border-white/10 transition-all cursor-pointer"
+              >
+                {copiedShare ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">Kopiert!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Teilen</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setReportSubmitted(false);
+                  setShowReportModal(true);
+                }}
+                title="Verdächtiges Spiel oder Problem melden"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 font-bold text-xs border border-red-400/25 transition-all cursor-pointer"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Melden</span>
+              </button>
+
+              {isOwner && (
+                <Link
+                  href={`/dashboard/edit/${game.id}`}
+                  style={{ backgroundColor: accentColor }}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-black text-xs shadow-lg hover:brightness-110 transition-all"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Bearbeiten</span>
+                </Link>
+              )}
             </div>
-          </Link>
+          </div>
 
-          <div className="hidden sm:block h-7 w-px bg-white/10" />
-
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
             <span
-              style={{ backgroundColor: `${accentColor}25`, borderColor: `${accentColor}50`, color: accentColor }}
-              className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg border"
+              style={{ backgroundColor: `${accentColor}20`, borderColor: `${accentColor}45`, color: accentColor }}
+              className="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-xl border"
             >
               {game.genre}
             </span>
             {game.is_verified && (
-              <span className="bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1">
+              <span className="bg-sky-500/15 text-sky-300 border border-sky-500/35 text-[11px] font-bold px-2.5 py-1 rounded-xl flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Verified
               </span>
             )}
             <span
-              className={`text-xs font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1.5 ${statusConfig.badgeClass}`}
+              className={`text-[11px] font-bold px-2.5 py-1 rounded-xl border flex items-center gap-1.5 ${statusConfig.badgeClass}`}
             >
               <span>{statusConfig.icon}</span>
               <span>{statusConfig.label}</span>
             </span>
-            <span className="text-xs text-zinc-400 flex items-center gap-1.5 bg-white/5 px-2.5 py-1 rounded-lg border border-white/10">
+            <span className="text-[11px] text-zinc-400 flex items-center gap-1.5 bg-white/[0.04] px-2.5 py-1 rounded-xl border border-white/10">
               <Calendar className="w-3.5 h-3.5" />
-              {new Date(game.created_at).toLocaleDateString()}
+              {new Date(game.created_at).toLocaleDateString('de-DE')}
             </span>
+            {webPlayableFile && (
+              <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 rounded-xl">
+                🌐 Im Browser spielbar (Run)
+              </span>
+            )}
+            {downloadableFiles.length > 0 && (
+              <span className="text-[11px] font-bold text-indigo-200 bg-indigo-500/15 border border-indigo-400/30 px-2.5 py-1 rounded-xl">
+                📦 {downloadableFiles.length} {downloadableFiles.length === 1 ? 'Datei' : 'Dateien'}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Right: Quick Action Buttons */}
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleShare}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-zinc-200 font-bold text-xs border border-white/10 transition-all cursor-pointer"
-          >
-            {copiedShare ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-300">Link kopiert!</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Teilen</span>
-              </>
-            )}
-          </button>
+        {/* Right 4-Col: Instant Stats & Quick Mode Switch */}
+        <div className="lg:col-span-4 game-card-theme bg-[#13131f]/95 border border-white/12 rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-black/35 border border-white/10 py-2.5 px-2">
+              <div className="text-[10px] font-bold uppercase text-zinc-400">Plays</div>
+              <div className="text-base font-black text-sky-300 mt-0.5">
+                {publicAnalytics.plays.toLocaleString('de-DE')}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-black/35 border border-white/10 py-2.5 px-2">
+              <div className="text-[10px] font-bold uppercase text-zinc-400">Spielzeit</div>
+              <div className="text-base font-black text-emerald-300 mt-0.5">
+                {formatPublicPlaytime(publicAnalytics.totalSeconds)}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-black/35 border border-white/10 py-2.5 px-2">
+              <div className="text-[10px] font-bold uppercase text-zinc-400">Preis</div>
+              <div className="text-sm font-black text-amber-300 mt-0.5 truncate">
+                {game.pricing_type === 'paid' && !hasPurchased
+                  ? `${finalPriceCoins} 🪙`
+                  : game.pricing_type === 'pwyw'
+                  ? 'PWYW'
+                  : 'Gratis'}
+              </div>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setReportSubmitted(false);
-              setShowReportModal(true);
-            }}
-            title="Verdächtiges Spiel oder Problem melden"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 font-bold text-xs border border-red-400/25 transition-all cursor-pointer"
-          >
-            <Flag className="w-3.5 h-3.5" />
-            <span>Melden</span>
-          </button>
-
-          {isOwner && (
-            <Link
-              href={`/dashboard/edit/${game.id}`}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('downloads')}
               style={{ backgroundColor: accentColor }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-bold text-xs shadow-lg hover:brightness-110 transition-all hover:scale-105"
+              className="py-2.5 px-3 rounded-xl text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-lg hover:brightness-110 cursor-pointer"
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Spiel bearbeiten & updaten</span>
-            </Link>
-          )}
+              <Download className="w-3.5 h-3.5" />
+              <span>ZIP / Builds</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('overview')}
+              className="py-2.5 px-3 rounded-xl bg-white/[0.07] hover:bg-white/12 border border-white/10 text-zinc-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Übersicht</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* 4. INTERACTIVE HUB NAVIGATION MENU (TABS) */}
-      <div className="bg-[#13131f]/80 backdrop-blur-md border border-white/10 rounded-2xl p-1.5 inline-flex items-center gap-1.5 overflow-x-auto max-w-full scrollbar-none">
+      {/* 4. FULL-WIDTH SHOP-STYLE PILL NAVIGATION */}
+      <div className="bg-[#12121c]/90 backdrop-blur-md border border-white/10 rounded-2xl p-2 flex items-center gap-2 overflow-x-auto shadow-lg scrollbar-none">
         {[
           {
             id: 'overview' as HubTab,
             label: 'Übersicht & Info',
             icon: LayoutGrid,
+          },
+          {
+            id: 'downloads' as HubTab,
+            label: 'Downloads & ZIPs',
+            icon: Package,
+            count: downloadableFiles.length,
           },
           {
             id: 'achievements' as HubTab,
@@ -1376,12 +1473,6 @@ export default function GameHubClient({
             icon: Newspaper,
             count: devlogs.length,
           },
-          {
-            id: 'downloads' as HubTab,
-            label: 'Downloads & Builds',
-            icon: Package,
-            count: downloadableFiles.length,
-          },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -1390,19 +1481,10 @@ export default function GameHubClient({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              style={
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? {
-                      backgroundColor: accentColor,
-                      borderColor: accentColor,
-                      boxShadow: `0 4px 20px ${accentColor}35`,
-                    }
-                  : undefined
-              }
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'text-white'
-                  : 'bg-transparent hover:bg-white/10 text-zinc-300 border-transparent hover:text-white'
+                  ? 'bg-gradient-to-r from-[#fa5c5c] to-amber-500 text-white shadow-lg'
+                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -2035,20 +2117,35 @@ export default function GameHubClient({
       )}
 
       {activeTab === 'downloads' && (
-        <div className="game-card-theme bg-black/30 backdrop-blur-md border border-white/10 rounded-2xl p-6 sm:p-8 space-y-5 shadow-xl animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+        <div className="game-card-theme bg-[#13131f]/90 backdrop-blur-xl border border-white/12 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl animate-in fade-in duration-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
             <div>
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                <Package className="w-5 h-5" style={{ color: accentColor }} />
-                <span>Alle Builds & Downloads</span>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 mb-2">
+                <Package className="w-3 h-3" />
+                <span>ZIP &amp; Release Builds</span>
+              </span>
+              <h2 className="text-2xl font-black text-white">
+                Alle Builds &amp; Downloads
               </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Lade dir eine Version für dein Betriebssystem herunter oder starte die Web-Version oben.
+              <p className="text-xs text-zinc-400 mt-1">
+                Lade dir die ZIP/Build-Datei herunter oder starte das Spiel direkt oben im Browser-Player (Run).
               </p>
             </div>
-            <span className="text-xs font-bold bg-white/10 px-3 py-1 rounded-full text-zinc-300">
-              {downloadableFiles.length} Dateien
-            </span>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span className="text-xs font-black bg-white/10 border border-white/10 px-3.5 py-2 rounded-xl text-zinc-200">
+                {downloadableFiles.length} {downloadableFiles.length === 1 ? 'Datei' : 'Dateien'}
+              </span>
+              {webPlayableFile && (
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  style={{ backgroundColor: accentColor }}
+                  className="px-4 py-2 rounded-xl text-white font-black text-xs shadow-lg hover:brightness-110 cursor-pointer"
+                >
+                  ▶ Zum Browser-Player (Run)
+                </button>
+              )}
+            </div>
           </div>
 
           {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (
