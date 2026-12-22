@@ -343,8 +343,8 @@ export default function NewsPage() {
                 <CalendarClock className="w-4 h-4 text-sky-400" />
                 <span>Free-Weekend-Modus</span>
               </span>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
-                Geplant
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+                ✓ Live
               </span>
             </div>
             <p className="text-xs text-zinc-300 leading-relaxed">

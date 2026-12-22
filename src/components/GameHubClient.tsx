@@ -100,6 +100,13 @@ import {
   euroToMichCoins,
   purchaseGameWithCoins,
 } from '@/lib/gamePurchasesStore';
+import {
+  DEFAULT_FREE_WEEKEND,
+  FreeWeekendConfig,
+  fetchFreeWeekend,
+  isFreeWeekendActive,
+  formatFreeWeekendRemaining,
+} from '@/lib/freeWeekendStore';
 import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
 import { evaluateGameMaintenance, EvaluatedMaintenance } from '@/lib/maintenanceScheduleStore';
 import {
@@ -170,6 +177,9 @@ export default function GameHubClient({
   const [betaKeyInput, setBetaKeyInput] = useState('');
   const [betaError, setBetaError] = useState<string | null>(null);
   const [hasPurchased, setHasPurchased] = useState(false);
+  const [freeWeekendConfig, setFreeWeekendConfig] = useState<FreeWeekendConfig>(
+    DEFAULT_FREE_WEEKEND
+  );
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<DevCoupon | null>(null);
   const [couponNotice, setCouponNotice] = useState<{
@@ -355,6 +365,14 @@ export default function GameHubClient({
     fetchGameDevBuildConfig(game.id).then((cfg) => {
       if (cfg) setDevBuildConfig(cfg);
     });
+    fetchFreeWeekend(createClient(), game.id).then((fw) => setFreeWeekendConfig(fw));
+    const onFwUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<{ gameId: string; config: FreeWeekendConfig }>).detail;
+      if (detail?.gameId === game.id && detail.config) {
+        setFreeWeekendConfig(detail.config);
+      }
+    };
+    window.addEventListener('mich-free-weekend-updated', onFwUpdate);
     fetchGameWebsiteConfig(game.id).then((wCfg) => {
       if (wCfg) setWebsiteConfig(wCfg);
     });
@@ -373,6 +391,7 @@ export default function GameHubClient({
       window.removeEventListener('mich-dlc-updated', loadDlcs);
       window.removeEventListener('mich-premium-updated', syncPro);
       window.removeEventListener('mich-coins-updated', syncCoins);
+      window.removeEventListener('mich-free-weekend-updated', onFwUpdate);
     };
   }, [game.id, game.screenshots, game.creator_id, game.creator, isOwner]);
 
@@ -442,8 +461,10 @@ export default function GameHubClient({
       });
     }
   };
+  const freeWeekendActive =
+    game.pricing_type === 'paid' && isFreeWeekendActive(freeWeekendConfig);
   const requiresBetaKey = betaConfig.isBetaLocked && !betaUnlocked && !isOwner;
-  const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased;
+  const requiresPurchase = game.pricing_type === 'paid' && !hasPurchased && !freeWeekendActive;
   const requiresPurchaseHeroGate = requiresPurchase && !allowDemoPlay && !isDemoOnlyComingSoon;
   const resaleCoinsValue = Math.max(50, Math.round(finalPriceEur * 80));
 
@@ -750,6 +771,23 @@ export default function GameHubClient({
           <span>
             ⚠️ Geplante Wartung startet in <strong>{maintEval.minutesUntilStart} Min</strong>
             {maintEval.reason ? ` (${maintEval.reason})` : ''} — bitte speichere deinen Fortschritt!
+          </span>
+        </div>
+      )}
+
+      {/* 1. FREE WEEKEND LIVE BANNER */}
+      {freeWeekendActive && !hasPurchased && (
+        <div className="bg-[#4ade80] text-black border-[3px] border-white shadow-[6px_6px_0_0_#facc15] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 font-mono">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-black uppercase">
+            <span className="text-lg">🎉</span>
+            <span>
+              FREE_WEEKEND AKTIV — {game.title} ist gerade kostenlos spielbar!
+            </span>
+          </div>
+          <span className="text-[11px] font-black uppercase bg-black text-[#4ade80] px-3 py-1 border-2 border-black">
+            {freeWeekendConfig.endsAt
+              ? `ENDET IN ${formatFreeWeekendRemaining(freeWeekendConfig.endsAt)}`
+              : 'JETZT GRATIS'}
           </span>
         </div>
       )}
@@ -1370,7 +1408,9 @@ export default function GameHubClient({
           <div className="flex items-center justify-between font-mono text-[11px] font-black uppercase border-b-2 border-black pb-2">
             <span>// LAUNCH_PAD</span>
             <span>
-              {game.pricing_type === 'paid' && !hasPurchased
+              {game.pricing_type === 'paid' && freeWeekendActive
+                ? 'FREE_WEEKEND'
+                : game.pricing_type === 'paid' && !hasPurchased
                 ? `${finalPriceCoins.toLocaleString('de-DE')} 🪙`
                 : game.pricing_type === 'pwyw'
                 ? 'PWYW // FREE'

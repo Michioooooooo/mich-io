@@ -12,6 +12,7 @@ import { getGameDiscount, calculateDiscountedPrice } from '@/lib/discountStore';
 import { getGameReleaseAt, getCountdownParts, getGameDemoOnlyComingSoon } from '@/lib/releaseScheduleStore';
 import { isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 import { euroToMichCoins } from '@/lib/gamePurchasesStore';
+import { getLocalFreeWeekend, isFreeWeekendActive } from '@/lib/freeWeekendStore';
 
 interface GameCardProps {
   game: Game;
@@ -26,11 +27,15 @@ export default function GameCard({ game }: GameCardProps) {
   const [demoDuringComingSoon, setDemoDuringComingSoon] = useState(false);
   const [nowMs, setNowMs] = useState<number>(Date.now());
   const [viewerIsPro, setViewerIsPro] = useState(false);
+  const [isFreeWeekend, setIsFreeWeekend] = useState(false);
 
   useEffect(() => {
     const checkBoost = () => {
       setBoosted(isGameBoosted(game.slug));
       setViewerIsPro(isPremiumUser());
+      setIsFreeWeekend(
+        game.pricing_type === 'paid' && isFreeWeekendActive(getLocalFreeWeekend(game.id))
+      );
       const discCfg = getGameDiscount(game.id, (game as any).discount_percent);
       setDiscountPercent(discCfg.discountPercent);
       setReleaseAt(getGameReleaseAt(game.id, (game as any).release_at));
@@ -86,6 +91,8 @@ export default function GameCard({ game }: GameCardProps) {
       ? 'Free'
       : game.pricing_type === 'pwyw'
       ? 'Pay what you want'
+      : isFreeWeekend
+      ? '🎉 FREE WEEKEND'
       : `${finalPrice.toFixed(2).replace('.', ',')} € · ${euroToMichCoins(finalPrice).toLocaleString('de-DE')} 🪙`;
 
   return (

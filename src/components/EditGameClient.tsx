@@ -131,6 +131,15 @@ import {
   createGameDlc,
   removeGameDlc,
 } from '@/lib/dlcStore';
+import {
+  DEFAULT_FREE_WEEKEND,
+  FreeWeekendConfig,
+  fetchFreeWeekend,
+  saveFreeWeekend,
+  getNextWeekendWindow,
+  isFreeWeekendActive,
+  isFreeWeekendUpcoming,
+} from '@/lib/freeWeekendStore';
 
 const GENRES = [
   'Action',
@@ -213,6 +222,8 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [isDemoBuild, setIsDemoBuild] = useState(false);
 
   // Action states
+  const [freeWeekend, setFreeWeekend] = useState<FreeWeekendConfig>(DEFAULT_FREE_WEEKEND);
+  const [freeWeekendSaving, setFreeWeekendSaving] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -387,6 +398,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
           getGameDemoOnlyComingSoon(g.id, (g as any).demo_during_coming_soon)
         );
         setAllowDemoPlay(getGameDemoEnabled(g.id, (g as any).allow_demo_play));
+        fetchFreeWeekend(supabase, g.id).then((fw) => setFreeWeekend(fw));
         setIsPublished(g.is_published ?? true);
         let localDevStatus: DevStatus | null = null;
         if (typeof window !== 'undefined') {
@@ -2570,6 +2582,116 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                     <pre className="bg-black/60 border border-white/10 rounded-xl p-3 font-mono text-[11px] text-emerald-200 overflow-x-auto">
                       {DEMO_UPGRADE_SNIPPET}
                     </pre>
+                  </div>
+                )}
+              </div>
+
+              {/* Free-Weekend-Modus (Fr-So automatisch gratis) */}
+              <div className="bg-gradient-to-r from-cyan-500/10 via-emerald-500/10 to-indigo-500/10 border border-cyan-400/35 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-sm font-extrabold text-white flex items-center gap-2 flex-wrap">
+                      <span>🎉 Free-Weekend-Modus (Kostenloses Wochenende)</span>
+                      <span
+                        className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                          isFreeWeekendActive(freeWeekend)
+                            ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/45'
+                            : isFreeWeekendUpcoming(freeWeekend)
+                            ? 'bg-amber-400/20 text-amber-200 border-amber-400/40'
+                            : 'bg-white/10 text-zinc-400 border-white/15'
+                        }`}
+                      >
+                        {isFreeWeekendActive(freeWeekend)
+                          ? '● JETZT GRATIS'
+                          : isFreeWeekendUpcoming(freeWeekend)
+                          ? '⏳ GEPLANT'
+                          : 'AUS'}
+                      </span>
+                    </span>
+                    <span className="text-xs text-zinc-300 block mt-0.5">
+                      Schaltet dein kostenpflichtiges Spiel für einen festen Zeitraum automatisch für alle gratis frei. Danach aktiviert sich die Paywall wieder von selbst.
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={freeWeekend.enabled}
+                    onChange={(e) =>
+                      setFreeWeekend((prev) => ({ ...prev, enabled: e.target.checked }))
+                    }
+                    className="w-5 h-5 accent-cyan-400 shrink-0 cursor-pointer"
+                  />
+                </div>
+
+                {freeWeekend.enabled && (
+                  <div className="space-y-3 pt-3 border-t border-white/10">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const win = getNextWeekendWindow();
+                          setFreeWeekend((prev) => ({
+                            ...prev,
+                            enabled: true,
+                            startsAt: win.startsAt,
+                            endsAt: win.endsAt,
+                          }));
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-cyan-400/20 hover:bg-cyan-400/30 border border-cyan-300/40 text-cyan-200 text-xs font-black cursor-pointer"
+                      >
+                        ⚡ Dieses Wochenende (Fr 18:00 – So 23:59)
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                          Start
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={freeWeekend.startsAt}
+                          onChange={(e) =>
+                            setFreeWeekend((prev) => ({ ...prev, startsAt: e.target.value }))
+                          }
+                          className="w-full bg-[#11111a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                          Ende (Paywall wieder aktiv)
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={freeWeekend.endsAt}
+                          onChange={(e) =>
+                            setFreeWeekend((prev) => ({ ...prev, endsAt: e.target.value }))
+                          }
+                          className="w-full bg-[#11111a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        disabled={freeWeekendSaving || !game?.id}
+                        onClick={async () => {
+                          if (!game?.id) return;
+                          setFreeWeekendSaving(true);
+                          const res = await saveFreeWeekend(supabase, game.id, freeWeekend);
+                          setFreeWeekendSaving(false);
+                          setSuccessMessage(
+                            res.savedToSupabase
+                              ? '🎉 Free-Weekend-Modus gespeichert & für alle Spieler live!'
+                              : '🎉 Free-Weekend-Modus lokal gespeichert!'
+                          );
+                          setTimeout(() => setSuccessMessage(null), 3500);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        {freeWeekendSaving ? 'Speichere...' : 'Free-Weekend speichern'}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
