@@ -612,40 +612,56 @@ export default function GameHubClient({
   }
 
   return (
-    <div className="relative w-full max-w-7xl mx-auto pt-6 sm:pt-8 px-4 sm:px-6 lg:px-8 pb-24 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mich-arcade-hub relative w-full max-w-7xl mx-auto pt-6 sm:pt-8 px-4 sm:px-6 lg:px-8 pb-24 space-y-6 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
+      <style>{`
+        .mich-arcade-hub .game-card-theme {
+          border-radius: 2px !important;
+          border: 3px solid rgba(255, 255, 255, 0.9) !important;
+          background-color: #0b0b0f !important;
+          backdrop-filter: none !important;
+          box-shadow: 6px 6px 0px 0px ${accentColor} !important;
+        }
+        .mich-arcade-hub .game-card-theme .rounded-3xl,
+        .mich-arcade-hub .game-card-theme .rounded-2xl,
+        .mich-arcade-hub .game-card-theme .rounded-xl {
+          border-radius: 2px !important;
+        }
+      `}</style>
+
+      {/* TOP SYSTEM BAR */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-white/25 pb-3 font-mono">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/10 px-3.5 py-1.5 rounded-xl transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-black bg-[#facc15] hover:bg-white border-2 border-white px-3.5 py-1.5 shadow-[3px_3px_0_0_#fff] hover:shadow-[3px_3px_0_0_#fa5c5c] transition-all"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Zurück zur Startseite</span>
+          <span>← ARCADE_INDEX</span>
         </Link>
 
-        <Link
-          href="/rules"
-          className={`inline-flex items-center gap-1.5 text-[11px] font-bold backdrop-blur-md border px-3 py-1.5 rounded-xl transition-colors ${
-            ruleViolations.some((v) => v.severity === 'critical')
-              ? 'bg-red-500/20 border-red-400/40 text-red-200 hover:bg-red-500/30'
-              : ruleViolations.length > 0
-              ? 'bg-amber-400/15 border-amber-400/35 text-amber-200 hover:bg-amber-400/25'
-              : 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/25'
-          }`}
-        >
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>
-            {ruleViolations.some((v) => v.severity === 'critical')
-              ? `Auto-Check: ${ruleViolations.length} Regel-Hinweis(e)`
-              : ruleViolations.length > 0
-              ? `Auto-Check: ${ruleViolations.length} Hinweis(e)`
-              : '30s Auto-Check: Regelkonform'}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="hidden sm:inline-block text-[10px] font-black uppercase tracking-widest text-zinc-400 px-2 py-1 border border-white/15 bg-black">
+            // CARTRIDGE: {game.slug.toUpperCase()}
           </span>
-          {lastAutoCheckAt && (
-            <span className="opacity-75 hidden sm:inline">
-              · {new Date(lastAutoCheckAt).toLocaleTimeString('de-DE')}
+          <Link
+            href="/rules"
+            className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase border-2 px-3 py-1 transition-colors ${
+              ruleViolations.some((v) => v.severity === 'critical')
+                ? 'bg-[#ef4444] border-white text-white shadow-[3px_3px_0_0_#fff]'
+                : ruleViolations.length > 0
+                ? 'bg-[#facc15] border-white text-black shadow-[3px_3px_0_0_#fff]'
+                : 'bg-[#10b981] border-white text-black shadow-[3px_3px_0_0_#fff]'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>
+              {ruleViolations.some((v) => v.severity === 'critical')
+                ? `SCAN: ${ruleViolations.length} ALERT`
+                : ruleViolations.length > 0
+                ? `SCAN: ${ruleViolations.length} WARN`
+                : 'SCAN: OK'}
             </span>
-          )}
-        </Link>
+          </Link>
+        </div>
       </div>
       {/* Purchase Feedback Notice */}
       {purchaseNotice && (
@@ -1188,288 +1204,242 @@ export default function GameHubClient({
           )}
         </div>
       ) : (
-        <div className="relative rounded-3xl overflow-hidden shadow-2xl bg-[#10101b] border border-white/12 game-card-theme">
-          <div className="relative aspect-[21/9] sm:aspect-[2.8/1] min-h-[260px]">
+        <div className="relative overflow-hidden bg-[#0a0a0e] border-[3px] border-white shadow-[8px_8px_0_0_#facc15]">
+          {/* Caution Tape Top Strip */}
+          <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#facc15,#facc15_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
+          <div className="relative aspect-[21/9] sm:aspect-[2.9/1] min-h-[270px]">
             {game.cover_url ? (
               <img
                 src={game.cover_url}
                 alt={game.title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover contrast-110"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1d152b] via-[#121626] to-[#0f172a]">
-                <Gamepad2 className="w-20 h-20 opacity-25 text-white" />
+              <div className="w-full h-full flex items-center justify-center bg-[#121218]">
+                <Gamepad2 className="w-24 h-24 text-white/15" />
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b14] via-[#0b0b14]/55 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b14]/80 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent" />
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(to_bottom,transparent_0px,transparent_3px,rgba(0,0,0,0.22)_4px)] pointer-events-none" />
 
-            <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10">
-              <div className="max-w-3xl space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
+            <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-9">
+              <div className="max-w-4xl space-y-3">
+                <div className="flex flex-wrap items-center gap-2 font-mono">
                   <span
                     style={{ backgroundColor: accentColor }}
-                    className="text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-lg"
+                    className="text-white text-[11px] font-black uppercase tracking-widest px-3 py-1 border-2 border-white shadow-[3px_3px_0_0_#000]"
                   >
                     {game.genre}
                   </span>
                   {game.is_verified && (
-                    <span className="bg-sky-500/90 text-white text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-lg flex items-center gap-1.5 backdrop-blur-md">
+                    <span className="bg-[#22d3ee] text-black text-[11px] font-black uppercase tracking-widest px-3 py-1 border-2 border-white shadow-[3px_3px_0_0_#000] flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      Verified
+                      VERIFIED
                     </span>
                   )}
-                  <span
-                    className={`text-[11px] font-black px-3 py-1 rounded-full border flex items-center gap-1.5 backdrop-blur-md ${statusConfig.badgeClass}`}
-                  >
-                    <span>{statusConfig.icon}</span>
-                    <span>{statusConfig.label}</span>
+                  <span className="bg-black text-[#facc15] text-[11px] font-black uppercase px-3 py-1 border-2 border-[#facc15]">
+                    {statusConfig.icon} {statusConfig.label}
                   </span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-black text-white drop-shadow-md tracking-tight game-title-custom">
+                <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none drop-shadow-[4px_4px_0_#000] game-title-custom">
                   {game.title}
                 </h1>
                 {game.tagline && (
-                  <p className="text-zinc-200 text-sm sm:text-base drop-shadow font-medium max-w-2xl leading-relaxed">
+                  <p className="font-mono text-xs sm:text-sm text-[#facc15] bg-black/80 border-l-4 border-[#facc15] px-3 py-1.5 inline-block max-w-2xl">
                     {game.tagline}
                   </p>
                 )}
-
-                <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                  {downloadableFiles.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('downloads')}
-                      style={{ backgroundColor: accentColor }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white font-black text-xs sm:text-sm shadow-xl hover:brightness-110 transition-all cursor-pointer"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Builds &amp; ZIP herunterladen ({downloadableFiles.length})</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('achievements')}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-black/55 hover:bg-black/75 border border-white/20 text-white font-bold text-xs sm:text-sm backdrop-blur-md cursor-pointer"
-                  >
-                    <Trophy className="w-4 h-4 text-amber-300" />
-                    <span>Trophäen</span>
-                  </button>
-                </div>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* 3. REBUILT BENTO COMMAND & CREATOR DECK */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left 8-Col: Creator Identity + Metadata + Actions */}
-        <div className="lg:col-span-8 game-card-theme bg-gradient-to-br from-[#161526]/95 via-[#121320]/95 to-[#0f1624]/95 backdrop-blur-xl border border-white/12 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <Link
-              href={`/creator/${game.creator?.username || ''}`}
-              className="flex items-center gap-3.5 hover:opacity-90 transition-opacity group min-w-0"
-            >
-              <div
-                className={`w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center font-bold overflow-hidden shrink-0 group-hover:scale-105 transition-transform ${
-                  creatorFrame?.frameClass || 'border border-white/15'
-                }`}
-              >
-                {game.creator?.avatar_url ? (
-                  <img
-                    src={game.creator.avatar_url}
-                    alt={game.creator.username}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-5 h-5 opacity-80" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <span className="block text-[10px] uppercase tracking-wider font-black text-zinc-400">
-                  Entwickler
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-black text-base text-white group-hover:underline truncate">
-                    {game.creator?.display_name || game.creator?.username || 'Indie Dev'}
-                  </span>
-                  {(game.creator?.is_pro || (isOwner && viewerIsPro)) && (
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 inline-flex items-center gap-1">
-                      <Crown className="w-3 h-3" />
-                      <span>PRO</span>
-                    </span>
-                  )}
-                  {creatorTitle && (
-                    <span
-                      style={{
-                        color: creatorTitle.badgeColor || '#fbbf24',
-                        borderColor: `${creatorTitle.badgeColor || '#fbbf24'}45`,
-                        backgroundColor: `${creatorTitle.badgeColor || '#fbbf24'}15`,
-                      }}
-                      className="text-[10px] font-extrabold px-2 py-0.5 rounded-full border hidden sm:inline-flex items-center gap-1"
-                    >
-                      <span>{creatorTitle.icon}</span>
-                      <span>{creatorTitle.name}</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Link>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleShare}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/15 text-zinc-200 font-bold text-xs border border-white/10 transition-all cursor-pointer"
-              >
-                {copiedShare ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-300">Kopiert!</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>Teilen</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setReportSubmitted(false);
-                  setShowReportModal(true);
-                }}
-                title="Verdächtiges Spiel oder Problem melden"
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 font-bold text-xs border border-red-400/25 transition-all cursor-pointer"
-              >
-                <Flag className="w-3.5 h-3.5" />
-                <span>Melden</span>
-              </button>
-
-              {isOwner && (
-                <Link
-                  href={`/dashboard/edit/${game.id}`}
-                  style={{ backgroundColor: accentColor }}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-white font-black text-xs shadow-lg hover:brightness-110 transition-all"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Bearbeiten</span>
-                </Link>
-              )}
-            </div>
+      {/* 3. NEO-BRUTALIST CARTRIDGE LAUNCHPAD DECK */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Left 7-Col: Poster Info, Creator Stamp & Raw Spec Bar */}
+        <div className="lg:col-span-7 bg-[#0b0b0f] border-[3px] border-white shadow-[6px_6px_0_0_#22d3ee] flex flex-col justify-between">
+          <div className="px-5 py-2 bg-[#22d3ee] text-black font-mono text-[11px] font-black uppercase tracking-widest flex items-center justify-between border-b-2 border-white">
+            <span>// CARTRIDGE_INFO</span>
+            <span>{new Date(game.created_at).toLocaleDateString('de-DE')}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
-            <span
-              style={{ backgroundColor: `${accentColor}20`, borderColor: `${accentColor}45`, color: accentColor }}
-              className="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-xl border"
-            >
-              {game.genre}
-            </span>
-            {game.is_verified && (
-              <span className="bg-sky-500/15 text-sky-300 border border-sky-500/35 text-[11px] font-bold px-2.5 py-1 rounded-xl flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Verified
-              </span>
-            )}
-            <span
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-xl border flex items-center gap-1.5 ${statusConfig.badgeClass}`}
-            >
-              <span>{statusConfig.icon}</span>
-              <span>{statusConfig.label}</span>
-            </span>
-            <span className="text-[11px] text-zinc-400 flex items-center gap-1.5 bg-white/[0.04] px-2.5 py-1 rounded-xl border border-white/10">
-              <Calendar className="w-3.5 h-3.5" />
-              {new Date(game.created_at).toLocaleDateString('de-DE')}
-            </span>
-            {webPlayableFile && (
-              <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 rounded-xl">
-                🌐 Im Browser spielbar (Run)
-              </span>
-            )}
-            {downloadableFiles.length > 0 && (
-              <span className="text-[11px] font-bold text-indigo-200 bg-indigo-500/15 border border-indigo-400/30 px-2.5 py-1 rounded-xl">
-                📦 {downloadableFiles.length} {downloadableFiles.length === 1 ? 'Datei' : 'Dateien'}
-              </span>
-            )}
+          <div className="p-5 sm:p-6 space-y-5 flex-1 flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <Link
+                href={`/creator/${game.creator?.username || ''}`}
+                className="flex items-center gap-3.5 group min-w-0 bg-black border-2 border-white/80 px-3.5 py-2.5 shadow-[4px_4px_0_0_#fa5c5c] hover:translate-x-[-2px] hover:translate-y-[-2px] transition-transform"
+              >
+                <div
+                  className={`w-11 h-11 bg-zinc-900 flex items-center justify-center font-bold overflow-hidden shrink-0 ${
+                    creatorFrame?.frameClass || 'border-2 border-white'
+                  }`}
+                >
+                  {game.creator?.avatar_url ? (
+                    <img
+                      src={game.creator.avatar_url}
+                      alt={game.creator.username}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-5 h-5 text-white" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10px] uppercase font-black text-[#facc15]">
+                    DEV // BY
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-black text-sm uppercase text-white group-hover:underline truncate">
+                      {game.creator?.display_name || game.creator?.username || 'INDIE_DEV'}
+                    </span>
+                    {(game.creator?.is_pro || (isOwner && viewerIsPro)) && (
+                      <span className="font-mono text-[9px] font-black px-1.5 py-0.5 bg-[#facc15] text-black">
+                        PRO
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+
+              <div className="flex flex-wrap items-center gap-2 font-mono">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-black hover:bg-white hover:text-black text-white font-black text-[11px] uppercase border-2 border-white shadow-[3px_3px_0_0_#fff] cursor-pointer transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{copiedShare ? 'COPIED!' : 'SHARE'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportSubmitted(false);
+                    setShowReportModal(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-black hover:bg-[#ef4444] text-[#ef4444] hover:text-white font-black text-[11px] uppercase border-2 border-[#ef4444] shadow-[3px_3px_0_0_#ef4444] cursor-pointer transition-colors"
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                  <span>REPORT</span>
+                </button>
+
+                {isOwner && (
+                  <Link
+                    href={`/dashboard/edit/${game.id}`}
+                    style={{ backgroundColor: accentColor }}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-white font-black text-[11px] uppercase border-2 border-white shadow-[3px_3px_0_0_#fff] hover:brightness-110"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>EDIT</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
+              <div className="bg-black border-2 border-white/25 p-2.5">
+                <div className="text-[10px] text-zinc-400 uppercase font-bold">GENRE</div>
+                <div className="text-xs font-black text-white uppercase truncate mt-0.5">{game.genre}</div>
+              </div>
+              <div className="bg-black border-2 border-white/25 p-2.5">
+                <div className="text-[10px] text-zinc-400 uppercase font-bold">PLAYS</div>
+                <div className="text-xs font-black text-[#22d3ee] mt-0.5">
+                  {publicAnalytics.plays.toLocaleString('de-DE')}
+                </div>
+              </div>
+              <div className="bg-black border-2 border-white/25 p-2.5">
+                <div className="text-[10px] text-zinc-400 uppercase font-bold">TIME</div>
+                <div className="text-xs font-black text-[#4ade80] mt-0.5">
+                  {formatPublicPlaytime(publicAnalytics.totalSeconds)}
+                </div>
+              </div>
+              <div className="bg-black border-2 border-white/25 p-2.5">
+                <div className="text-[10px] text-zinc-400 uppercase font-bold">FILES</div>
+                <div className="text-xs font-black text-[#facc15] mt-0.5">
+                  {downloadableFiles.length} ZIP/BUILD
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Right 4-Col: Instant Stats & Quick Mode Switch */}
-        <div className="lg:col-span-4 game-card-theme bg-[#13131f]/95 border border-white/12 rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-black/35 border border-white/10 py-2.5 px-2">
-              <div className="text-[10px] font-bold uppercase text-zinc-400">Plays</div>
-              <div className="text-base font-black text-sky-300 mt-0.5">
-                {publicAnalytics.plays.toLocaleString('de-DE')}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-black/35 border border-white/10 py-2.5 px-2">
-              <div className="text-[10px] font-bold uppercase text-zinc-400">Spielzeit</div>
-              <div className="text-base font-black text-emerald-300 mt-0.5">
-                {formatPublicPlaytime(publicAnalytics.totalSeconds)}
-              </div>
-            </div>
-            <div className="rounded-2xl bg-black/35 border border-white/10 py-2.5 px-2">
-              <div className="text-[10px] font-bold uppercase text-zinc-400">Preis</div>
-              <div className="text-sm font-black text-amber-300 mt-0.5 truncate">
-                {game.pricing_type === 'paid' && !hasPurchased
-                  ? `${finalPriceCoins} 🪙`
-                  : game.pricing_type === 'pwyw'
-                  ? 'PWYW'
-                  : 'Gratis'}
-              </div>
-            </div>
+        {/* Right 5-Col: Massive Tactile Launchpad (RUN / ZIP / BUY) */}
+        <div className="lg:col-span-5 bg-[#facc15] text-black border-[3px] border-white shadow-[6px_6px_0_0_#fa5c5c] p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between font-mono text-[11px] font-black uppercase border-b-2 border-black pb-2">
+            <span>// LAUNCH_PAD</span>
+            <span>
+              {game.pricing_type === 'paid' && !hasPurchased
+                ? `${finalPriceCoins.toLocaleString('de-DE')} 🪙`
+                : game.pricing_type === 'pwyw'
+                ? 'PWYW // FREE'
+                : 'FREE_TO_PLAY'}
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-2.5">
+            {webPlayableFile && !requiresPurchaseHeroGate && (
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="w-full py-3.5 px-4 bg-black hover:bg-zinc-900 text-[#4ade80] font-black text-sm uppercase tracking-wider border-[3px] border-black shadow-[4px_4px_0_0_#fff] cursor-pointer flex items-center justify-center gap-2 active:translate-x-[2px] active:translate-y-[2px]"
+              >
+                <Gamepad2 className="w-5 h-5" />
+                <span>▶ RUN GAME (BROWSER)</span>
+              </button>
+            )}
+
+            {requiresPurchaseHeroGate && (
+              <button
+                type="button"
+                onClick={() => handleStartGameCheckout()}
+                disabled={buyingGame}
+                className="w-full py-3.5 px-4 bg-black hover:bg-zinc-900 text-[#facc15] font-black text-sm uppercase tracking-wider border-[3px] border-black shadow-[4px_4px_0_0_#fff] cursor-pointer"
+              >
+                🪙 UNLOCK ({finalPriceCoins.toLocaleString('de-DE')} 🪙)
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setActiveTab('downloads')}
-              style={{ backgroundColor: accentColor }}
-              className="py-2.5 px-3 rounded-xl text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-lg hover:brightness-110 cursor-pointer"
+              className="w-full py-3 px-4 bg-white hover:bg-[#22d3ee] text-black font-black text-xs sm:text-sm uppercase tracking-wider border-[3px] border-black shadow-[4px_4px_0_0_#000] cursor-pointer flex items-center justify-center gap-2 transition-colors"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>ZIP / Builds</span>
+              <Download className="w-4 h-4" />
+              <span>DOWNLOAD ZIP / BUILDS [{downloadableFiles.length}]</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className="py-2.5 px-3 rounded-xl bg-white/[0.07] hover:bg-white/12 border border-white/10 text-zinc-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Übersicht</span>
-            </button>
+          </div>
+
+          <div className="font-mono text-[10px] font-black uppercase text-black/80 flex items-center justify-between pt-1">
+            <span>{webPlayableFile ? '● WEB_READY' : '○ DOWNLOAD_ONLY'}</span>
+            <span>{statusConfig.icon} {statusConfig.label}</span>
           </div>
         </div>
       </div>
 
-      {/* 4. FULL-WIDTH SHOP-STYLE PILL NAVIGATION */}
-      <div className="bg-[#12121c]/90 backdrop-blur-md border border-white/10 rounded-2xl p-2 flex items-center gap-2 overflow-x-auto shadow-lg scrollbar-none">
+      {/* 4. CHUNKY ARCADE FOLDER TABS */}
+      <div className="flex flex-wrap items-center gap-2.5 border-b-[3px] border-white pb-3 font-mono">
         {[
           {
             id: 'overview' as HubTab,
-            label: 'Übersicht & Info',
+            label: 'OVERVIEW',
             icon: LayoutGrid,
           },
           {
             id: 'downloads' as HubTab,
-            label: 'Downloads & ZIPs',
+            label: 'ZIP & BUILDS',
             icon: Package,
             count: downloadableFiles.length,
           },
           {
             id: 'achievements' as HubTab,
-            label: 'Trophäen & Erfolge',
+            label: 'TROPHIES',
             icon: Trophy,
           },
           {
             id: 'devlogs' as HubTab,
-            label: 'Devlogs & Updates',
+            label: 'DEVLOGS',
             icon: Newspaper,
             count: devlogs.length,
           },
@@ -1481,20 +1451,21 @@ export default function GameHubClient({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all whitespace-nowrap cursor-pointer ${
+              style={
                 isActive
-                  ? 'bg-gradient-to-r from-[#fa5c5c] to-amber-500 text-white shadow-lg'
-                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                  ? { backgroundColor: accentColor, boxShadow: '4px 4px 0 0 #fff' }
+                  : undefined
+              }
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-black uppercase tracking-wider border-2 border-white transition-all whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? 'text-white -translate-y-0.5'
+                  : 'bg-[#0b0b0f] hover:bg-white hover:text-black text-zinc-200 shadow-[3px_3px_0_0_rgba(255,255,255,0.25)]'
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {typeof tab.count === 'number' && tab.count > 0 && (
-                <span
-                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
-                    isActive ? 'bg-black/25 text-white' : 'bg-white/10 text-zinc-300'
-                  }`}
-                >
+                <span className="text-[10px] font-black px-1.5 py-0.5 bg-black text-[#facc15] border border-white/40">
                   {tab.count}
                 </span>
               )}
