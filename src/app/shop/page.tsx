@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import { RARITY_CONFIG } from '@/lib/achievements';
@@ -403,7 +404,7 @@ export default function MichShopPage() {
               </div>
 
               <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none">
-                MICH.IO <span className="text-[#facc15]">SHOP</span>
+                <ScrambleText text="MICH.IO" /> <span className="text-[#facc15]"><ScrambleText text="SHOP" speedMs={36} /></span>
               </h1>
               <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#facc15] pl-3 max-w-2xl leading-relaxed">
                 Avatar-Rahmen, Leucht-Namen, Titel, <strong>Profil-Partikel</strong>, <strong>Sound-Packs</strong>, <strong>Marvel &amp; Spiel-Themes</strong> &amp; 100 % Reopening-Bundles!

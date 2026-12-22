@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import type { AdminNewsItem } from '@/lib/siteConfigStore';
@@ -287,7 +288,7 @@ export default function NewsPage() {
               <span>// MICH_NEWS_FEED</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter text-white leading-none">
-              UPDATES &amp; ROADMAP
+              <ScrambleText text="UPDATES & ROADMAP" />
             </h1>
             <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#fa5c5c] pl-3 leading-relaxed">
               Alle Plattform-Updates, Events, neue Features und geplante Erweiterungen auf einen Blick.

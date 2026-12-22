@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import GameCard from '@/components/GameCard';
@@ -198,7 +199,7 @@ function HomeContent() {
               </div>
 
               <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none">
-                {featuredGame.title}
+                <ScrambleText text={featuredGame.title} />
               </h1>
 
               <p className="font-mono text-xs sm:text-sm text-zinc-200 border-l-4 border-[#facc15] pl-3 line-clamp-2 max-w-2xl leading-relaxed">

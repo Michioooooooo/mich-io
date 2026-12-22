@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import ScrambleText from '@/components/ScrambleText';
 import { Game, Devlog, GameFile } from '@/types/database';
 import { formatBytes } from '@/lib/utils';
 import {
@@ -1282,7 +1283,7 @@ export default function GameHubClient({
                 </div>
 
                 <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none drop-shadow-[4px_4px_0_#000] game-title-custom">
-                  {game.title}
+                  <ScrambleText text={game.title} />
                 </h1>
                 {game.tagline && (
                   <p className="font-mono text-xs sm:text-sm text-[#facc15] bg-black/80 border-l-4 border-[#facc15] px-3 py-1.5 inline-block max-w-2xl">

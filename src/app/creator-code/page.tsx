@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import {
   CreatorCodeRecord,
@@ -250,7 +251,7 @@ export default function CreatorCodeDashboardPage() {
             </div>
 
             <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter text-white leading-none">
-              CREATOR-CODE <span className="text-[#f472b6]">CENTER</span>
+              <ScrambleText text="CREATOR-CODE" /> <span className="text-[#f472b6]"><ScrambleText text="CENTER" speedMs={34} /></span>
             </h1>
             <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#f472b6] pl-3 max-w-2xl leading-relaxed">
               Verfolge Unterstützer, Käufe &amp; Auszahlungen ({getEffectiveCreatorSharePercent(creatorEvent)} % Anteil pro Kauf
