@@ -231,9 +231,10 @@ function HomeContent() {
                 className="lg:col-span-5 block overflow-hidden border-[3px] border-white shadow-[6px_6px_0_0_#fa5c5c] group"
               >
                 <img
+                  data-scroll-parallax=""
                   src={featuredGame.cover_url}
                   alt={featuredGame.title}
-                  className="w-full aspect-video object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="w-full aspect-video object-cover scale-105 group-hover:scale-110 transition-transform duration-300"
                 />
               </Link>
             )}

@@ -1248,9 +1248,10 @@ export default function GameHubClient({
           <div className="relative aspect-[21/9] sm:aspect-[2.9/1] min-h-[270px]">
             {game.cover_url ? (
               <img
+                data-scroll-parallax=""
                 src={game.cover_url}
                 alt={game.title}
-                className="w-full h-full object-cover contrast-110"
+                className="w-full h-full object-cover contrast-110 scale-105"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-[#121218]">

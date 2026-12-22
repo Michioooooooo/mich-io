@@ -156,3 +156,21 @@ body.xmas-ice-mode .xmas-snow-cap::after {
   background-size: 120px 7px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7' viewBox='0 0 120 7'%3E%3Cpath d='M0 0 H120 V1.8 C110 5 102 1.2 92 4.5 C82 7 74 1.5 63 4.2 C52 6.8 44 1.4 33 4.5 C22 7 12 1.5 0 3.2 Z' fill='rgba(240,249,255,0.72)'/%3E%3C/svg%3E");
 }
+
+/* Lenis Smooth Scroll */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
