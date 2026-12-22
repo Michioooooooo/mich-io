@@ -208,49 +208,59 @@ export default function CreatorCodeDashboardPage() {
     : [];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
-      {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b142c] via-[#12121e] to-[#0f1728] border border-pink-400/25 p-6 sm:p-8 shadow-2xl">
-        <div className="absolute -right-16 -top-16 w-72 h-72 bg-pink-500/12 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+    <div className="mich-arcade-cc max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
+      <style>{`
+        .mich-arcade-cc .rounded-3xl,
+        .mich-arcade-cc .rounded-2xl,
+        .mich-arcade-cc .rounded-xl,
+        .mich-arcade-cc .rounded-lg,
+        .mich-arcade-cc .rounded-full {
+          border-radius: 2px !important;
+        }
+      `}</style>
+
+      {/* Neo-Brutalist Support-a-Creator Hero Header */}
+      <div className="overflow-hidden bg-[#0b0b0f] border-[3px] border-white shadow-[8px_8px_0_0_#f472b6]">
+        <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#f472b6,#f472b6_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
+        <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 font-mono">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-white/[0.06] border border-white/10 px-3 py-1.5 rounded-xl transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black bg-[#facc15] hover:bg-white border-2 border-white px-3 py-1.5 shadow-[3px_3px_0_0_#fff] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Creator-Dashboard</span>
+                <span>DASHBOARD</span>
               </Link>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/35 text-pink-200 text-[11px] font-black uppercase tracking-wider">
-                <Heart className="w-3.5 h-3.5 fill-pink-400/40" />
-                <span>Support-a-Creator</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#f472b6] border-2 border-white text-black text-[11px] font-black uppercase tracking-widest">
+                <Heart className="w-3.5 h-3.5 fill-black" />
+                <span>// SUPPORT_A_CREATOR</span>
               </span>
               {creatorCode && (
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase border-2 border-white ${
                     creatorCode.is_active
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
-                      : 'bg-zinc-500/20 text-zinc-300 border-zinc-400/30'
+                      ? 'bg-[#4ade80] text-black'
+                      : 'bg-zinc-800 text-zinc-300'
                   }`}
                 >
-                  {creatorCode.is_active ? '● AKTIV' : '⏸ PAUSIERT'}
+                  {creatorCode.is_active ? '● LIVE' : '⏸ PAUSED'}
                 </span>
               )}
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-              Creator-Code Dashboard
+            <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter text-white leading-none">
+              CREATOR-CODE <span className="text-[#f472b6]">CENTER</span>
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
-              Verfolge deine Unterstützer, unterstützte Shop- &amp; PRO-Käufe und zahle deine verdienten MichCoins ({getEffectiveCreatorSharePercent(creatorEvent)} % Beteiligung pro Kauf
-              {isChristmasCreatorShareActive() ? ' · 🎄 Weihnachts-Special bis 24.12. 23:59 Uhr' : ''}
-              {isDoubleCreatorEventActive(creatorEvent) ? ` · ⚡ ${creatorEvent.title} (${creatorEvent.multiplier}×)` : ''}) direkt auf dein Konto aus.
+            <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#f472b6] pl-3 max-w-2xl leading-relaxed">
+              Verfolge Unterstützer, Käufe &amp; Auszahlungen ({getEffectiveCreatorSharePercent(creatorEvent)} % Anteil pro Kauf
+              {isChristmasCreatorShareActive() ? ' · 🎄 XMAS 100 % BIS 24.12. 23:59' : ''}
+              {isDoubleCreatorEventActive(creatorEvent) ? ` · ⚡ ${creatorEvent.title} (${creatorEvent.multiplier}×)` : ''}).
             </p>
           </div>
 
           {creatorCode && (
-            <div className="lg:min-w-[300px] rounded-2xl bg-black/40 border border-pink-400/30 p-4 sm:p-5 space-y-3 shrink-0">
+            <div className="lg:min-w-[310px] bg-black border-[3px] border-[#f472b6] shadow-[5px_5px_0_0_#facc15] p-4 sm:p-5 space-y-3 shrink-0 font-mono">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
                   Dein persönlicher Code

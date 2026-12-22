@@ -266,39 +266,49 @@ export default function NewsPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1630] via-[#12121e] to-[#0e1320] border border-white/12 p-6 sm:p-9 shadow-2xl">
-        <div className="absolute -right-12 -top-12 w-56 h-56 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5">
+    <div className="mich-arcade-news max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
+      <style>{`
+        .mich-arcade-news .rounded-3xl,
+        .mich-arcade-news .rounded-2xl,
+        .mich-arcade-news .rounded-xl,
+        .mich-arcade-news .rounded-lg,
+        .mich-arcade-news .rounded-full {
+          border-radius: 2px !important;
+        }
+      `}</style>
+
+      {/* Neo-Brutalist Press Terminal Header */}
+      <div className="overflow-hidden bg-[#0b0b0f] border-[3px] border-white shadow-[8px_8px_0_0_#fa5c5c]">
+        <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#fa5c5c,#fa5c5c_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
+        <div className="p-6 sm:p-9 flex flex-col md:flex-row md:items-end justify-between gap-5">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#fa5c5c]/15 border border-[#fa5c5c]/30 text-[#fa5c5c] text-xs font-black uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#facc15] border-2 border-white text-black font-mono text-[11px] font-black uppercase tracking-widest shadow-[3px_3px_0_0_#fff]">
               <Newspaper className="w-3.5 h-3.5" />
-              <span>mich.io Plattform-News</span>
+              <span>// MICH_NEWS_FEED</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-              Neuigkeiten, Updates &amp; Roadmap
+            <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter text-white leading-none">
+              UPDATES &amp; ROADMAP
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#fa5c5c] pl-3 leading-relaxed">
               Alle Plattform-Updates, Events, neue Features und geplante Erweiterungen auf einen Blick.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 bg-black/40 border border-white/10 rounded-xl p-1">
+          <div className="flex flex-wrap items-center gap-2 font-mono">
             {[
-              { id: 'all' as const, label: 'Alle' },
-              { id: 'events' as const, label: 'Events' },
-              { id: 'updates' as const, label: 'Updates' },
-              { id: 'roadmap' as const, label: 'Roadmap' },
+              { id: 'all' as const, label: 'ALL' },
+              { id: 'events' as const, label: 'EVENTS' },
+              { id: 'updates' as const, label: 'UPDATES' },
+              { id: 'roadmap' as const, label: 'ROADMAP' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-2 text-xs font-black uppercase border-2 border-white transition-all cursor-pointer ${
                   filter === tab.id
-                    ? 'bg-[#fa5c5c] text-white shadow'
-                    : 'text-zinc-400 hover:text-white'
+                    ? 'bg-[#fa5c5c] text-white shadow-[3px_3px_0_0_#fff] -translate-y-0.5'
+                    : 'bg-black text-zinc-300 hover:bg-white hover:text-black'
                 }`}
               >
                 {tab.label}
@@ -310,7 +320,7 @@ export default function NewsPage() {
 
       {/* Geplante Features / Roadmap */}
       {(filter === 'all' || filter === 'roadmap') && (
-      <div className="rounded-3xl bg-gradient-to-br from-[#131b2e] via-[#141422] to-[#1d1326] border border-indigo-400/25 p-6 sm:p-8 shadow-xl space-y-5">
+      <div className="bg-[#0b0b0f] border-[3px] border-white shadow-[6px_6px_0_0_#22d3ee] p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[11px] font-black uppercase tracking-wider">

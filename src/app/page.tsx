@@ -120,100 +120,107 @@ function HomeContent() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7">
-      {/* Quick Portal Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="mich-arcade-page max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
+      <style>{`
+        .mich-arcade-page .rounded-3xl,
+        .mich-arcade-page .rounded-2xl,
+        .mich-arcade-page .rounded-xl,
+        .mich-arcade-page .rounded-lg {
+          border-radius: 2px !important;
+        }
+      `}</style>
+
+      {/* Quick Portal Strip (Neo-Brutalist Arcade Tiles) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 font-mono">
         <Link
           href="/advent"
-          className="rounded-2xl bg-gradient-to-br from-[#2a121b] to-[#161322] border border-red-400/30 hover:border-red-400/60 p-4 flex items-center justify-between gap-3 transition-all group"
+          className="bg-[#0b0b0f] border-[3px] border-white hover:bg-[#ef4444] p-4 flex items-center justify-between gap-3 transition-all shadow-[5px_5px_0_0_#ef4444] hover:shadow-[5px_5px_0_0_#fff] group"
         >
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-red-300">🎄 Dezember</div>
-            <div className="text-xs sm:text-sm font-black text-white mt-0.5">Adventskalender</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#facc15] group-hover:text-black">// DEZEMBER</div>
+            <div className="text-xs sm:text-sm font-black uppercase text-white group-hover:text-black mt-0.5">ADVENT</div>
           </div>
-          <span className="text-2xl group-hover:scale-110 transition-transform">🎁</span>
+          <span className="text-2xl">🎁</span>
         </Link>
 
         <Link
           href="/shop"
-          className="rounded-2xl bg-gradient-to-br from-[#261b0e] to-[#151522] border border-amber-400/30 hover:border-amber-400/60 p-4 flex items-center justify-between gap-3 transition-all group"
+          className="bg-[#0b0b0f] border-[3px] border-white hover:bg-[#facc15] p-4 flex items-center justify-between gap-3 transition-all shadow-[5px_5px_0_0_#facc15] hover:shadow-[5px_5px_0_0_#fff] group"
         >
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300">🎁 -100 % Bundles</div>
-            <div className="text-xs sm:text-sm font-black text-white mt-0.5">MichCoins Shop</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#4ade80] group-hover:text-black">// -100%_DEAL</div>
+            <div className="text-xs sm:text-sm font-black uppercase text-white group-hover:text-black mt-0.5">COIN_SHOP</div>
           </div>
-          <ShoppingBag className="w-6 h-6 text-amber-300 group-hover:scale-110 transition-transform shrink-0" />
+          <ShoppingBag className="w-6 h-6 text-[#facc15] group-hover:text-black shrink-0" />
         </Link>
 
         <Link
           href="/premium"
-          className="rounded-2xl bg-gradient-to-br from-[#0e1f32] to-[#171326] border border-cyan-400/30 hover:border-cyan-400/60 p-4 flex items-center justify-between gap-3 transition-all group"
+          className="bg-[#0b0b0f] border-[3px] border-white hover:bg-[#22d3ee] p-4 flex items-center justify-between gap-3 transition-all shadow-[5px_5px_0_0_#22d3ee] hover:shadow-[5px_5px_0_0_#fff] group"
         >
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-cyan-300">💎 TEAM VIP &amp; PRO</div>
-            <div className="text-xs sm:text-sm font-black text-white mt-0.5">Mitgliedschaften</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#22d3ee] group-hover:text-black">// VIP_&_PRO</div>
+            <div className="text-xs sm:text-sm font-black uppercase text-white group-hover:text-black mt-0.5">MEMBERSHIP</div>
           </div>
-          <Crown className="w-6 h-6 text-amber-400 group-hover:scale-110 transition-transform shrink-0" />
+          <Crown className="w-6 h-6 text-[#22d3ee] group-hover:text-black shrink-0" />
         </Link>
 
         <Link
           href="/dashboard"
-          className="rounded-2xl bg-gradient-to-br from-[#1d1527] to-[#131522] border border-white/15 hover:border-[#fa5c5c]/50 p-4 flex items-center justify-between gap-3 transition-all group"
+          className="bg-[#0b0b0f] border-[3px] border-white hover:bg-[#fa5c5c] p-4 flex items-center justify-between gap-3 transition-all shadow-[5px_5px_0_0_#fa5c5c] hover:shadow-[5px_5px_0_0_#fff] group"
         >
           <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-400">🛠️ Für Entwickler</div>
-            <div className="text-xs sm:text-sm font-black text-white mt-0.5">Creator-Dashboard</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#fa5c5c] group-hover:text-black">// DEV_TOOLS</div>
+            <div className="text-xs sm:text-sm font-black uppercase text-white group-hover:text-black mt-0.5">DASHBOARD</div>
           </div>
-          <LayoutDashboard className="w-6 h-6 text-[#fa5c5c] group-hover:scale-110 transition-transform shrink-0" />
+          <LayoutDashboard className="w-6 h-6 text-[#fa5c5c] group-hover:text-black shrink-0" />
         </Link>
       </div>
 
-      {/* Featured Spotlight Hero */}
+      {/* Featured Spotlight Hero (Neo-Brutalist Cartridge Poster) */}
       {!hasActiveFilter && featuredGame && (
-        <section className="xmas-snow-cap relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b162d] via-[#131422] to-[#1a1019] border border-white/12 p-6 sm:p-8 shadow-2xl">
-          <div className="absolute -right-24 -top-24 w-80 h-80 bg-[#fa5c5c]/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -left-20 -bottom-20 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <section className="relative overflow-hidden bg-[#0b0b0f] border-[3px] border-white shadow-[8px_8px_0_0_#facc15]">
+          <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#facc15,#facc15_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
+          <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fa5c5c]/20 border border-[#fa5c5c]/35 text-[#ff9494] text-[11px] font-black uppercase tracking-wider">
+              <div className="flex flex-wrap items-center gap-2 font-mono">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#fa5c5c] border-2 border-white text-white text-[11px] font-black uppercase tracking-widest shadow-[3px_3px_0_0_#000]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Spotlight · {featuredGame.genre}</span>
+                  <span>SPOTLIGHT // {featuredGame.genre}</span>
                 </span>
-                <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-bold text-zinc-200">
+                <span className="px-3 py-1 bg-[#facc15] border-2 border-white text-[11px] font-black uppercase text-black">
                   {featuredGame.pricing_type === 'paid'
                     ? `${Number(featuredGame.min_price).toFixed(2).replace('.', ',')} €`
                     : featuredGame.pricing_type === 'pwyw'
                     ? 'PWYW'
-                    : 'Kostenlos'}
+                    : 'FREE'}
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+              <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none">
                 {featuredGame.title}
               </h1>
 
-              <p className="text-xs sm:text-sm text-zinc-300 line-clamp-2 max-w-2xl leading-relaxed">
+              <p className="font-mono text-xs sm:text-sm text-zinc-200 border-l-4 border-[#facc15] pl-3 line-clamp-2 max-w-2xl leading-relaxed">
                 {featuredGame.tagline ||
                   featuredGame.description ||
                   'Entdecke dieses Indie-Highlight direkt im Browser oder als Download auf mich.io.'}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-2 font-mono">
                 <Link
                   href={`/games/${featuredGame.slug}`}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#fa5c5c] hover:bg-[#e54b4b] text-white font-black text-xs shadow-lg shadow-[#fa5c5c]/25 transition-all"
+                  className="inline-flex items-center gap-2 px-5 py-3 bg-[#4ade80] hover:bg-white text-black font-black text-xs uppercase border-2 border-white shadow-[4px_4px_0_0_#fff] transition-colors"
                 >
-                  <span>▶ Jetzt spielen / ansehen</span>
+                  <span>▶ RUN_GAME</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/dashboard/upload"
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-zinc-200 font-bold text-xs transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-3 bg-black hover:bg-[#22d3ee] hover:text-black border-2 border-white text-white font-black text-xs uppercase shadow-[4px_4px_0_0_#22d3ee] transition-colors"
                 >
-                  <UploadCloud className="w-4 h-4 text-[#fa5c5c]" />
-                  <span>Spiel hochladen</span>
+                  <UploadCloud className="w-4 h-4" />
+                  <span>UPLOAD_GAME</span>
                 </Link>
               </div>
             </div>
@@ -221,7 +228,7 @@ function HomeContent() {
             {featuredGame.cover_url && (
               <Link
                 href={`/games/${featuredGame.slug}`}
-                className="lg:col-span-5 block rounded-2xl overflow-hidden border border-white/15 shadow-2xl group"
+                className="lg:col-span-5 block overflow-hidden border-[3px] border-white shadow-[6px_6px_0_0_#fa5c5c] group"
               >
                 <img
                   src={featuredGame.cover_url}
@@ -234,51 +241,51 @@ function HomeContent() {
         </section>
       )}
 
-      {/* Search, Sort & Filter Toolbar */}
-      <section className="bg-[#13131f]/90 border border-white/10 rounded-3xl p-4 space-y-3.5 shadow-xl">
+      {/* Search, Sort & Filter Toolbar (Brutalist Terminal Bar) */}
+      <section className="bg-[#0b0b0f] border-[3px] border-white p-4 space-y-3.5 shadow-[6px_6px_0_0_#22d3ee] font-mono">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <Flame className="w-5 h-5 text-[#fa5c5c]" />
-            <h2 className="text-base font-black text-white">
+            <h2 className="text-base font-black uppercase text-white">
               {localSearch.trim()
-                ? `Suche: "${localSearch.trim()}" (${filteredGames.length})`
+                ? `SEARCH: "${localSearch.trim()}" [${filteredGames.length}]`
                 : tag
-                ? `Tag: #${tag} (${filteredGames.length})`
-                : `Alle Spiele (${filteredGames.length})`}
+                ? `TAG: #${tag} [${filteredGames.length}]`
+                : `// ARCADE_CATALOG [${filteredGames.length}]`}
             </h2>
-            <span className="hidden sm:inline-block text-[11px] font-bold text-zinc-400 bg-white/5 px-2.5 py-0.5 rounded-full">
-              {webCount} im Browser spielbar
+            <span className="hidden sm:inline-block text-[10px] font-black uppercase text-black bg-[#4ade80] px-2 py-0.5 border border-white">
+              {webCount} WEB_READY
             </span>
             {hasActiveFilter && (
               <Link
                 href="/"
                 onClick={() => setLocalSearch('')}
-                className="text-xs font-bold text-[#fa5c5c] hover:underline ml-1"
+                className="text-xs font-black uppercase text-[#facc15] underline ml-1"
               >
-                Zurücksetzen
+                RESET
               </Link>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             <div className="relative flex-1 md:w-64">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#facc15] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
-                placeholder="Spiel oder Creator filtern..."
-                className="w-full bg-black/40 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#fa5c5c]"
+                placeholder="SPIEL / DEV SUCHEN..."
+                className="w-full bg-black border-2 border-white pl-9 pr-3 py-2 text-xs font-bold text-white placeholder-zinc-500 focus:outline-none focus:border-[#facc15]"
               />
             </div>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'newest' | 'free_first' | 'paid_first')}
-              className="bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-zinc-200 focus:outline-none focus:border-[#fa5c5c]"
+              className="bg-black border-2 border-white px-3 py-2 text-xs font-black uppercase text-white focus:outline-none focus:border-[#facc15]"
             >
-              <option value="newest">Neueste zuerst</option>
-              <option value="free_first">Kostenlos zuerst</option>
-              <option value="paid_first">Preis: Höchster zuerst</option>
+              <option value="newest">NEUESTE</option>
+              <option value="free_first">GRATIS</option>
+              <option value="paid_first">PREIS ↓</option>
             </select>
           </div>
         </div>

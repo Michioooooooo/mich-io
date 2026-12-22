@@ -371,53 +371,63 @@ export default function MichShopPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7">
-      {/* Top Hero Command Center */}
+    <div className="mich-arcade-shop max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
+      <style>{`
+        .mich-arcade-shop .rounded-3xl,
+        .mich-arcade-shop .rounded-2xl,
+        .mich-arcade-shop .rounded-xl,
+        .mich-arcade-shop .rounded-lg,
+        .mich-arcade-shop .rounded-full {
+          border-radius: 2px !important;
+        }
+      `}</style>
+
+      {/* Top Hero Command Center (Neo-Brutalist Arcade Store) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b1f0e] via-[#171525] to-[#121626] border border-amber-400/25 p-6 sm:p-8 shadow-2xl flex flex-col justify-between gap-5">
-          <div className="absolute -right-20 -top-20 w-72 h-72 bg-amber-400/12 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-white/[0.06] border border-white/10 px-3 py-1.5 rounded-xl"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Startseite</span>
-              </Link>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/35 text-amber-300 text-[11px] font-black uppercase tracking-wider">
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>MichCoins Storefront</span>
-              </span>
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-              Der <span className="text-amber-300">mich.io</span> Shop
-            </h1>
-            <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed">
-              Sichere dir Avatar-Rahmen, Leucht-Namen, Titel, <strong>Spiel-Hintergrund-Themes</strong> &amp; Boosts – oder hol dir jetzt die <strong>100 % Reopening-Bundles</strong> gratis ab!
-            </p>
-          </div>
-
-          <div className="relative z-10 flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
-            <div className="px-4 py-2 rounded-2xl bg-black/40 border border-amber-400/30 flex items-center gap-2">
-              <span className="text-xl">🪙</span>
-              <div>
-                <div className="text-[10px] font-bold uppercase text-zinc-400">Kontostand</div>
-                <div className="text-lg font-black text-amber-300 leading-none">{balance.toLocaleString('de-DE')}</div>
+        <div className="lg:col-span-8 overflow-hidden bg-[#0b0b0f] border-[3px] border-white shadow-[8px_8px_0_0_#facc15] flex flex-col justify-between">
+          <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#facc15,#facc15_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
+          <div className="p-6 sm:p-8 flex flex-col justify-between gap-5 flex-1">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black bg-[#facc15] hover:bg-white border-2 border-white px-3 py-1.5 shadow-[3px_3px_0_0_#fff]"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>INDEX</span>
+                </Link>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#fa5c5c] border-2 border-white text-white text-[11px] font-black uppercase tracking-widest">
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>// COIN_MARKET</span>
+                </span>
               </div>
+
+              <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none">
+                MICH.IO <span className="text-[#facc15]">SHOP</span>
+              </h1>
+              <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#facc15] pl-3 max-w-2xl leading-relaxed">
+                Avatar-Rahmen, Leucht-Namen, Titel, <strong>Profil-Partikel</strong>, <strong>Sound-Packs</strong>, <strong>Marvel &amp; Spiel-Themes</strong> &amp; 100 % Reopening-Bundles!
+              </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleClaimDaily}
-              disabled={!canClaimDaily}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all ${
-                canClaimDaily
-                  ? 'bg-emerald-400 hover:bg-emerald-300 text-black shadow-lg cursor-pointer'
-                  : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
-              }`}
+            <div className="flex flex-wrap items-center gap-3 pt-3 border-t-2 border-white/15 font-mono">
+              <div className="px-4 py-2 bg-black border-2 border-[#facc15] shadow-[3px_3px_0_0_#facc15] flex items-center gap-2">
+                <span className="text-xl">🪙</span>
+                <div>
+                  <div className="text-[10px] font-black uppercase text-zinc-400">WALLET</div>
+                  <div className="text-lg font-black text-[#facc15] leading-none">{balance.toLocaleString('de-DE')}</div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleClaimDaily}
+                disabled={!canClaimDaily}
+                className={`px-4 py-2.5 text-xs font-black uppercase flex items-center gap-2 border-2 border-white transition-all ${
+                  canClaimDaily
+                    ? 'bg-[#4ade80] hover:bg-white text-black shadow-[4px_4px_0_0_#fff] cursor-pointer'
+                    : 'bg-zinc-900 text-zinc-500 border-zinc-700 cursor-not-allowed'
+                }`}
             >
               <Gift className="w-4 h-4" />
               <span>{canClaimDaily ? `Daily Bonus (+${isPro ? 50 : 10} 🪙)` : 'Daily abgeholt ✓'}</span>
@@ -445,10 +455,11 @@ export default function MichShopPage() {
               </button>
             )}
           </div>
+          </div>
         </div>
 
         {/* Right Live Equipped Look Preview */}
-        <div className="relative overflow-hidden lg:col-span-4 rounded-3xl bg-[#141422]/95 border border-white/10 p-6 shadow-2xl flex flex-col justify-between gap-4">
+        <div className="relative overflow-hidden lg:col-span-4 bg-[#0b0b0f] border-[3px] border-white p-6 shadow-[8px_8px_0_0_#22d3ee] flex flex-col justify-between gap-4">
           <ProfileParticlesOverlay effectKind={activeEffect?.effectKind} />
           <div className="relative z-10 flex items-center justify-between">
             <span className="text-xs font-black uppercase tracking-wider text-zinc-400">
@@ -554,13 +565,13 @@ export default function MichShopPage() {
         </div>
       )}
 
-      {/* Section Navigation */}
-      <div className="bg-[#12121c]/90 border border-white/10 rounded-2xl p-2 flex items-center gap-2 overflow-x-auto shadow-lg">
+      {/* Section Navigation (Neo-Brutalist Folder Tabs) */}
+      <div className="flex flex-wrap items-center gap-2.5 border-b-[3px] border-white pb-3 font-mono">
         {[
-          { id: 'all' as const, label: '✨ Alles' },
-          { id: 'coins' as const, label: `💳 Coin-Bundles (${COIN_PACKS.length})` },
-          { id: 'mystery' as const, label: '🎁 Glücks-Truhe' },
-          { id: 'cosmetics' as const, label: `🎨 Cosmetics & Spiel-Themes (${filteredItems.length})` },
+          { id: 'all' as const, label: 'ALLES' },
+          { id: 'coins' as const, label: `COIN_PACKS [${COIN_PACKS.length}]` },
+          { id: 'mystery' as const, label: 'MYSTERY_BOX' },
+          { id: 'cosmetics' as const, label: `ITEMS [${filteredItems.length}]` },
         ].map((tab) => (
           <button
             key={tab.id}
