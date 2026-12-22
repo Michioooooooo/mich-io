@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, AlertTriangle } from 'lucide-react';
 
-export const GITHUB_OUTAGE_SIMULATION_ENABLED = true;
+export const GITHUB_OUTAGE_SIMULATION_ENABLED = false;
 
 export default function GitHubOutageOverlay() {
   const [retrying, setRetrying] = useState(false);
