@@ -373,6 +373,17 @@ export const SHOP_ITEMS: ShopItem[] = [
     previewBg: '#180705',
     previewAccent: '#f97316',
   },
+  {
+    id: 'theme-marvel',
+    type: 'game_theme',
+    name: 'Marvel (Spiel-Theme)',
+    description: 'Schaltet das epische Rot-Gold Comic-Helden Hintergrund-Theme für deine Spieleseiten im Editor frei!',
+    icon: '🛡️',
+    price: 300,
+    rarity: 'platinum',
+    previewBg: '#1c0508',
+    previewAccent: '#ed1d24',
+  },
 
   // --- PLAYER & XP GADGETS ---
   {

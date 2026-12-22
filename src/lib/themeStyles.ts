@@ -373,6 +373,18 @@ export const QUICK_THEME_PRESETS: QuickPreset[] = [
     borderStyle: 'glow',
     shopItemId: 'theme-volcano',
   },
+  {
+    id: 'shop-marvel',
+    name: 'Marvel',
+    icon: '🛡️',
+    bgColor: '#1c0508',
+    textColor: '#fef2f2',
+    accentColor: '#ed1d24',
+    font: 'bungee',
+    pattern: 'cyber-grid',
+    borderStyle: 'glow',
+    shopItemId: 'theme-marvel',
+  },
 ];
 
 // Returns the CSS background style properties for the selected pattern & wallpaper
