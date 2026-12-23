@@ -172,6 +172,154 @@ export const THEME_BORDER_STYLES: ThemeBorderStyle[] = [
   },
 ];
 
+export type ButtonStyleId =
+  | 'arcade-block'
+  | 'neon-pill'
+  | 'glass-modern'
+  | 'pixel-retro'
+  | 'royal-gold';
+
+export interface ThemeButtonStyle {
+  id: ButtonStyleId;
+  label: string;
+  icon: string;
+  description: string;
+  previewClass: string;
+}
+
+export const THEME_BUTTON_STYLES: ThemeButtonStyle[] = [
+  {
+    id: 'arcade-block',
+    label: 'Arcade Brutal',
+    icon: '🧱',
+    description: 'Scharfe Ecken, fetter 3px-Rand & versetzter Hard-Shadow',
+    previewClass:
+      'rounded-[2px] border-2 border-white font-black uppercase tracking-wider shadow-[4px_4px_0_0_#000]',
+  },
+  {
+    id: 'neon-pill',
+    label: 'Neon Cyber Pill',
+    icon: '⚡',
+    description: 'Voll runde Pill-Buttons mit leuchtender Glow-Aura',
+    previewClass:
+      'rounded-full border-2 border-white/40 font-extrabold shadow-[0_0_18px_rgba(34,211,238,0.6)]',
+  },
+  {
+    id: 'glass-modern',
+    label: 'Frosted Glass',
+    icon: '💎',
+    description: 'Moderne, weiche Glas-Buttons mit feinem Lichtrand',
+    previewClass:
+      'rounded-2xl border border-white/30 backdrop-blur-md font-bold shadow-lg',
+  },
+  {
+    id: 'pixel-retro',
+    label: '8-Bit Retro',
+    icon: '👾',
+    description: 'Klassische Pixel-Optik mit eckiger Doppelkontur',
+    previewClass:
+      'rounded-none border-[3px] border-white font-mono font-black uppercase tracking-widest outline outline-2 outline-black',
+  },
+  {
+    id: 'royal-gold',
+    label: 'Comic / Skew Gold',
+    icon: '👑',
+    description: 'Schräge Action-Buttons mit Gold-Rand & starkem Pop',
+    previewClass:
+      'rounded-sm border-2 border-amber-300 font-black uppercase tracking-wide -skew-x-6 shadow-[4px_4px_0_0_#fbbf24]',
+  },
+];
+
+const BUTTON_STYLES_SETTINGS_KEY = 'game_button_styles_v1';
+
+export function getLocalGameButtonStyle(gameId: string): ButtonStyleId {
+  if (typeof window === 'undefined' || !gameId) return 'arcade-block';
+  try {
+    const raw = localStorage.getItem(`mich_game_theme_${gameId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.buttonStyle) return parsed.buttonStyle as ButtonStyleId;
+    }
+  } catch {}
+  return 'arcade-block';
+}
+
+export async function fetchGameButtonStyle(
+  supabase: any,
+  gameId: string
+): Promise<ButtonStyleId> {
+  const local = getLocalGameButtonStyle(gameId);
+  if (!gameId) return local;
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', BUTTON_STYLES_SETTINGS_KEY)
+      .maybeSingle();
+
+    if (!error && data?.value && typeof data.value === 'object') {
+      const styleId = (data.value as Record<string, string>)[gameId] as ButtonStyleId | undefined;
+      if (styleId && THEME_BUTTON_STYLES.some((b) => b.id === styleId)) {
+        try {
+          const raw = localStorage.getItem(`mich_game_theme_${gameId}`);
+          const prev = raw ? JSON.parse(raw) : {};
+          localStorage.setItem(
+            `mich_game_theme_${gameId}`,
+            JSON.stringify({ ...prev, buttonStyle: styleId })
+          );
+        } catch {}
+        return styleId;
+      }
+    }
+  } catch {}
+  return local;
+}
+
+export async function saveGameButtonStyle(
+  supabase: any,
+  gameId: string,
+  styleId: ButtonStyleId
+): Promise<boolean> {
+  if (!gameId) return false;
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(`mich_game_theme_${gameId}`);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        `mich_game_theme_${gameId}`,
+        JSON.stringify({ ...prev, buttonStyle: styleId })
+      );
+      window.dispatchEvent(
+        new CustomEvent('mich-button-style-updated', { detail: { gameId, styleId } })
+      );
+    } catch {}
+  }
+
+  try {
+    const { data } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', BUTTON_STYLES_SETTINGS_KEY)
+      .maybeSingle();
+
+    const currentMap: Record<string, string> =
+      data?.value && typeof data.value === 'object' ? { ...data.value } : {};
+    currentMap[gameId] = styleId;
+
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: BUTTON_STYLES_SETTINGS_KEY,
+        value: currentMap,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export interface QuickPreset {
   id: string;
   name: string;

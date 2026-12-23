@@ -107,6 +107,10 @@ import {
   THEME_FONTS,
   THEME_PATTERNS,
   THEME_BORDER_STYLES,
+  THEME_BUTTON_STYLES,
+  ButtonStyleId,
+  fetchGameButtonStyle,
+  saveGameButtonStyle,
   QUICK_THEME_PRESETS,
   getPatternStyles,
   QuickPreset,
@@ -205,6 +209,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [themeBgImage, setThemeBgImage] = useState('');
   const [themeBgDim, setThemeBgDim] = useState(0);
   const [themeBorderStyle, setThemeBorderStyle] = useState('rounded');
+  const [buttonStyle, setButtonStyle] = useState<ButtonStyleId>('arcade-block');
 
   // Cover Image
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -441,6 +446,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         setThemeBgImage(g.theme_bg_image || localTheme?.themeBgImage || '');
         setThemeBgDim(g.theme_bg_dim ?? localTheme?.themeBgDim ?? 0);
         setThemeBorderStyle(g.theme_border_style || localTheme?.themeBorderStyle || 'rounded');
+        fetchGameButtonStyle(supabase, g.id).then((s) => setButtonStyle(s));
 
         if (g.cover_url) {
           setCoverPreview(g.cover_url);
@@ -791,6 +797,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               themeBgImage,
               themeBgDim,
               themeBorderStyle,
+              buttonStyle,
             })
           );
         } catch {}
@@ -2329,6 +2336,56 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
           </div>
 
+          {/* 6b. 5 Custom Button & UI Templates */}
+          <div className="pt-4 border-t border-white/10">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-3 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+              <span>Button- &amp; UI-Vorlagen (5 Styles für deine Spieleseite)</span>
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {THEME_BUTTON_STYLES.map((st) => {
+                const active = buttonStyle === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={async () => {
+                      setButtonStyle(st.id);
+                      if (game?.id) {
+                        await saveGameButtonStyle(supabase, game.id, st.id);
+                        setSuccessMessage(`🎨 Button-Vorlage „${st.label}“ gespeichert!`);
+                        setTimeout(() => setSuccessMessage(null), 2500);
+                      }
+                    }}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                      active
+                        ? 'bg-cyan-400/15 border-cyan-400 shadow-md shadow-cyan-400/15'
+                        : 'bg-black/30 border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-base">{st.icon}</span>
+                        <span className="text-xs font-black text-white">{st.label}</span>
+                      </div>
+                      <p className="text-[10px] text-zinc-400 leading-snug">
+                        {st.description}
+                      </p>
+                    </div>
+
+                    <div
+                      style={{ backgroundColor: accentColor }}
+                      className={`py-1.5 px-2.5 text-center text-[10px] text-white ${st.previewClass}`}
+                    >
+                      ▶ PLAY
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* 7. Interactive Live-Preview Studio */}
           <div className="pt-2 border-t border-white/10">
             <div className="flex items-center justify-between mb-3">
@@ -2400,15 +2457,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                     <button
                       type="button"
                       style={{ backgroundColor: accentColor }}
-                      className={`px-5 py-2.5 text-white font-extrabold text-xs shadow-lg transition-transform hover:scale-105 ${
-                        themeBorderStyle === 'sharp'
-                          ? 'rounded-none border-2 border-black/40'
-                          : themeBorderStyle === 'glass'
-                          ? 'rounded-2xl border border-white/20'
-                          : 'rounded-xl'
+                      className={`px-5 py-2.5 text-white text-xs transition-transform hover:scale-105 ${
+                        THEME_BUTTON_STYLES.find((s) => s.id === buttonStyle)?.previewClass ||
+                        'rounded-xl font-extrabold shadow-lg'
                       }`}
                     >
-                      Play Game
+                      ▶ Play Game
                     </button>
                   </div>
                 </div>
