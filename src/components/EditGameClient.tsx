@@ -150,6 +150,9 @@ import {
   isFreeWeekendActive,
   isFreeWeekendUpcoming,
 } from '@/lib/freeWeekendStore';
+import ScrambleText from '@/components/ScrambleText';
+
+type EditStudioTab = 'info' | 'builds' | 'design' | 'pricing' | 'content' | 'ops';
 
 const GENRES = [
   'Action',
@@ -235,6 +238,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [isDemoBuild, setIsDemoBuild] = useState(false);
 
   // Action states
+  const [activeTab, setActiveTab] = useState<EditStudioTab>('info');
   const [freeWeekend, setFreeWeekend] = useState<FreeWeekendConfig>(DEFAULT_FREE_WEEKEND);
   const [freeWeekendSaving, setFreeWeekendSaving] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1058,108 +1062,252 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
     }
   };
 
+  const studioTabs: {
+    id: EditStudioTab;
+    label: string;
+    shortDesc: string;
+    emoji: string;
+    badge?: string | number;
+    alert?: boolean;
+  }[] = [
+    { id: 'info', label: 'Basis & Website', shortDesc: 'Titel, Cover, KI-Builder', emoji: '📝' },
+    { id: 'builds', label: 'Builds & SDK', shortDesc: 'ZIPs, Web-Build, Bot-SDK', emoji: '📦', badge: existingFiles.length },
+    { id: 'design', label: 'Design & UI', shortDesc: '15 Vorlagen, Farben, Live', emoji: '🎨', badge: 'NEU' },
+    { id: 'pricing', label: 'Shop & Release', shortDesc: 'Preis, Coupons, Weekend', emoji: '💶', badge: devCoupons.length > 0 ? devCoupons.length : undefined },
+    { id: 'content', label: 'Erfolge & DLCs', shortDesc: 'Trophäen, Season-Pässe', emoji: '🏆', badge: customAchievements.length + dlcs.length || undefined },
+    { id: 'ops', label: 'Wartung & Stats', shortDesc: 'Downtime, Analytics, Löschen', emoji: '🛠️', alert: isDowntime },
+  ];
+
+  const freeWeekendLive = isFreeWeekendActive(freeWeekend);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
-      {/* Sleek Studio Hero Header */}
-      <div className="rounded-3xl bg-gradient-to-br from-[#1b1526] via-[#12121e] to-[#0f1728] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/games/${game?.slug}`}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-white/[0.06] border border-white/10 px-3 py-1.5 rounded-xl transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Zurück zur Spieleseite</span>
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-300 hover:text-white bg-white/[0.06] border border-white/10 px-3 py-1.5 rounded-xl transition-colors"
-            >
-              <span>Creator-Dashboard</span>
-            </Link>
-          </div>
-
-          <Link
-            href={`/games/${game?.slug}`}
-            target="_blank"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/12 px-3.5 py-1.5 rounded-xl border border-white/10 transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Live-Seite öffnen</span>
-            <ExternalLink className="w-3 h-3 text-zinc-400" />
-          </Link>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              {title || game.title} <span className="text-zinc-500 font-bold text-xl">· Editor</span>
-            </h1>
-            <p className="text-zinc-300 text-xs sm:text-sm mt-1">
-              Aktualisiere Beschreibungen, lade neue Versionen &amp; Builds hoch, verwalte Wartung &amp; Devlogs oder passe dein Theme an.
-            </p>
-          </div>
-
-          <button
-            onClick={handleUpdateGame}
-            disabled={saving}
+    <div className="min-h-screen bg-[#0c0c14] bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:22px_22px]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
+        {/* Neo-Brutalist Arcade Studio Header */}
+        <div className="relative overflow-hidden rounded-2xl bg-[#131320] border-2 border-white/15 p-5 sm:p-6 shadow-[8px_8px_0_rgba(0,0,0,0.5)]">
+          <div
+            className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full blur-3xl opacity-25"
             style={{ backgroundColor: accentColor }}
-            className="px-6 py-3 rounded-xl text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg hover:brightness-110 active:scale-95 transition-all disabled:opacity-50 cursor-pointer self-start sm:self-auto shrink-0"
-          >
-            <Save className="w-4 h-4" />
-            <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
-          </button>
-        </div>
-      </div>
+          />
+          <div className="relative flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b-2 border-white/10">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/12 border-2 border-white/15 px-3 py-1.5 rounded-xl transition-all"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Dashboard</span>
+              </Link>
+              <Link
+                href={`/games/${game?.slug}`}
+                className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/12 border-2 border-white/15 px-3 py-1.5 rounded-xl transition-all"
+              >
+                <Gamepad2 className="w-3.5 h-3.5" />
+                <span>Spieleseite</span>
+              </Link>
+            </div>
 
-      {/* Notifications */}
-      {successMessage && (
-        <div className="mb-6 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-3 animate-in fade-in">
-          <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-          <span>{successMessage}</span>
-        </div>
-      )}
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border-2 ${
+                  isPublished
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/50'
+                    : 'bg-zinc-800 text-zinc-300 border-white/15'
+                }`}
+              >
+                {isPublished ? '● Öffentlich' : '○ Entwurf'}
+              </span>
+              {isDowntime && (
+                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border-2 bg-amber-500/20 text-amber-300 border-amber-400/60">
+                  🛠️ Wartung
+                </span>
+              )}
+              {freeWeekendLive && (
+                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border-2 bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/60">
+                  🎉 Free-Weekend
+                </span>
+              )}
+              <Link
+                href={`/games/${game?.slug}`}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white bg-white/[0.08] hover:bg-white/15 px-3 py-1.5 rounded-xl border-2 border-white/20 transition-all"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Live ansehen</span>
+                <ExternalLink className="w-3 h-3 text-zinc-400" />
+              </Link>
+            </div>
+          </div>
 
-      {statusMessage && (
-        <div className="mb-6 p-4 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-300 text-sm flex items-center gap-3 animate-in fade-in">
-          <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
-          <span>{statusMessage}</span>
-        </div>
-      )}
+          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-white/20 bg-zinc-900 overflow-hidden shrink-0 shadow-[4px_4px_0_rgba(0,0,0,0.45)]">
+                {coverPreview ? (
+                  <img src={coverPreview} alt={title || game.title} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-2xl">🎮</div>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 mb-1">
+                  <span>DEV STUDIO 2.0</span>
+                  <span style={{ color: accentColor }}>●</span>
+                  <span className="truncate">{genre}</span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight truncate">
+                  <ScrambleText text={title || game.title} />
+                </h1>
+                <p className="text-zinc-400 text-xs sm:text-sm mt-0.5 truncate">
+                  {tagline || 'Bearbeite Builds, Custom-UI, Preise, Erfolge, DLCs & Wartung in einem Studio.'}
+                </p>
+              </div>
+            </div>
 
-      {error && (
-        <div className="mb-6 p-4 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-300 text-sm flex items-center gap-3 animate-in fade-in">
-          <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Sticky Bento Quick-Jump Bar */}
-      <div className="sticky top-18 z-30 mb-6 rounded-2xl bg-[#11111c]/95 border border-white/12 p-2.5 shadow-xl flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          {[
-            { href: '#sec-builds', label: '📦 Builds & Demo' },
-            { href: '#sec-info', label: '📝 Basis-Infos' },
-            { href: '#sec-cover', label: '🖼️ Cover' },
-            { href: '#sec-theme', label: '🎨 Design & Theme' },
-            { href: '#sec-pricing', label: '💶 Preis & Release' },
-            { href: '#sec-downtime', label: '🛠️ Wartung' },
-            { href: '#achievements', label: '🏆 Trophäen' },
-            { href: '#sec-dlcs', label: '🎟️ DLCs & Pässe' },
-            { href: '#sec-analytics', label: '📊 Analytics' },
-          ].map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-colors"
+            <button
+              onClick={handleUpdateGame}
+              disabled={saving}
+              style={{ backgroundColor: accentColor }}
+              className="px-6 py-3 rounded-xl text-white font-black uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 border-2 border-black shadow-[4px_4px_0_#000] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[5px_5px_0_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#000] transition-all disabled:opacity-50 cursor-pointer shrink-0"
             >
-              {item.label}
-            </a>
-          ))}
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Speichert...' : 'Speichern'}</span>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <form onSubmit={handleUpdateGame} className="space-y-8">
+        {/* Notifications */}
+        {successMessage && (
+          <div className="p-4 rounded-xl bg-emerald-500/15 border-2 border-emerald-400/50 text-emerald-200 text-sm font-bold flex items-center gap-3 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+            <span>{successMessage}</span>
+          </div>
+        )}
+
+        {statusMessage && (
+          <div className="p-4 rounded-xl bg-blue-500/15 border-2 border-blue-400/50 text-blue-200 text-sm font-bold flex items-center gap-3 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
+            <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+            <span>{statusMessage}</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-4 rounded-xl bg-red-500/15 border-2 border-red-400/50 text-red-200 text-sm font-bold flex items-center gap-3 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
+            <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Mobile Horizontal Studio Tab Bar */}
+        <div className="lg:hidden flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {studioTabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-xl border-2 text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white text-black border-black shadow-[3px_3px_0_#000]'
+                    : 'bg-[#151523] text-zinc-300 border-white/15 hover:border-white/35'
+                }`}
+              >
+                <span>{tab.emoji}</span>
+                <span>{tab.label}</span>
+                {tab.alert && <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />}
+                {tab.badge !== undefined && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+                      active ? 'bg-black/15 text-black' : 'bg-white/10 text-zinc-300'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Studio Workspace: Sidebar + Tabbed Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
+          {/* Desktop Sticky Arcade Sidebar */}
+          <aside className="hidden lg:block sticky top-20 space-y-4">
+            <nav className="rounded-2xl bg-[#131320] border-2 border-white/15 p-3 shadow-[6px_6px_0_rgba(0,0,0,0.45)] space-y-1.5">
+              <div className="px-2.5 pt-1 pb-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                Studio-Module
+              </div>
+              {studioTabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border-2 transition-all cursor-pointer ${
+                      active
+                        ? 'bg-white text-black border-black shadow-[4px_4px_0_#000] translate-x-[-1px]'
+                        : 'bg-transparent text-zinc-200 border-transparent hover:bg-white/[0.06] hover:border-white/15'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-base shrink-0">{tab.emoji}</span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-black leading-tight truncate">{tab.label}</div>
+                        <div className={`text-[10px] truncate ${active ? 'text-zinc-600 font-semibold' : 'text-zinc-500'}`}>
+                          {tab.shortDesc}
+                        </div>
+                      </div>
+                    </div>
+                    {tab.alert ? (
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                    ) : tab.badge !== undefined ? (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
+                          active ? 'bg-black text-white' : 'bg-white/10 text-zinc-300'
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Quick Studio Stats Card */}
+            <div className="rounded-2xl bg-[#131320] border-2 border-white/15 p-4 shadow-[6px_6px_0_rgba(0,0,0,0.45)] space-y-3">
+              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                Quick-Snapshot
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
+                  <div className="text-lg font-black text-white">{existingFiles.length}</div>
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Builds</div>
+                </div>
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
+                  <div className="text-lg font-black text-amber-300">{customAchievements.length}</div>
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Trophäen</div>
+                </div>
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
+                  <div className="text-lg font-black text-emerald-300">{dlcs.length}</div>
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">DLCs</div>
+                </div>
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
+                  <div className="text-lg font-black text-sky-300">{analyticsData.plays}</div>
+                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Plays</div>
+                </div>
+              </div>
+              <div className="text-[11px] text-zinc-400 flex items-center justify-between pt-1 border-t border-white/10">
+                <span>UI-Style:</span>
+                <span className="font-black text-white truncate max-w-[120px]">{buttonStyle}</span>
+              </div>
+            </div>
+          </aside>
+
+          <form onSubmit={handleUpdateGame} className="space-y-6 min-w-0">
+            {/* TAB: BUILDS & SDK */}
+            <div className={activeTab === 'builds' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 1: Existing Builds & Update Versions */}
         <div id="sec-builds" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
@@ -1827,6 +1975,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
           </pre>
         </div>
 
+            </div>
+
+            {/* TAB: BASIS & WEBSITE */}
+            <div className={activeTab === 'info' ? 'space-y-6' : 'hidden'}>
         {/* KI Website Baukasten (Wix-Style) */}
         <GameWebsiteBuilderPanel
           gameId={game.id}
@@ -1966,7 +2118,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </div>
           </div>
         </div>
+            </div>
 
+            {/* TAB: DESIGN & UI */}
+            <div className={activeTab === 'design' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 4: itch.io Theme Customizer & Studio */}
         <div id="sec-theme" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
@@ -2583,7 +2738,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </div>
           </div>
         </div>
+            </div>
 
+            {/* TAB: SHOP & RELEASE */}
+            <div className={activeTab === 'pricing' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 5: Pricing & Visibility */}
         <div id="sec-pricing" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <h3 className="text-lg font-bold text-white flex items-center gap-2 pb-4 border-b border-white/10">
@@ -3124,7 +3282,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </label>
           </div>
         </div>
+            </div>
 
+            {/* TAB: WARTUNG & STATS */}
+            <div className={activeTab === 'ops' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 6: Downtime & Wartungsmodus */}
         <div id="sec-downtime" className={`scroll-mt-36 border-2 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl transition-all ${
           isDowntime
@@ -3378,7 +3539,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </div>
           </div>
         </div>
+            </div>
 
+            {/* TAB: ERFOLGE & DLCS */}
+            <div className={activeTab === 'content' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 7: In-Game Achievements & Custom Trophies */}
         <div id="achievements" className="bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
@@ -4004,7 +4168,10 @@ window.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');
 </script>`}</pre>
           </div>
         </div>
+            </div>
 
+            {/* Dev-Coupons (inside SHOP & RELEASE tab) */}
+            <div className={activeTab === 'pricing' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 7B: Dev-Coupons & Rabattcodes */}
         <div className="bg-[#181826] border border-emerald-400/25 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
@@ -4154,7 +4321,10 @@ window.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');
             </div>
           )}
         </div>
+            </div>
 
+            {/* Analytics & Gallery (inside WARTUNG & STATS tab) */}
+            <div className={activeTab === 'ops' ? 'space-y-6' : 'hidden'}>
         {/* SECTION 8: PREMIUM FEATURE 1 - Pro Creator Analytics */}
         <div id="sec-analytics" className="scroll-mt-36 relative bg-[#181826] border border-amber-400/25 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
@@ -4353,31 +4523,11 @@ window.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');
           )}
         </div>
 
-        {/* SUBMIT BUTTON */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4">
-          <Link
-            href={`/games/${game.slug}`}
-            className="text-xs font-semibold text-zinc-400 hover:text-white"
-          >
-            Abbrechen
-          </Link>
-
-          <button
-            type="submit"
-            disabled={saving}
-            style={{ backgroundColor: accentColor }}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-2xl text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-xl transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50"
-          >
-            <Save className="w-5 h-5" />
-            <span>{saving ? 'Wird gespeichert...' : 'Alle Änderungen speichern'}</span>
-          </button>
-        </div>
-
         {/* DANGER ZONE: Delete Game */}
-        <div className="mt-12 pt-8 border-t border-red-500/20">
-          <div className="bg-red-500/5 border border-red-500/20 rounded-3xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="pt-4 border-t-2 border-red-500/25">
+          <div className="bg-red-500/5 border-2 border-red-500/30 rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
             <div>
-              <h4 className="text-sm font-bold text-red-400">Gefahrenzone: Spiel löschen</h4>
+              <h4 className="text-sm font-black uppercase tracking-wider text-red-400">Gefahrenzone: Spiel löschen</h4>
               <p className="text-xs text-zinc-400 mt-0.5">
                 Löscht dieses Spiel und alle zugehörigen Dateien unwiderruflich aus der Datenbank.
               </p>
@@ -4386,13 +4536,51 @@ window.parent.postMessage({ type: 'MICH_CHECK_DLCS' }, '*');
             <button
               type="button"
               onClick={handleDeleteGame}
-              className="px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 text-xs font-bold transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 border-2 border-red-500/50 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
             >
               Spiel endgültig löschen
             </button>
           </div>
         </div>
-      </form>
+            </div>
+
+            {/* Sticky Bottom Studio Save Bar */}
+            <div className="sticky bottom-4 z-30 rounded-2xl bg-[#131320]/95 backdrop-blur-md border-2 border-white/20 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-[6px_6px_0_rgba(0,0,0,0.55)]">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="text-lg">
+                  {studioTabs.find((t) => t.id === activeTab)?.emoji}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-black uppercase tracking-wider text-white truncate">
+                    {studioTabs.find((t) => t.id === activeTab)?.label}
+                  </div>
+                  <div className="text-[11px] text-zinc-400 truncate">
+                    Änderungen gelten für das gesamte Spiel.
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href={`/games/${game.slug}`}
+                  className="px-3.5 py-2 rounded-xl border-2 border-white/15 bg-white/[0.04] hover:bg-white/10 text-xs font-bold text-zinc-300 hover:text-white transition-colors"
+                >
+                  Abbrechen
+                </Link>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  style={{ backgroundColor: accentColor }}
+                  className="px-5 py-2.5 rounded-xl text-white font-black uppercase tracking-wider text-xs flex items-center gap-2 border-2 border-black shadow-[3px_3px_0_#000] hover:translate-x-[-1px] hover:translate-y-[-1px] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{saving ? 'Speichert...' : 'Alle Änderungen speichern'}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
