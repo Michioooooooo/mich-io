@@ -108,9 +108,15 @@ import {
   THEME_PATTERNS,
   THEME_BORDER_STYLES,
   THEME_BUTTON_STYLES,
+  THEME_PLAYER_FRAMES,
+  THEME_BADGE_STYLES,
   ButtonStyleId,
+  PlayerFrameId,
+  BadgeStyleId,
   fetchGameButtonStyle,
   saveGameButtonStyle,
+  fetchGameUiStyles,
+  saveGameUiStyles,
   QUICK_THEME_PRESETS,
   getPatternStyles,
   QuickPreset,
@@ -210,6 +216,8 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [themeBgDim, setThemeBgDim] = useState(0);
   const [themeBorderStyle, setThemeBorderStyle] = useState('rounded');
   const [buttonStyle, setButtonStyle] = useState<ButtonStyleId>('arcade-block');
+  const [playerFrame, setPlayerFrame] = useState<PlayerFrameId>('standard');
+  const [badgeStyle, setBadgeStyle] = useState<BadgeStyleId>('arcade-stamp');
 
   // Cover Image
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -447,6 +455,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         setThemeBgDim(g.theme_bg_dim ?? localTheme?.themeBgDim ?? 0);
         setThemeBorderStyle(g.theme_border_style || localTheme?.themeBorderStyle || 'rounded');
         fetchGameButtonStyle(supabase, g.id).then((s) => setButtonStyle(s));
+        fetchGameUiStyles(supabase, g.id).then((styles) => {
+          setPlayerFrame(styles.playerFrame);
+          setBadgeStyle(styles.badgeStyle);
+        });
 
         if (g.cover_url) {
           setCoverPreview(g.cover_url);
@@ -798,6 +810,8 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               themeBgDim,
               themeBorderStyle,
               buttonStyle,
+              playerFrame,
+              badgeStyle,
             })
           );
         } catch {}
@@ -2379,6 +2393,105 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                       className={`py-1.5 px-2.5 text-center text-[10px] text-white ${st.previewClass}`}
                     >
                       ▶ PLAY
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 6c. 5 Custom Player Frame Templates */}
+          <div className="pt-4 border-t border-white/10">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-3 flex items-center gap-1.5">
+              <Gamepad2 className="w-3.5 h-3.5 text-amber-300" />
+              <span>Player-Rahmen-Vorlagen (5 Styles rund um „Run Game“)</span>
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {THEME_PLAYER_FRAMES.map((pf) => {
+                const active = playerFrame === pf.id;
+                return (
+                  <button
+                    key={pf.id}
+                    type="button"
+                    onClick={async () => {
+                      setPlayerFrame(pf.id);
+                      if (game?.id) {
+                        await saveGameUiStyles(supabase, game.id, { playerFrame: pf.id });
+                        setSuccessMessage(`🕹️ Player-Rahmen „${pf.label}“ gespeichert!`);
+                        setTimeout(() => setSuccessMessage(null), 2500);
+                      }
+                    }}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                      active
+                        ? 'bg-amber-400/15 border-amber-400 shadow-md shadow-amber-400/15'
+                        : 'bg-black/30 border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-base">{pf.icon}</span>
+                        <span className="text-xs font-black text-white">{pf.label}</span>
+                      </div>
+                      <p className="text-[10px] text-zinc-400 leading-snug">
+                        {pf.description}
+                      </p>
+                    </div>
+                    <div
+                      className={`h-10 w-full flex items-center justify-center text-[9px] font-mono font-black text-zinc-300 ${pf.previewClass}`}
+                    >
+                      16:9 STAGE
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 6d. 5 Custom Badge & Sticker Templates */}
+          <div className="pt-4 border-t border-white/10">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-3 flex items-center gap-1.5">
+              <Tag className="w-3.5 h-3.5 text-pink-300" />
+              <span>Badge- &amp; Preis-Sticker-Vorlagen (5 Styles)</span>
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {THEME_BADGE_STYLES.map((bs) => {
+                const active = badgeStyle === bs.id;
+                return (
+                  <button
+                    key={bs.id}
+                    type="button"
+                    onClick={async () => {
+                      setBadgeStyle(bs.id);
+                      if (game?.id) {
+                        await saveGameUiStyles(supabase, game.id, { badgeStyle: bs.id });
+                        setSuccessMessage(`🏷️ Badge-Stil „${bs.label}“ gespeichert!`);
+                        setTimeout(() => setSuccessMessage(null), 2500);
+                      }
+                    }}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                      active
+                        ? 'bg-pink-500/15 border-pink-400 shadow-md shadow-pink-500/15'
+                        : 'bg-black/30 border-white/10 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-base">{bs.icon}</span>
+                        <span className="text-xs font-black text-white">{bs.label}</span>
+                      </div>
+                      <p className="text-[10px] text-zinc-400 leading-snug">
+                        {bs.description}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center">
+                      <span
+                        style={{ backgroundColor: accentColor }}
+                        className={`px-2.5 py-1 text-[10px] text-white ${bs.previewClass}`}
+                      >
+                        ACTION · 14,99 €
+                      </span>
                     </div>
                   </button>
                 );

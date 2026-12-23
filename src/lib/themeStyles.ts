@@ -320,6 +320,232 @@ export async function saveGameButtonStyle(
   }
 }
 
+export type PlayerFrameId = 'standard' | 'arcade' | 'gameboy' | 'hud' | 'vhs';
+export type BadgeStyleId =
+  | 'arcade-stamp'
+  | 'comic-sticker'
+  | 'holo-chip'
+  | 'gold-plaque'
+  | 'clean-minimal';
+
+export interface ThemePlayerFrame {
+  id: PlayerFrameId;
+  label: string;
+  icon: string;
+  description: string;
+  previewClass: string;
+}
+
+export const THEME_PLAYER_FRAMES: ThemePlayerFrame[] = [
+  {
+    id: 'standard',
+    label: 'Clean Modern',
+    icon: '⬛',
+    description: 'Schlichter, rahmenloser Player-Look',
+    previewClass: 'border border-white/20 rounded-xl bg-black',
+  },
+  {
+    id: 'arcade',
+    label: 'Arcade-Automat',
+    icon: '🕹️',
+    description: 'Dicker Spielhallen-Rahmen mit Neon-Marquee-Streifen',
+    previewClass:
+      'border-[4px] border-amber-400 rounded-md bg-black shadow-[0_0_20px_rgba(251,191,36,0.35)]',
+  },
+  {
+    id: 'gameboy',
+    label: 'GameBoy-Gehäuse',
+    icon: '🎮',
+    description: 'Retro-Handheld-Bezel mit Power-LED & mattem Rahmen',
+    previewClass:
+      'border-[5px] border-zinc-400 rounded-2xl bg-[#111b11] shadow-inner',
+  },
+  {
+    id: 'hud',
+    label: 'Sci-Fi Cockpit-HUD',
+    icon: '🛸',
+    description: 'Taktisches Cyan-Visier mit Ecken-Markierungen',
+    previewClass:
+      'border-2 border-cyan-400 rounded-sm bg-[#06121a] shadow-[0_0_18px_rgba(34,211,238,0.4)]',
+  },
+  {
+    id: 'vhs',
+    label: 'VHS / TV-Monitor',
+    icon: '📺',
+    description: '90er-Röhrenmonitor mit Scanlines & REC-Anzeige',
+    previewClass:
+      'border-[4px] border-rose-500/80 rounded-lg bg-[#090609] shadow-[0_0_16px_rgba(244,63,94,0.3)]',
+  },
+];
+
+export interface ThemeBadgeStyle {
+  id: BadgeStyleId;
+  label: string;
+  icon: string;
+  description: string;
+  previewClass: string;
+}
+
+export const THEME_BADGE_STYLES: ThemeBadgeStyle[] = [
+  {
+    id: 'arcade-stamp',
+    label: 'Arcade-Stamp',
+    icon: '🚧',
+    description: 'Eckiger Stempel mit hartem Rand & Offset-Schatten',
+    previewClass:
+      'rounded-[2px] border-2 border-white font-mono font-black uppercase shadow-[2px_2px_0_0_#000]',
+  },
+  {
+    id: 'comic-sticker',
+    label: 'Comic-Sticker',
+    icon: '💥',
+    description: 'Leicht gekippter Sticker mit dicker weißer Kontur',
+    previewClass:
+      'rounded-md border-2 border-white font-black uppercase -rotate-2 shadow-[3px_3px_0_0_#000]',
+  },
+  {
+    id: 'holo-chip',
+    label: 'Holo-Chip',
+    icon: '💠',
+    description: 'Leuchtender Neon-Pill-Badge mit Schimmer-Rand',
+    previewClass:
+      'rounded-full border border-cyan-300/70 bg-cyan-500/20 font-extrabold shadow-[0_0_12px_rgba(34,211,238,0.45)]',
+  },
+  {
+    id: 'gold-plaque',
+    label: 'Gold-Plakette',
+    icon: '🏅',
+    description: 'Edel-Plakette in Gold mit edlem Kontrast',
+    previewClass:
+      'rounded-sm border-2 border-amber-300 bg-amber-500/20 text-amber-200 font-black uppercase tracking-wider',
+  },
+  {
+    id: 'clean-minimal',
+    label: 'Clean Tag',
+    icon: '🏷️',
+    description: 'Schlanker, moderner Minimal-Tag',
+    previewClass:
+      'rounded-lg border border-white/15 bg-white/10 font-bold',
+  },
+];
+
+export interface ExtendedUiStyle {
+  buttonStyle?: ButtonStyleId;
+  playerFrame?: PlayerFrameId;
+  badgeStyle?: BadgeStyleId;
+}
+
+const UI_STYLES_SETTINGS_KEY = 'game_ui_styles_v1';
+
+export function getLocalGameUiStyles(gameId: string): Required<ExtendedUiStyle> {
+  const defaults: Required<ExtendedUiStyle> = {
+    buttonStyle: 'arcade-block',
+    playerFrame: 'standard',
+    badgeStyle: 'arcade-stamp',
+  };
+  if (typeof window === 'undefined' || !gameId) return defaults;
+  try {
+    const raw = localStorage.getItem(`mich_game_theme_${gameId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        buttonStyle: parsed?.buttonStyle || defaults.buttonStyle,
+        playerFrame: parsed?.playerFrame || defaults.playerFrame,
+        badgeStyle: parsed?.badgeStyle || defaults.badgeStyle,
+      };
+    }
+  } catch {}
+  return defaults;
+}
+
+export async function fetchGameUiStyles(
+  supabase: any,
+  gameId: string
+): Promise<Required<ExtendedUiStyle>> {
+  const local = getLocalGameUiStyles(gameId);
+  if (!gameId) return local;
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', UI_STYLES_SETTINGS_KEY)
+      .maybeSingle();
+
+    if (!error && data?.value && typeof data.value === 'object') {
+      const remote = (data.value as Record<string, ExtendedUiStyle>)[gameId];
+      if (remote && typeof remote === 'object') {
+        const merged: Required<ExtendedUiStyle> = {
+          buttonStyle: remote.buttonStyle || local.buttonStyle,
+          playerFrame: remote.playerFrame || local.playerFrame,
+          badgeStyle: remote.badgeStyle || local.badgeStyle,
+        };
+        try {
+          const raw = localStorage.getItem(`mich_game_theme_${gameId}`);
+          const prev = raw ? JSON.parse(raw) : {};
+          localStorage.setItem(
+            `mich_game_theme_${gameId}`,
+            JSON.stringify({ ...prev, ...merged })
+          );
+        } catch {}
+        return merged;
+      }
+    }
+  } catch {}
+  return local;
+}
+
+export async function saveGameUiStyles(
+  supabase: any,
+  gameId: string,
+  patch: ExtendedUiStyle
+): Promise<boolean> {
+  if (!gameId) return false;
+  const current = getLocalGameUiStyles(gameId);
+  const merged: Required<ExtendedUiStyle> = {
+    buttonStyle: patch.buttonStyle || current.buttonStyle,
+    playerFrame: patch.playerFrame || current.playerFrame,
+    badgeStyle: patch.badgeStyle || current.badgeStyle,
+  };
+
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(`mich_game_theme_${gameId}`);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        `mich_game_theme_${gameId}`,
+        JSON.stringify({ ...prev, ...merged })
+      );
+      window.dispatchEvent(
+        new CustomEvent('mich-ui-styles-updated', { detail: { gameId, styles: merged } })
+      );
+    } catch {}
+  }
+
+  try {
+    const { data } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', UI_STYLES_SETTINGS_KEY)
+      .maybeSingle();
+
+    const currentMap: Record<string, ExtendedUiStyle> =
+      data?.value && typeof data.value === 'object' ? { ...data.value } : {};
+    currentMap[gameId] = merged;
+
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: UI_STYLES_SETTINGS_KEY,
+        value: currentMap,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export interface QuickPreset {
   id: string;
   name: string;
