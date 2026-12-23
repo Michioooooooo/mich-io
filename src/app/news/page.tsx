@@ -41,6 +41,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'mega-custom-ui-update-2026-12-23',
+    date: '23. Dezember 2026',
+    badge: '🎨 MEGA-UPDATE · CUSTOM UI & DESIGN',
+    badgeColor: 'bg-[#facc15] text-black border-white',
+    title:
+      'FETTES UPDATE: 15 neue Custom-UI-Vorlagen für Entwickler, Neo-Brutalist Arcade Look & GSAP Smooth Scroll!',
+    summary:
+      'mich.io hat gerade das größte Design- & Entwickler-Update rausgehauen! Spiele-Entwickler können ab sofort Buttons, Player-Rahmen und Badges ihrer eigenen Spieleseite komplett mit 15 fertigen Vorlagen anpassen — plus brandneues Smooth-Scrolling auf der gesamten Plattform!',
+    highlights: [
+      '🧱 5 Button- & UI-Vorlagen im Editor: Arcade Brutal, Neon Cyber Pill, Frosted Glass, 8-Bit Retro & Comic / Skew Gold — mit sofortiger Live-Vorschau.',
+      '🕹️ 5 Player-Rahmen rund um „Run Game“: Clean Modern, Arcade-Automat, GameBoy-Gehäuse, Sci-Fi Cockpit-HUD & VHS / TV-Monitor.',
+      '🏷️ 5 Badge- & Preis-Sticker-Styles: Arcade-Stamp, Comic-Sticker, Holo-Chip, Gold-Plakette & Clean Tag.',
+      '⚡ Ebenfalls neu: Neo-Brutalist Arcade Redesign (Entdecken, News, Shop, Creator-Code, Spieleseite), GSAP + Lenis Smooth Scroll, Arcade-Text-Scramble & der Free-Weekend-Modus!',
+    ],
+    ctaLabel: 'Jetzt im Creator-Dashboard ausprobieren',
+    ctaHref: '/dashboard',
+    icon: 'redesign',
+  },
+  {
     id: 'christmas-creator-share-100-2026',
     date: '21. Dezember 2026',
     badge: '🎄 WEIHNACHTS-SPECIAL · 100 % ANTEIL',
