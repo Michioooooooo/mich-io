@@ -5,6 +5,15 @@ import Link from 'next/link';
 import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
+import {
+  NEWS_REACTION_META,
+  NewsReactionCounts,
+  NewsReactionKey,
+  MyNewsReactions,
+  fetchNewsReactionCounts,
+  getMyNewsReactions,
+  toggleNewsReaction,
+} from '@/lib/newsReactionsStore';
 import type { AdminNewsItem } from '@/lib/siteConfigStore';
 import {
   Newspaper,
@@ -276,13 +285,55 @@ const NEWS_POSTS: NewsPost[] = [
 export default function NewsPage() {
   const [filter, setFilter] = useState<'all' | 'events' | 'updates' | 'roadmap'>('all');
   const [adminNews, setAdminNews] = useState<AdminNewsItem[]>([]);
+  const [reactionCounts, setReactionCounts] = useState<NewsReactionCounts>({});
+  const [myReactions, setMyReactions] = useState<MyNewsReactions>({});
 
   useEffect(() => {
     const supabase = createClient();
+    setMyReactions(getMyNewsReactions());
     fetchSiteConfigClient(supabase).then((cfg) => {
       if (Array.isArray(cfg?.customNews)) setAdminNews(cfg.customNews);
     });
+    fetchNewsReactionCounts(supabase).then((counts) => {
+      setReactionCounts(counts);
+    });
   }, []);
+
+  const handleReact = async (postId: string, key: NewsReactionKey) => {
+    const supabase = createClient();
+    const res = await toggleNewsReaction(supabase, postId, key);
+    setReactionCounts(res.counts);
+    setMyReactions(res.mine);
+  };
+
+  const renderReactions = (postId: string) => {
+    const postCounts = reactionCounts[postId] || {};
+    const mine = myReactions[postId] || [];
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {NEWS_REACTION_META.map((r) => {
+          const active = mine.includes(r.key);
+          const count = Math.max(0, Number(postCounts[r.key]) || 0);
+          return (
+            <button
+              key={r.key}
+              type="button"
+              onClick={() => handleReact(postId, r.key)}
+              title={r.label}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black border-2 transition-all cursor-pointer active:translate-y-0.5 ${
+                active
+                  ? 'bg-[#facc15] text-black border-black shadow-[2px_2px_0_0_#fff]'
+                  : 'bg-black/60 text-zinc-200 border-white/20 hover:border-white hover:bg-white/10'
+              }`}
+            >
+              <span className="text-sm leading-none">{r.emoji}</span>
+              <span className="font-mono tabular-nums">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   const mappedAdminPosts: NewsPost[] = adminNews.map((item) => ({
     id: item.id,
@@ -299,250 +350,320 @@ export default function NewsPage() {
 
   const combinedPosts = [...mappedAdminPosts, ...NEWS_POSTS];
   const allPosts = combinedPosts.filter((p) => {
-    if (filter === 'events') return p.id.includes('advent') || p.id.includes('winter-fracture');
+    if (filter === 'events') return p.id.includes('advent') || p.id.includes('winter-fracture') || p.id.includes('christmas');
     if (filter === 'updates') return !p.id.includes('advent') && !p.id.includes('winter-fracture');
     return true;
   });
 
+  const heroPost = filter !== 'roadmap' && allPosts.length > 0 ? allPosts[0] : null;
+  const gridPosts = heroPost ? allPosts.slice(1) : [];
+  const totalReactions = Object.values(reactionCounts).reduce(
+    (sum, obj) => sum + Object.values(obj || {}).reduce((s, n) => s + (Number(n) || 0), 0),
+    0
+  );
+
   return (
-    <div className="mich-arcade-news max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
-      <style>{`
-        .mich-arcade-news .rounded-3xl,
-        .mich-arcade-news .rounded-2xl,
-        .mich-arcade-news .rounded-xl,
-        .mich-arcade-news .rounded-lg,
-        .mich-arcade-news .rounded-full {
-          border-radius: 2px !important;
-        }
-      `}</style>
-
-      {/* Neo-Brutalist Press Terminal Header */}
-      <div className="overflow-hidden bg-[#0b0b0f] border-[3px] border-white shadow-[8px_8px_0_0_#fa5c5c]">
-        <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#fa5c5c,#fa5c5c_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
-        <div className="p-6 sm:p-9 flex flex-col md:flex-row md:items-end justify-between gap-5">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#facc15] border-2 border-white text-black font-mono text-[11px] font-black uppercase tracking-widest shadow-[3px_3px_0_0_#fff]">
-              <Newspaper className="w-3.5 h-3.5" />
-              <span>// MICH_NEWS_FEED</span>
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter text-white leading-none">
-              <ScrambleText text="UPDATES & ROADMAP" />
-            </h1>
-            <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#fa5c5c] pl-3 leading-relaxed">
-              Alle Plattform-Updates, Events, neue Features und geplante Erweiterungen auf einen Blick.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono">
-            {[
-              { id: 'all' as const, label: 'ALL' },
-              { id: 'events' as const, label: 'EVENTS' },
-              { id: 'updates' as const, label: 'UPDATES' },
-              { id: 'roadmap' as const, label: 'ROADMAP' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`px-3.5 py-2 text-xs font-black uppercase border-2 border-white transition-all cursor-pointer ${
-                  filter === tab.id
-                    ? 'bg-[#fa5c5c] text-white shadow-[3px_3px_0_0_#fff] -translate-y-0.5'
-                    : 'bg-black text-zinc-300 hover:bg-white hover:text-black'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Geplante Features / Roadmap */}
-      {(filter === 'all' || filter === 'roadmap') && (
-      <div className="bg-[#0b0b0f] border-[3px] border-white shadow-[6px_6px_0_0_#22d3ee] p-6 sm:p-8 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/35 text-indigo-200 text-[11px] font-black uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
-              <span>Roadmap · Geplant</span>
+    <div className="mich-arcade-news min-h-screen bg-[#07070c] bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:36px_36px]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-8">
+        {/* Editorial Masthead Header */}
+        <header className="relative overflow-hidden bg-[#0e0e18] border-[3px] border-white shadow-[10px_10px_0_0_#fa5c5c]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2 bg-[#facc15] text-black border-b-[3px] border-white font-mono text-[11px] font-black uppercase tracking-widest">
+            <span className="inline-flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
+              <span>MICH.IO DISPATCH · LIVE FEED</span>
             </span>
-            <h2 className="text-lg sm:text-xl font-black text-white">
-              Bald auf mich.io
-            </h2>
-          </div>
-          <span className="text-xs font-semibold text-zinc-400">
-            In Planung für kommende Updates
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-2xl bg-black/35 border border-white/10 p-5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-sm font-black text-white">
-                <CalendarClock className="w-4 h-4 text-sky-400" />
-                <span>Free-Weekend-Modus</span>
-              </span>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                ✓ Live
-              </span>
-            </div>
-            <p className="text-xs text-zinc-300 leading-relaxed">
-              Entwickler können für kostenpflichtige Spiele automatisch ein{' '}
-              <strong className="text-white">kostenloses Wochenende (z. B. Fr–So)</strong>{' '}
-              freischalten. Danach aktiviert sich die Paywall wieder von selbst.
-            </p>
+            <span>{combinedPosts.length} BEITRÄGE · {totalReactions} REAKTIONEN</span>
           </div>
 
-          <div className="rounded-2xl bg-black/35 border border-white/10 p-5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-sm font-black text-white">
-                <PackagePlus className="w-4 h-4 text-emerald-400" />
-                <span>DLCs & In-Game-Pässe</span>
-              </span>
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                ✓ Live
-              </span>
-            </div>
-            <p className="text-xs text-zinc-300 leading-relaxed">
-              Neben dem Hauptspiel können Entwickler eigene{' '}
-              <strong className="text-white">DLCs, Soundtracks oder Season-Pässe</strong>{' '}
-              direkt auf ihrer Spieleseite anbieten.
-            </p>
-          </div>
-        </div>
-      </div>
-      )}
-
-      {/* News Feed */}
-      {filter !== 'roadmap' && (
-      <div className="space-y-6">
-        {allPosts.map((post) => (
-          <article
-            key={post.id}
-            className="rounded-3xl bg-[#141420]/95 border border-white/10 hover:border-white/20 p-6 sm:p-8 shadow-xl space-y-5 transition-all"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span
-                className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${post.badgeColor}`}
-              >
-                {post.icon === 'slots' && <Lock className="w-3.5 h-3.5" />}
-                {post.icon === 'shop' && <Coins className="w-3.5 h-3.5" />}
-                {post.icon === 'redesign' && <Sparkles className="w-3.5 h-3.5" />}
-                <span>{post.badge}</span>
-              </span>
-              <span className="text-xs font-semibold text-zinc-500">{post.date}</span>
+          <div className="p-6 sm:p-9 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <h1 className="text-5xl sm:text-7xl font-black uppercase tracking-tighter text-white leading-[0.9]">
+                <ScrambleText text="NEWS" /> <span className="text-[#facc15]">&amp;</span>{' '}
+                <span className="text-[#fa5c5c]"><ScrambleText text="LIVE" speedMs={38} /></span>
+              </h1>
+              <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#facc15] pl-3.5 leading-relaxed">
+                Updates, Events, Sales &amp; Entwickler-News — reagiere jetzt live mit 🔥 🎉 ❤️ 👀 unter jedem Post!
+              </p>
             </div>
 
-            <div className="space-y-2">
-              <h2 className="text-xl sm:text-2xl font-black text-white">{post.title}</h2>
-              <p className="text-sm text-zinc-300 leading-relaxed">{post.summary}</p>
-            </div>
-
-            {post.bannerImageUrl && (
-              <div className="rounded-2xl overflow-hidden border-2 border-purple-400/40 bg-gradient-to-r from-[#090818] via-[#161030] to-[#081326] p-3 sm:p-5 shadow-[0_0_50px_rgba(168,85,247,0.22)]">
-                <img
-                  src={post.bannerImageUrl}
-                  alt={post.title}
-                  className="w-full max-h-64 object-contain mx-auto rounded-xl"
-                />
-              </div>
-            )}
-
-            {post.embedUrl && (
-              <div className="rounded-2xl overflow-hidden border-2 border-sky-400/35 bg-[#050814] shadow-2xl">
-                <div className="px-4 py-2.5 bg-sky-950/60 border-b border-sky-400/20 flex items-center justify-between gap-2 text-xs font-bold text-sky-200">
-                  <span className="truncate">🎬 {post.embedLabel || post.title}</span>
-                  <a
-                    href={post.embedUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] font-black text-sky-300 hover:text-white underline shrink-0"
-                  >
-                    ↗ Vollbild öffnen
-                  </a>
-                </div>
-                <iframe
-                  src={post.embedUrl}
-                  title={post.embedLabel || post.title}
-                  className="w-full aspect-video border-0 bg-[#050814]"
-                  allowFullScreen
-                />
-              </div>
-            )}
-
-            <ul className="space-y-2 bg-black/35 border border-white/5 rounded-2xl p-4 sm:p-5">
-              {post.highlights.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-zinc-200">
-                  <span className="text-[#fa5c5c] font-black mt-0.5">•</span>
-                  <span>{point}</span>
-                </li>
+            <div className="flex flex-wrap items-center gap-2 font-mono">
+              {[
+                { id: 'all' as const, label: 'ALLE' },
+                { id: 'events' as const, label: 'EVENTS' },
+                { id: 'updates' as const, label: 'UPDATES' },
+                { id: 'roadmap' as const, label: 'ROADMAP' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={`px-4 py-2.5 text-xs font-black uppercase border-2 transition-all cursor-pointer ${
+                    filter === tab.id
+                      ? 'bg-white text-black border-black shadow-[4px_4px_0_0_#fa5c5c] -translate-y-0.5'
+                      : 'bg-black text-zinc-300 border-white/30 hover:border-white hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
               ))}
-            </ul>
+            </div>
+          </div>
+        </header>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href={post.ctaHref}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#fa5c5c] hover:bg-[#e04848] text-white font-bold text-xs shadow-lg shadow-[#fa5c5c]/20 transition-all"
-              >
-                <span>{post.ctaLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+        {/* PINNED HERO FEATURE POST */}
+        {heroPost && (
+          <article className="relative overflow-hidden bg-gradient-to-br from-[#191229] via-[#10101c] to-[#0a1820] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#facc15]">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              <div className="lg:col-span-8 p-6 sm:p-9 space-y-5 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-600 text-white border-2 border-[#facc15] text-[10px] font-black uppercase tracking-widest">
+                      ● TOP-STORY
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 border-2 ${heroPost.badgeColor}`}
+                    >
+                      {heroPost.badge}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-zinc-400 ml-auto">
+                      {heroPost.date}
+                    </span>
+                  </div>
 
-              {post.icon === 'slots' && (
-                <Link
-                  href="/premium"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-bold text-xs transition-all"
-                >
-                  <Crown className="w-3.5 h-3.5" />
-                  <span>mich.io PRO ansehen</span>
-                </Link>
-              )}
+                  <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight tracking-tight">
+                    {heroPost.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-zinc-200 leading-relaxed max-w-3xl">
+                    {heroPost.summary}
+                  </p>
+                </div>
 
-              {post.icon === 'shop' && (
-                <Link
-                  href="/shop"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 font-bold text-xs transition-all"
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  <span>Echtgeld-Items ansehen</span>
-                </Link>
-              )}
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t-2 border-white/15">
+                  <Link
+                    href={heroPost.ctaHref}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#facc15] hover:bg-amber-300 text-black border-2 border-black shadow-[4px_4px_0_0_#fff] font-black uppercase tracking-wider text-xs transition-all hover:-translate-y-0.5"
+                  >
+                    <span>{heroPost.ctaLabel}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  {renderReactions(heroPost.id)}
+                </div>
+              </div>
 
-              {post.icon === 'redesign' && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400 px-2">
-                  <Tv className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>CRT-Filter & Shop-Upgrades live</span>
-                </span>
-              )}
+              <div className="lg:col-span-4 bg-black/45 border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-white/15 p-6 sm:p-7 flex flex-col justify-center space-y-3">
+                <div className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[#facc15]">
+                  // HIGHLIGHTS
+                </div>
+                <ul className="space-y-2.5">
+                  {heroPost.highlights.map((point, idx) => (
+                    <li
+                      key={idx}
+                      className="text-xs sm:text-sm text-zinc-100 leading-snug bg-white/[0.04] border border-white/10 p-3"
+                    >
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </article>
-        ))}
-      </div>
-      )}
+        )}
 
-      {/* Bottom Quick Links */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-        <Link
-          href="/shop"
-          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-amber-400/40 p-5 flex items-center gap-3.5 transition-all"
-        >
-          <ShoppingBag className="w-5 h-5 text-amber-300 shrink-0" />
-          <div>
-            <div className="text-sm font-extrabold text-white">MichCoins &amp; Echtgeld-Shop</div>
-            <div className="text-xs text-emerald-300 font-bold">🎁 Jetzt 100 % Rabatt auf alle Bundles!</div>
-          </div>
-        </Link>
+        {/* Geplante Features / Roadmap */}
+        {(filter === 'all' || filter === 'roadmap') && (
+          <section className="bg-[#0e0e18] border-[3px] border-white shadow-[8px_8px_0_0_#22d3ee] p-6 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#22d3ee] text-black border-2 border-black text-[10px] font-black uppercase tracking-widest">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>ROADMAP</span>
+                </span>
+                <h2 className="text-lg sm:text-xl font-black uppercase text-white tracking-tight">
+                  Bald &amp; Live auf mich.io
+                </h2>
+              </div>
+              <span className="font-mono text-xs text-zinc-400">STATUS: AKTIV</span>
+            </div>
 
-        <Link
-          href="/dashboard/upload"
-          className="rounded-2xl bg-[#141420] border border-white/10 hover:border-cyan-400/40 p-5 flex items-center gap-3.5 transition-all"
-        >
-          <UploadCloud className="w-5 h-5 text-cyan-300 shrink-0" />
-          <div>
-            <div className="text-sm font-extrabold text-white">Entwickler-Studio & Game-Slots</div>
-            <div className="text-xs text-zinc-400">2 Spiele gratis hochladen oder Slot erweitern</div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-black/50 border-2 border-white/15 p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                    <CalendarClock className="w-4 h-4 text-sky-400" />
+                    <span>Free-Weekend</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                    ✓ Live
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Paid-Games automatisch von Fr–So gratis freischalten.
+                </p>
+              </div>
+
+              <div className="bg-black/50 border-2 border-white/15 p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                    <PackagePlus className="w-4 h-4 text-emerald-400" />
+                    <span>DLCs &amp; Bundles</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                    ✓ Live
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  DLCs, Season-Pässe &amp; Spiele-Bundles direkt mit MichCoins.
+                </p>
+              </div>
+
+              <div className="bg-black/50 border-2 border-white/15 p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                    <Tv className="w-4 h-4 text-amber-300" />
+                    <span>Dev Studio 2.0</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                    ✓ Live
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  6 Tabs, 15 Custom-UI-Vorlagen &amp; Sticky Save-Bar im Editor.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 2-COLUMN EDITORIAL BENTO GRID */}
+        {filter !== 'roadmap' && gridPosts.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {gridPosts.map((post) => (
+              <article
+                key={post.id}
+                className="bg-[#0e0e18] border-[3px] border-white/25 hover:border-white hover:shadow-[8px_8px_0_0_#fa5c5c] p-6 flex flex-col justify-between gap-5 transition-all"
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 border ${post.badgeColor}`}
+                    >
+                      {post.icon === 'slots' && <Lock className="w-3 h-3" />}
+                      {post.icon === 'shop' && <Coins className="w-3 h-3" />}
+                      {post.icon === 'redesign' && <Sparkles className="w-3 h-3" />}
+                      <span>{post.badge}</span>
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-zinc-400">
+                      {post.date}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-black text-white leading-snug">{post.title}</h3>
+                    <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">{post.summary}</p>
+                  </div>
+
+                  {post.bannerImageUrl && (
+                    <div className="overflow-hidden border-2 border-purple-400/40 bg-black/50 p-2">
+                      <img
+                        src={post.bannerImageUrl}
+                        alt={post.title}
+                        className="w-full max-h-52 object-contain mx-auto"
+                      />
+                    </div>
+                  )}
+
+                  {post.embedUrl && (
+                    <div className="overflow-hidden border-2 border-sky-400/40 bg-[#050814]">
+                      <div className="px-3 py-2 bg-sky-950/60 border-b border-sky-400/20 flex items-center justify-between gap-2 text-[11px] font-bold text-sky-200">
+                        <span className="truncate">🎬 {post.embedLabel || post.title}</span>
+                        <a
+                          href={post.embedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-sky-300 hover:text-white underline shrink-0"
+                        >
+                          ↗ Vollbild
+                        </a>
+                      </div>
+                      <iframe
+                        src={post.embedUrl}
+                        title={post.embedLabel || post.title}
+                        className="w-full aspect-video border-0 bg-[#050814]"
+                        allowFullScreen
+                      />
+                    </div>
+                  )}
+
+                  <ul className="space-y-1.5 bg-black/45 border border-white/10 p-3.5">
+                    {post.highlights.map((point, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-xs text-zinc-200 leading-relaxed">
+                        <span className="text-[#facc15] font-black mt-0.5">▸</span>
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="space-y-3 pt-4 border-t-2 border-white/10">
+                  {renderReactions(post.id)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      href={post.ctaHref}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#fa5c5c] hover:bg-white hover:text-black text-white border-2 border-white font-black uppercase tracking-wider text-[11px] transition-all"
+                    >
+                      <span>{post.ctaLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+
+                    {post.icon === 'slots' && (
+                      <Link
+                        href="/premium"
+                        className="inline-flex items-center gap-1 px-3 py-2 text-[11px] font-black text-amber-300 hover:text-white"
+                      >
+                        <Crown className="w-3.5 h-3.5" />
+                        <span>PRO →</span>
+                      </Link>
+                    )}
+                    {post.icon === 'shop' && (
+                      <Link
+                        href="/shop"
+                        className="inline-flex items-center gap-1 px-3 py-2 text-[11px] font-black text-cyan-300 hover:text-white"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Zum Shop →</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
-        </Link>
+        )}
+
+        {/* Bottom Quick Links */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <Link
+            href="/shop"
+            className="bg-[#0e0e18] border-[3px] border-white/25 hover:border-[#facc15] hover:shadow-[6px_6px_0_0_#facc15] p-5 flex items-center gap-3.5 transition-all"
+          >
+            <ShoppingBag className="w-6 h-6 text-[#facc15] shrink-0" />
+            <div>
+              <div className="text-sm font-black uppercase text-white">MichCoins &amp; Creator-Bundles</div>
+              <div className="text-xs text-emerald-300 font-bold">🎅 Santa&apos;s Secret Drop &amp; -50 % XMAS Sale!</div>
+            </div>
+          </Link>
+
+          <Link
+            href="/dashboard"
+            className="bg-[#0e0e18] border-[3px] border-white/25 hover:border-[#22d3ee] hover:shadow-[6px_6px_0_0_#22d3ee] p-5 flex items-center gap-3.5 transition-all"
+          >
+            <UploadCloud className="w-6 h-6 text-[#22d3ee] shrink-0" />
+            <div>
+              <div className="text-sm font-black uppercase text-white">Dev Studio 2.0 &amp; Bundles</div>
+              <div className="text-xs text-zinc-400">6 Tabs, 15 UI-Vorlagen &amp; Bundle-Builder</div>
+            </div>
+          </Link>
+        </div>
       </div>
     </div>
   );
