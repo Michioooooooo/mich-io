@@ -12,8 +12,28 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
   platinum: 125,
 };
 
-export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura';
+export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold';
+
+export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime();
+export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
+export const XMAS_DISCOUNT_PERCENT = 50;
+
+export function isXmasSaleActive(nowMs: number = Date.now()): boolean {
+  return nowMs >= XMAS_SALE_START_MS && nowMs <= XMAS_SALE_END_MS;
+}
+
+export function getEffectiveShopPrice(item: ShopItem): number {
+  if (item.realMoneyOnly || item.price <= 0) return item.price;
+  if (isXmasSaleActive()) {
+    return Math.max(1, Math.round(item.price * ((100 - XMAS_DISCOUNT_PERCENT) / 100)));
+  }
+  return item.price;
+}
+
+export function getEffectiveMysteryBoxPrice(): number {
+  return isXmasSaleActive() ? 50 : 100;
+}
 
 export interface ShopItem {
   id: string;
@@ -33,6 +53,7 @@ export interface ShopItem {
   originalPrice?: number;
   discountBadge?: string;
   realMoneyOnly?: boolean;
+  limitedXmasOnly?: boolean;
   rarity: TrophyRarity;
   frameClass?: string;
   badgeColor?: string;
@@ -499,6 +520,41 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'gold',
     soundPackId: 'jingle',
   },
+
+  // --- SANTA'S SECRET DROP (24H EXCLUSIVE · 24.12.2026) ---
+  {
+    id: 'frame-xmas-reindeer-gold',
+    type: 'frame',
+    name: 'Goldener Rentier-Rahmen',
+    description: 'NUR HEUTE (24h)! Animierter Rot-Gold-Platin Rahmen exklusiv zu Heiligabend 2026.',
+    icon: '🦌',
+    price: 300,
+    limitedXmasOnly: true,
+    rarity: 'platinum',
+    frameClass: 'ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.95),0_0_16px_rgba(220,38,38,0.85)] animate-pulse',
+  },
+  {
+    id: 'effect-xmas-gold',
+    type: 'profile_effect',
+    name: 'Heiligabend-Partikel',
+    description: 'NUR HEUTE (24h)! Goldene Sterne, Schneeflocken & Tannen glitzern über dein Profil.',
+    icon: '🎄',
+    price: 280,
+    limitedXmasOnly: true,
+    rarity: 'platinum',
+    effectKind: 'xmas_gold',
+  },
+  {
+    id: 'sound-sleigh-bells',
+    type: 'sound_pack',
+    name: 'Glöckchen-Sound-Pack',
+    description: 'NUR HEUTE (24h)! Festliche Schlitten-Glocken bei jeder Coin-Belohnung & jedem Klick.',
+    icon: '🎅',
+    price: 200,
+    limitedXmasOnly: true,
+    rarity: 'gold',
+    soundPackId: 'sleigh_bells',
+  },
 ];
 
 const BALANCE_KEY = 'mich_coins_balance_v1';
@@ -536,6 +592,7 @@ export function playCoinSound(overrideSoundPackId?: SoundPackKind) {
       scifi: { freqs: [520, 780, 1240], type: 'sawtooth', step: 0.06, dur: 0.22 },
       piano: { freqs: [523.25, 659.25, 783.99, 1046.5], type: 'triangle', step: 0.065, dur: 0.36 },
       jingle: { freqs: [1318.51, 1318.51, 1567.98, 2093.0], type: 'sine', step: 0.09, dur: 0.35 },
+      sleigh_bells: { freqs: [1567.98, 1975.53, 2349.32, 2637.02, 2093.0], type: 'sine', step: 0.07, dur: 0.4 },
     };
     const cfg = notesByPack[pack] || notesByPack.retro;
 
@@ -694,16 +751,17 @@ export function buyShopItem(itemId: string): { success: boolean; error?: string 
     return { success: false, error: 'Du besitzt dieses Item bereits!' };
   }
 
+  const price = getEffectiveShopPrice(item);
   const balance = getCoinsBalance();
-  if (balance < item.price) {
+  if (balance < price) {
     return {
       success: false,
-      error: `Nicht genug MichCoins! Du brauchst ${item.price} 🪙 (aktuell: ${balance} 🪙).`,
+      error: `Nicht genug MichCoins! Du brauchst ${price} 🪙 (aktuell: ${balance} 🪙).`,
     };
   }
 
   // Deduct coins
-  const newBalance = balance - item.price;
+  const newBalance = balance - price;
   localStorage.setItem(BALANCE_KEY, String(newBalance));
 
   if (item.id === 'gadget-2xp') {
@@ -787,7 +845,7 @@ export function openMysteryBox(): {
   unlockedItem?: ShopItem | null;
 } {
   if (typeof window === 'undefined') return { success: false, error: 'Browser erforderlich' };
-  const BOX_PRICE = 100;
+  const BOX_PRICE = getEffectiveMysteryBoxPrice();
   const balance = getCoinsBalance();
   if (balance < BOX_PRICE) {
     return {
@@ -953,11 +1011,12 @@ export function isGameBoosted(slug: string): boolean {
 export function boostGame(gameSlug: string): { success: boolean; error?: string } {
   if (typeof window === 'undefined') return { success: false, error: 'Browser erforderlich' };
   const boostItem = SHOP_ITEMS.find((i) => i.id === 'boost-24h')!;
+  const boostPrice = getEffectiveShopPrice(boostItem);
   const balance = getCoinsBalance();
-  if (balance < boostItem.price) {
+  if (balance < boostPrice) {
     return {
       success: false,
-      error: `Du brauchst ${boostItem.price} 🪙 für einen Game-Boost (aktuell: ${balance} 🪙).`,
+      error: `Du brauchst ${boostPrice} 🪙 für einen Game-Boost (aktuell: ${balance} 🪙).`,
     };
   }
 
@@ -966,7 +1025,7 @@ export function boostGame(gameSlug: string): { success: boolean; error?: string 
     return { success: false, error: 'Dieses Spiel ist bereits geboostet!' };
   }
 
-  localStorage.setItem(BALANCE_KEY, String(balance - boostItem.price));
+  localStorage.setItem(BALANCE_KEY, String(balance - boostPrice));
   localStorage.setItem(BOOSTED_GAMES_KEY, JSON.stringify([...boosted, gameSlug]));
   playCoinSound();
   dispatchCoinsUpdate();

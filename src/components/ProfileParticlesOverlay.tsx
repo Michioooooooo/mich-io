@@ -1,6 +1,6 @@
 'use client';
 
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold';
 
 interface ParticleSpec {
   id: number;
@@ -48,6 +48,18 @@ const EFFECT_PARTICLES: Record<ProfileEffectKind, ParticleSpec[]> = {
     size: 11 + (i % 3) * 3,
     symbol: i % 2 === 0 ? '🌸' : '✿',
     colorClass: 'text-pink-300/85 drop-shadow-[0_0_6px_rgba(244,114,182,0.75)]',
+  })),
+  xmas_gold: Array.from({ length: 18 }, (_, i) => ({
+    id: i,
+    left: `${(i * 5.7 + 2) % 96}%`,
+    delay: `${(i * 0.35) % 4}s`,
+    duration: `${2.8 + (i % 4) * 0.7}s`,
+    size: 11 + (i % 3) * 4,
+    symbol: ['❄️', '✨', '⭐', '🎄'][i % 4],
+    colorClass:
+      i % 2 === 0
+        ? 'text-amber-300/95 drop-shadow-[0_0_10px_rgba(251,191,36,0.9)]'
+        : 'text-sky-200/90 drop-shadow-[0_0_8px_rgba(186,230,253,0.85)]',
   })),
 };
 
