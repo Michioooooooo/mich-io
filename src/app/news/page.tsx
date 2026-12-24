@@ -50,6 +50,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'post-xmas-steam-era-2026-12-25',
+    date: '25. Dezember 2026',
+    badge: '🚀 SAISON-WECHSEL · STEAM-STYLE ERA',
+    badgeColor: 'bg-[#38bdf8] text-black border-white',
+    title:
+      'Danke für Weihnachten 2026! Winter-Look beendet — Steam-Style Shop, Bibliothek, Replay 2026 & neue Navigation sind LIVE!',
+    summary:
+      'Die Weihnachtszeit auf mich.io ist offiziell vorbei: Schnee-, Eis- & Xmas-Overlays sowie die limitierten Feiertags-Drops sind abgeschaltet. Gleichzeitig starten wir direkt in die nächste Ära mit massiven neuen Steam-Style Features!',
+    highlights: [
+      '🧹 Winter- & Xmas-Cleanup: Schneefall, Eis-Schalter, Adventskalender-Links & 24h-Weihnachts-Items wurden entfernt — ab sofort gilt wieder der reguläre 75 % Creator-Anteil.',
+      '🛒 Neuer Steam-Style Shop (/shop): Authentisches Store-Design mit „Ausgewählt & empfohlen“-Karussell, Sidebar-Filtern, 14 neuen Items & Warenkorb (-15 % ab 3 Items)!',
+      '📚 Spiele-Bibliothek (/library) & DLC-System 2.0: Favoriten, eigene Ordner, Spielzeit, DLC-Banner, Status-Badges & Steam-Checkboxen inkl. live MichSDK-Sync.',
+      '📊 mich.io Replay 2026 (/replay) & neue Navbar: Dein persönlicher Jahresrückblick mit Top-3-Spielen, Gamer-Typ & aufgeräumter Command-Navigation!',
+    ],
+    ctaLabel: '📊 Jetzt Replay 2026 ansehen',
+    ctaHref: '/replay',
+    icon: 'redesign',
+  },
+  {
     id: 'creative-ai-mega-upgrade-2026-12-24',
     date: '24. Dezember 2026',
     badge: '🤖 CREATIVE KI · MEGA-UPGRADE',
