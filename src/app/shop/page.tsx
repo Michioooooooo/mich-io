@@ -33,6 +33,10 @@ import {
   getEffectiveMysteryBoxPrice,
   XMAS_SALE_END_MS,
   XMAS_DISCOUNT_PERCENT,
+  CART_BUNDLE_MIN_ITEMS,
+  CART_BUNDLE_DISCOUNT_PERCENT,
+  calculateCartPricing,
+  purchaseCartItems,
 } from '@/lib/coinsStore';
 import { COIN_PACKS, CoinPack } from '@/lib/coinPacks';
 import { isPremiumUser } from '@/lib/premiumStore';
@@ -133,6 +137,8 @@ export default function MichShopPage() {
   const [xmasCountdown, setXmasCountdown] = useState('');
   const [bundles, setBundles] = useState<GameBundle[]>([]);
   const [buyingBundleId, setBuyingBundleId] = useState<string | null>(null);
+  const [cartIds, setCartIds] = useState<string[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'error', text: string) => {
@@ -185,6 +191,13 @@ export default function MichShopPage() {
     const xmasInterval = window.setInterval(updateXmasTimer, 1000);
 
     refreshState();
+    try {
+      const savedCart = localStorage.getItem('mich_shop_cart_v1');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) setCartIds(parsed);
+      }
+    } catch {}
     const handleUpdate = () => refreshState();
     window.addEventListener('mich-coins-updated', handleUpdate);
     window.addEventListener('focus', handleUpdate);
@@ -374,6 +387,43 @@ export default function MichShopPage() {
     equipShopItem(item.id);
     showToast('success', `✨ "${item.name}" ausgerüstet!`);
     refreshState();
+  };
+
+  const toggleCartItem = (itemId: string) => {
+    setCartIds((prev) => {
+      const next = prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId];
+      try {
+        localStorage.setItem('mich_shop_cart_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const clearCart = () => {
+    setCartIds([]);
+    try {
+      localStorage.removeItem('mich_shop_cart_v1');
+    } catch {}
+  };
+
+  const cartPricing = calculateCartPricing(cartIds);
+
+  const handleCheckoutCart = () => {
+    const res = purchaseCartItems(cartIds);
+    if (res.success) {
+      recordCreatorPurchaseSupport(supabase, res.total);
+      clearCart();
+      setCartOpen(false);
+      refreshState();
+      showToast(
+        'success',
+        res.discountAmount > 0
+          ? `🛒 ${res.count} Items gekauft! (${res.discountAmount} 🪙 Bundle-Rabatt gespart!)`
+          : `🛒 ${res.count} Item(s) erfolgreich gekauft!`
+      );
+    } else {
+      showToast('error', res.error || 'Warenkorb-Kauf fehlgeschlagen.');
+    }
   };
 
   const handleOpenBox = () => {
@@ -867,18 +917,32 @@ export default function MichShopPage() {
                   </div>
 
                   {!isOwned ? (
-                    <button
-                      type="button"
-                      onClick={() => handleBuy(item)}
-                      disabled={!canAfford}
-                      className={`w-full py-2.5 font-black uppercase tracking-wider text-xs border-2 cursor-pointer transition-all ${
-                        canAfford
-                          ? 'bg-[#facc15] hover:bg-amber-300 text-black border-black shadow-[3px_3px_0_0_#ef4444]'
-                          : 'bg-white/5 text-zinc-500 border-white/10 cursor-not-allowed'
-                      }`}
-                    >
-                      {canAfford ? `Jetzt sichern · ${effectivePrice} 🪙` : `Zu wenig Coins (${effectivePrice} 🪙)`}
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleBuy(item)}
+                        disabled={!canAfford}
+                        className={`flex-1 py-2.5 font-black uppercase tracking-wider text-xs border-2 cursor-pointer transition-all ${
+                          canAfford
+                            ? 'bg-[#facc15] hover:bg-amber-300 text-black border-black shadow-[3px_3px_0_0_#ef4444]'
+                            : 'bg-white/5 text-zinc-500 border-white/10 cursor-not-allowed'
+                        }`}
+                      >
+                        {canAfford ? `Jetzt · ${effectivePrice} 🪙` : `Zu wenig (${effectivePrice} 🪙)`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleCartItem(item.id)}
+                        title="In den Warenkorb (ab 3 Items -15 %)"
+                        className={`px-3 py-2.5 font-black text-xs border-2 cursor-pointer shrink-0 ${
+                          cartIds.includes(item.id)
+                            ? 'bg-emerald-500 text-black border-black'
+                            : 'bg-black text-white border-[#facc15] hover:bg-[#facc15] hover:text-black'
+                        }`}
+                      >
+                        {cartIds.includes(item.id) ? '✓' : '+ 🛒'}
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type="button"
@@ -1207,18 +1271,32 @@ export default function MichShopPage() {
                       </button>
                     </div>
                   ) : !isOwned ? (
-                    <button
-                      type="button"
-                      onClick={() => handleBuy(item)}
-                      disabled={!canAfford}
-                      className={`w-full py-2.5 rounded-xl font-extrabold text-xs cursor-pointer ${
-                        canAfford
-                          ? 'bg-[#fa5c5c] hover:bg-[#e04848] text-white'
-                          : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
-                      }`}
-                    >
-                      {canAfford ? `Kaufen für ${effectivePrice} 🪙` : `Zu wenig Coins (${effectivePrice} 🪙)`}
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleBuy(item)}
+                        disabled={!canAfford}
+                        className={`flex-1 py-2.5 rounded-xl font-extrabold text-xs cursor-pointer ${
+                          canAfford
+                            ? 'bg-[#fa5c5c] hover:bg-[#e04848] text-white'
+                            : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
+                        }`}
+                      >
+                        {canAfford ? `Kaufen · ${effectivePrice} 🪙` : `Zu wenig (${effectivePrice} 🪙)`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleCartItem(item.id)}
+                        title="In den Warenkorb (ab 3 Items -15 % Extra-Rabatt)"
+                        className={`px-3 py-2.5 rounded-xl font-black text-xs border-2 cursor-pointer shrink-0 transition-all ${
+                          cartIds.includes(item.id)
+                            ? 'bg-emerald-500 text-black border-emerald-300'
+                            : 'bg-black/60 text-zinc-200 border-white/20 hover:border-[#facc15] hover:text-[#facc15]'
+                        }`}
+                      >
+                        {cartIds.includes(item.id) ? '✓ Korb' : '+ 🛒'}
+                      </button>
+                    </div>
                   ) : item.type === 'game_theme' ? (
                     <Link
                       href="/dashboard"
@@ -1251,6 +1329,144 @@ export default function MichShopPage() {
             })}
           </div>
         </section>
+      )}
+
+      {/* Floating Cart Button */}
+      {cartPricing.items.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 px-5 py-3.5 bg-[#facc15] hover:bg-amber-300 text-black border-[3px] border-black shadow-[6px_6px_0_0_#fa5c5c] font-black uppercase tracking-wider text-xs cursor-pointer"
+        >
+          <ShoppingBag className="w-4 h-4" />
+          <span>Warenkorb ({cartPricing.items.length})</span>
+          <span className="font-mono bg-black text-[#facc15] px-2 py-0.5">
+            {cartPricing.total} 🪙
+          </span>
+          {cartPricing.discountPercent > 0 && (
+            <span className="bg-red-600 text-white px-2 py-0.5 text-[10px]">
+              -{cartPricing.discountPercent}%
+            </span>
+          )}
+        </button>
+      )}
+
+      {/* Shopping Cart Drawer / Modal */}
+      {cartOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          onClick={() => setCartOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#0f0f1a] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#fa5c5c] p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b-2 border-white/15 pb-3">
+              <div>
+                <h3 className="text-xl font-black uppercase text-white flex items-center gap-2">
+                  <span>🛒 Warenkorb</span>
+                  <span className="text-xs px-2 py-0.5 bg-[#facc15] text-black">
+                    {cartPricing.items.length}
+                  </span>
+                </h3>
+                <p className="text-[11px] font-bold text-amber-300 mt-0.5">
+                  {cartPricing.items.length >= CART_BUNDLE_MIN_ITEMS
+                    ? `✓ Bundle-Rabatt aktiv! Du sparst -${CART_BUNDLE_DISCOUNT_PERCENT} % (-${cartPricing.discountAmount} 🪙)!`
+                    : `Noch ${CART_BUNDLE_MIN_ITEMS - cartPricing.items.length} Item(s) hinzufügen für -${CART_BUNDLE_DISCOUNT_PERCENT} % Extra-Rabatt!`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCartOpen(false)}
+                className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white font-black text-sm border border-white/20 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Discount Progress Bar */}
+            <div className="w-full h-2.5 bg-black border border-white/20 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#fa5c5c] to-emerald-400 transition-all"
+                style={{
+                  width: `${Math.min(100, (cartPricing.items.length / CART_BUNDLE_MIN_ITEMS) * 100)}%`,
+                }}
+              />
+            </div>
+
+            {cartPricing.items.length === 0 ? (
+              <p className="text-sm text-zinc-400 text-center py-6">Dein Warenkorb ist leer.</p>
+            ) : (
+              <>
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {cartPricing.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 bg-black/50 border border-white/15 p-3"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-xl">{item.icon}</span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-black text-white truncate">{item.name}</div>
+                          <div className="text-[10px] text-amber-300 font-mono font-bold">
+                            {getEffectiveShopPrice(item)} 🪙
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleCartItem(item.id)}
+                        className="px-2 py-1 text-xs font-black text-red-300 hover:bg-red-500/20 border border-red-400/30 cursor-pointer"
+                      >
+                        Entfernen
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="border-t-2 border-white/15 pt-3 space-y-1.5 font-mono text-xs">
+                  <div className="flex justify-between text-zinc-400">
+                    <span>Zwischensumme</span>
+                    <span>{cartPricing.subtotal} 🪙</span>
+                  </div>
+                  {cartPricing.discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-300 font-black">
+                      <span>Bundle-Rabatt (-{cartPricing.discountPercent}%)</span>
+                      <span>-{cartPricing.discountAmount} 🪙</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-baseline text-base font-black text-white pt-1">
+                    <span>Gesamt</span>
+                    <span className="text-[#facc15]">{cartPricing.total} 🪙</span>
+                  </div>
+                  <div className="text-[11px] text-zinc-400">
+                    Dein Wallet: <strong className={balance >= cartPricing.total ? 'text-emerald-300' : 'text-red-300'}>{balance.toLocaleString('de-DE')} 🪙</strong>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={clearCart}
+                    className="px-4 py-3 bg-white/10 hover:bg-white/20 text-zinc-200 font-black text-xs uppercase border-2 border-white/20 cursor-pointer"
+                  >
+                    Leeren
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCheckoutCart}
+                    disabled={balance < cartPricing.total}
+                    className="flex-1 py-3 bg-[#facc15] hover:bg-amber-300 disabled:bg-white/10 disabled:text-zinc-500 text-black font-black uppercase tracking-wider text-xs border-2 border-black shadow-[4px_4px_0_0_#fff] cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {balance >= cartPricing.total
+                      ? `Alle kaufen · ${cartPricing.total} 🪙`
+                      : `Zu wenig Coins (${cartPricing.total} 🪙)`}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

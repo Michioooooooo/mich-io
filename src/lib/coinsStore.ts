@@ -779,6 +779,85 @@ export function buyShopItem(itemId: string): { success: boolean; error?: string 
   return { success: true };
 }
 
+export const CART_BUNDLE_MIN_ITEMS = 3;
+export const CART_BUNDLE_DISCOUNT_PERCENT = 15;
+
+export function calculateCartPricing(itemIds: string[]): {
+  items: ShopItem[];
+  subtotal: number;
+  discountPercent: number;
+  discountAmount: number;
+  total: number;
+} {
+  const owned = getOwnedItemIds();
+  const uniqueIds = Array.from(new Set(itemIds));
+  const items = uniqueIds
+    .map((id) => SHOP_ITEMS.find((i) => i.id === id))
+    .filter(
+      (i): i is ShopItem =>
+        Boolean(i) && !i!.realMoneyOnly && i!.type !== 'boost' && !owned.includes(i!.id)
+    );
+  const subtotal = items.reduce((sum, item) => sum + getEffectiveShopPrice(item), 0);
+  const qualifies = items.length >= CART_BUNDLE_MIN_ITEMS;
+  const discountPercent = qualifies ? CART_BUNDLE_DISCOUNT_PERCENT : 0;
+  const discountAmount = qualifies
+    ? Math.round(subtotal * (CART_BUNDLE_DISCOUNT_PERCENT / 100))
+    : 0;
+  const total = Math.max(0, subtotal - discountAmount);
+  return { items, subtotal, discountPercent, discountAmount, total };
+}
+
+export function purchaseCartItems(itemIds: string[]): {
+  success: boolean;
+  error?: string;
+  count: number;
+  total: number;
+  discountAmount: number;
+} {
+  if (typeof window === 'undefined') {
+    return { success: false, error: 'Browser erforderlich', count: 0, total: 0, discountAmount: 0 };
+  }
+  const pricing = calculateCartPricing(itemIds);
+  if (pricing.items.length === 0) {
+    return { success: false, error: 'Dein Warenkorb ist leer.', count: 0, total: 0, discountAmount: 0 };
+  }
+
+  const balance = getCoinsBalance();
+  if (balance < pricing.total) {
+    return {
+      success: false,
+      error: `Nicht genug MichCoins! Du brauchst ${pricing.total} 🪙 (aktuell: ${balance} 🪙).`,
+      count: 0,
+      total: pricing.total,
+      discountAmount: pricing.discountAmount,
+    };
+  }
+
+  localStorage.setItem(BALANCE_KEY, String(balance - pricing.total));
+  const owned = getOwnedItemIds();
+  const newOwned = Array.from(new Set([...owned, ...pricing.items.map((i) => i.id)]));
+  localStorage.setItem(INVENTORY_KEY, JSON.stringify(newOwned));
+
+  // Activate 2x XP if included; otherwise auto-equip cosmetics
+  pricing.items.forEach((item) => {
+    if (item.id === 'gadget-2xp') {
+      const until = Date.now() + 24 * 60 * 60 * 1000;
+      localStorage.setItem('mich_2xp_until_v1', String(until));
+    } else if (item.type !== 'game_theme' && item.type !== 'gadget') {
+      equipShopItem(item.id);
+    }
+  });
+
+  playCoinSound();
+  dispatchCoinsUpdate();
+  return {
+    success: true,
+    count: pricing.items.length,
+    total: pricing.total,
+    discountAmount: pricing.discountAmount,
+  };
+}
+
 export function getShopItemById(id: string | null | undefined): ShopItem | null {
   if (!id) return null;
   return SHOP_ITEMS.find((i) => i.id === id) || null;
