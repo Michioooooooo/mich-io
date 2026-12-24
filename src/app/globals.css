@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #090910;
-  --foreground: #f4f4f5;
+  --background: #1b2838;
+  --foreground: #c7d5e0;
+  --steam-dark: #171a21;
+  --steam-panel: #16202d;
+  --steam-card: #2a475e;
+  --steam-blue: #66c0f4;
+  --steam-green: #5c7e10;
+  --steam-lime: #beee11;
 }
 
 @theme inline {
@@ -12,149 +18,125 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html,
 body {
-  background: radial-gradient(circle at 50% -10%, rgba(250, 92, 92, 0.08), transparent 45%),
-    radial-gradient(circle at 85% 15%, rgba(99, 102, 241, 0.07), transparent 40%),
-    #090910;
-  color: var(--foreground);
+  background: radial-gradient(circle at 50% 0%, #2a475e 0%, #1b2838 50%, #171a21 100%) fixed !important;
+  color: var(--foreground) !important;
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Custom sleek dark scrollbar */
+/* Authentic Steam Dark Scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 15, 24, 0.6);
-  border-radius: 8px;
+  background: #171a21;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  background: #3d4f63;
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: #66c0f4;
 }
 
-/* Retro CRT Scanline Overlay */
+/* Global Steam Store / Client Surface Unification */
+main > div[class*="min-h-screen"],
+main > div[class*="bg-[#060608]"],
+main > div[class*="bg-[#07070c]"],
+main > div[class*="bg-[#07070d]"],
+main > div[class*="bg-[#0c0c14]"],
+main > div[class*="bg-[#0c1018]"] {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Flatten Neo-Brutalist thick white borders & neon offset shadows into clean Steam UI panels */
+main [class*="shadow-["] {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38) !important;
+}
+
+main [class*="border-[3px]"] {
+  border-width: 1px !important;
+  border-color: #2a475e !important;
+}
+
+main article[class*="bg-[#0e0e18]"],
+main section[class*="bg-[#0e0e18]"],
+main header[class*="bg-[#0e0e18]"],
+main div[class*="bg-[#0e0e18]"],
+main div[class*="bg-[#0b0b0f]"],
+main div[class*="bg-[#0e101c]"],
+main section[class*="bg-[#0e101c]"],
+main header[class*="bg-[#0e101c]"],
+main div[class*="bg-[#0f0f19]"],
+main section[class*="bg-[#0f0f19]"],
+main header[class*="bg-[#0f0f19]"],
+main div[class*="bg-[#111827]"],
+main aside[class*="bg-[#111827]"],
+main section[class*="bg-[#111827]"],
+main div[class*="bg-[#131320]"],
+main nav[class*="bg-[#131320]"],
+main form[class*="bg-[#131320]"],
+main div[class*="bg-[#12121c]"],
+main div[class*="bg-[#12121e]"],
+main div[class*="bg-[#181826]"],
+main div[class*="bg-[#141420]"] {
+  background-color: #16202d !important;
+  border-color: #2a475e !important;
+}
+
+/* Subtle Steam Card Hover Highlight */
+main a[class*="bg-[#0b0b0f]"]:hover,
+main article[class*="bg-[#0e0e18]"]:hover,
+main div[class*="bg-[#16202d]"]:hover {
+  border-color: #66c0f4 !important;
+}
+
+/* Clean Steam Button Accents (convert harsh neon yellow/red CTAs where appropriate) */
+main .bg-\[\#facc15\] {
+  background-color: #5c7e10 !important;
+  color: #e6f5b0 !important;
+  border-color: #a4d007 !important;
+}
+
+main .bg-\[\#facc15\]:hover {
+  background-color: #75a114 !important;
+  color: #ffffff !important;
+}
+
+main .text-\[\#facc15\] {
+  color: #66c0f4 !important;
+}
+
+main .bg-\[\#fa5c5c\] {
+  background-color: #417a9b !important;
+  color: #ffffff !important;
+  border-color: #66c0f4 !important;
+}
+
+main .bg-\[\#fa5c5c\]:hover {
+  background-color: #66c0f4 !important;
+  color: #0e141b !important;
+}
+
+/* Clean rounded corners like Steam Client */
+main .rounded-3xl,
+main .rounded-2xl {
+  border-radius: 4px !important;
+}
+
+/* Retro CRT Scanline Overlay (kept for player gadget) */
 .crt-scanlines {
   background:
     linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.36) 50%),
     linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.015), rgba(0, 0, 255, 0.04));
   background-size: 100% 4px, 6px 100%;
   pointer-events: none;
-}
-
-@keyframes snowfall {
-  0% {
-    transform: translateY(-10vh) translateX(0px);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.75;
-  }
-  90% {
-    opacity: 0.75;
-  }
-  100% {
-    transform: translateY(105vh) translateX(25px);
-    opacity: 0;
-  }
-}
-
-.snowflake {
-  position: fixed;
-  top: -10vh;
-  color: #e0f2fe;
-  text-shadow: 0 0 8px rgba(125, 211, 252, 0.85);
-  user-select: none;
-  pointer-events: none;
-  z-index: 40;
-  animation-name: snowfall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-@keyframes twinkle {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-.xmas-bulb {
-  animation: twinkle 2.2s ease-in-out infinite;
-}
-
-/* Global Intense Christmas & Ice Mode */
-body.xmas-ice-mode {
-  background:
-    radial-gradient(ellipse at top left, rgba(56, 189, 248, 0.14), transparent 45%),
-    radial-gradient(ellipse at top right, rgba(239, 68, 68, 0.12), transparent 45%),
-    radial-gradient(ellipse at bottom center, rgba(16, 185, 129, 0.08), transparent 50%),
-    #070b14 !important;
-}
-
-body.xmas-ice-mode header {
-  border-bottom-color: rgba(125, 211, 252, 0.28) !important;
-  box-shadow: 0 6px 32px rgba(56, 189, 248, 0.14) !important;
-}
-
-body.xmas-ice-mode button,
-body.xmas-ice-mode a[class*="rounded-xl"],
-body.xmas-ice-mode a[class*="rounded-2xl"],
-body.xmas-ice-mode a[class*="rounded-lg"] {
-  box-shadow:
-    inset 0 1px 0 rgba(224, 242, 254, 0.22),
-    0 4px 16px rgba(14, 165, 233, 0.14);
-  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
-}
-
-body.xmas-ice-mode button:hover:not(:disabled),
-body.xmas-ice-mode a[class*="rounded-xl"]:hover,
-body.xmas-ice-mode a[class*="rounded-2xl"]:hover,
-body.xmas-ice-mode a[class*="rounded-lg"]:hover {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 22px rgba(125, 211, 252, 0.42),
-    0 0 10px rgba(248, 113, 113, 0.22);
-}
-
-body.xmas-ice-mode div[class*="rounded-2xl"],
-body.xmas-ice-mode div[class*="rounded-3xl"],
-body.xmas-ice-mode section[class*="rounded-3xl"],
-body.xmas-ice-mode article[class*="rounded-3xl"] {
-  box-shadow:
-    inset 0 1px 0 rgba(186, 230, 253, 0.16),
-    0 10px 35px rgba(2, 132, 199, 0.09);
-}
-
-/* Elegant Xmas Snow Trim on Hero & GameCards when Xmas/Ice Mode is active */
-body.xmas-ice-mode .xmas-snow-cap {
-  position: relative;
-  box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.35);
-}
-
-body.xmas-ice-mode .xmas-snow-cap::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 7px;
-  pointer-events: none;
-  z-index: 25;
-  background-repeat: repeat-x;
-  background-size: 120px 7px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='7' viewBox='0 0 120 7'%3E%3Cpath d='M0 0 H120 V1.8 C110 5 102 1.2 92 4.5 C82 7 74 1.5 63 4.2 C52 6.8 44 1.4 33 4.5 C22 7 12 1.5 0 3.2 Z' fill='rgba(240,249,255,0.72)'/%3E%3C/svg%3E");
 }
 
 /* Lenis Smooth Scroll */

@@ -3,17 +3,17 @@ import { Gamepad2, ShoppingBag, Crown, UploadCloud, Sparkles, Newspaper, Gift, S
 
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-white/10 bg-[#08080f] text-zinc-400">
+    <footer className="mt-auto border-t border-[#2a475e] bg-[#171a21] text-[#8f98a0]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="space-y-3">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#fa5c5c] to-[#ff857a] flex items-center justify-center text-white shadow-md shadow-[#fa5c5c]/25">
+              <div className="w-9 h-9 bg-gradient-to-br from-[#2a475e] to-[#1b2838] border border-[#66c0f4]/50 flex items-center justify-center text-[#66c0f4]">
                 <Gamepad2 className="w-5 h-5" />
               </div>
-              <span className="font-black text-xl text-white tracking-tight">
-                mich<span className="text-[#fa5c5c]">.io</span>
+              <span className="font-black text-xl text-white tracking-tight uppercase">
+                mich<span className="text-[#66c0f4]">.io</span>
               </span>
             </Link>
             <p className="text-xs text-zinc-500 leading-relaxed">

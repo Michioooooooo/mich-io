@@ -230,40 +230,40 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-[#090910]/95 backdrop-blur-xl border-b-[3px] border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.55)] text-white">
+      <header className="sticky top-0 z-50 bg-[#171a21] border-b border-[#2a475e] shadow-[0_4px_18px_rgba(0,0,0,0.45)] text-[#c7d5e0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           {/* LEFT: Brand */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 bg-[#fa5c5c] border-2 border-white shadow-[3px_3px_0_0_#facc15] flex items-center justify-center text-white group-hover:-translate-y-0.5 transition-transform">
+            <div className="w-9 h-9 bg-gradient-to-br from-[#2a475e] to-[#1b2838] border border-[#66c0f4]/50 flex items-center justify-center text-[#66c0f4] group-hover:text-white transition-colors">
               <Gamepad2 className="w-5 h-5" />
             </div>
             <div className="flex flex-col leading-none">
-              <span className="font-black text-lg tracking-tighter text-white uppercase">
-                mich<span className="text-[#facc15]">.io</span>
+              <span className="font-black text-lg tracking-tight text-white uppercase">
+                mich<span className="text-[#66c0f4]">.io</span>
               </span>
-              <span className="font-mono text-[9px] font-black text-sky-300 tracking-widest uppercase mt-0.5">
-                ARCADE 2026
+              <span className="font-mono text-[9px] font-bold text-[#8f98a0] tracking-widest uppercase mt-0.5">
+                STORE &amp; LIBRARY
               </span>
             </div>
           </Link>
 
-          {/* CENTER: Clean Primary Nav (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-1 bg-black/50 border-2 border-white/15 p-1">
+          {/* CENTER: Clean Primary Nav (Steam Style) */}
+          <nav className="hidden lg:flex items-center gap-1">
             {[
-              { href: '/', label: 'Entdecken', activeClass: 'bg-white text-black' },
-              { href: '/library', label: 'Bibliothek', activeClass: 'bg-[#38bdf8] text-black' },
-              { href: '/shop', label: 'Shop', activeClass: 'bg-[#facc15] text-black' },
-              { href: '/pass', label: 'Pass', activeClass: 'bg-[#fa5c5c] text-white' },
+              { href: '/', label: 'Store', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
+              { href: '/library', label: 'Bibliothek', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
+              { href: '/shop', label: 'Punkte-Shop', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
+              { href: '/pass', label: 'Season Pass', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
             ].map((item) => {
               const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3.5 py-1.5 text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                  className={`px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                     active
-                      ? `${item.activeClass} shadow-[2px_2px_0_0_rgba(255,255,255,0.25)]`
-                      : 'text-zinc-300 hover:text-white hover:bg-white/10'
+                      ? item.activeClass
+                      : 'text-[#dcdedf] hover:text-white border-b-2 border-transparent hover:border-[#66c0f4]/40'
                   }`}
                 >
                   {item.label}
@@ -400,7 +400,7 @@ export default function Navbar() {
             {/* Upload CTA */}
             <Link
               href="/dashboard/upload"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#fa5c5c] hover:bg-white hover:text-black text-white border-2 border-white font-black uppercase tracking-wider text-xs transition-all"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#5c7e10] hover:bg-[#75a114] text-white border border-[#a4d007]/60 font-bold uppercase tracking-wider text-xs transition-all"
             >
               <UploadCloud className="w-3.5 h-3.5" />
               <span>Upload</span>
@@ -520,9 +520,9 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/auth"
-                className="px-3.5 py-1.5 bg-[#facc15] hover:bg-amber-300 text-black border-2 border-black font-black uppercase text-xs"
+                className="px-3.5 py-1.5 bg-[#2a475e] hover:bg-[#66c0f4] hover:text-[#0e141b] text-white border border-[#66c0f4]/50 font-bold uppercase text-xs transition-colors"
               >
-                Login
+                Anmelden
               </Link>
             )}
 
