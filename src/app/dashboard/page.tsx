@@ -51,6 +51,7 @@ import { fetchFriendsOverview, fetchMyDirectGifts } from '@/lib/friendsStore';
 import { getUserSettings, UserSettings } from '@/lib/userSettingsStore';
 import DashboardProfileTab from '@/components/dashboard/DashboardProfileTab';
 import DashboardSettingsTab from '@/components/dashboard/DashboardSettingsTab';
+import DashboardBundlesTab from '@/components/dashboard/DashboardBundlesTab';
 import {
   Gamepad2,
   BarChart3,
@@ -84,7 +85,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 
-type DashboardTab = 'overview' | 'games' | 'analytics' | 'profile' | 'settings';
+type DashboardTab = 'overview' | 'games' | 'bundles' | 'analytics' | 'profile' | 'settings';
 type GameFilter = 'all' | 'published' | 'maintenance' | 'paid' | 'free';
 
 interface GameSummary {
@@ -684,6 +685,7 @@ export default function CreatorDashboardPage() {
         {[
           { id: 'overview' as const, label: '✨ Übersicht' },
           { id: 'games' as const, label: `🎮 Spiele & Studio (${summaries.length})` },
+          { id: 'bundles' as const, label: '💳 Bundles' },
           {
             id: 'analytics' as const,
             label: `📊 Analytics, Coupons & Reports (${allCoupons.length})`,
@@ -1424,6 +1426,17 @@ export default function CreatorDashboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB: BUNDLES */}
+      {activeTab === 'bundles' && user && (
+        <DashboardBundlesTab
+          supabase={supabase}
+          userId={user.id}
+          username={username}
+          games={summaries.map((s) => s.game)}
+          onToast={showToast}
+        />
       )}
 
       {/* TAB 4: PROFIL & COSMETICS */}

@@ -39,6 +39,12 @@ import { isPremiumUser } from '@/lib/premiumStore';
 import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { getWinterEventState } from '@/lib/winterEventStore';
 import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
+import {
+  GameBundle,
+  fetchAllBundles,
+  ownsAllGamesInBundle,
+  purchaseBundleWithCoins,
+} from '@/lib/bundlesStore';
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import {
@@ -125,6 +131,8 @@ export default function MichShopPage() {
   }>({ enabled: false, title: '', discountPercent: 0 });
   const [xmasActive, setXmasActive] = useState(false);
   const [xmasCountdown, setXmasCountdown] = useState('');
+  const [bundles, setBundles] = useState<GameBundle[]>([]);
+  const [buyingBundleId, setBuyingBundleId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'error', text: string) => {
@@ -248,6 +256,10 @@ export default function MichShopPage() {
         }
       });
 
+    fetchAllBundles(supabase).then((list) => {
+      setBundles(list.filter((b) => b.isActive));
+    });
+
     return () => {
       window.clearInterval(xmasInterval);
       window.removeEventListener('mich-winter-event-updated', syncFrozen);
@@ -337,6 +349,24 @@ export default function MichShopPage() {
       refreshState();
     } else {
       showToast('error', res.error || 'Nicht genug MichCoins!');
+    }
+  };
+
+  const handleBuyBundle = async (bundle: GameBundle) => {
+    setBuyingBundleId(bundle.id);
+    try {
+      const res = await purchaseBundleWithCoins(supabase, bundle);
+      if (res.success) {
+        showToast(
+          'success',
+          `💳 Bundle "${bundle.title}" gekauft! ${res.unlockedCount ?? bundle.gameIds.length} Spiel(e) freigeschaltet!`
+        );
+        refreshState();
+      } else {
+        showToast('error', res.error || 'Bundle-Kauf fehlgeschlagen.');
+      }
+    } finally {
+      setBuyingBundleId(null);
     }
   };
 
@@ -863,6 +893,97 @@ export default function MichShopPage() {
                       {isEquipped ? '✓ Ausgerüstet' : 'Ausrüsten'}
                     </button>
                   )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 1C. Public Creator Bundles */}
+      {bundles.length > 0 && (sectionTab === 'all' || sectionTab === 'cosmetics') && (
+        <section className="rounded-2xl bg-[#131320] border-[3px] border-[#38bdf8] p-6 sm:p-8 shadow-[8px_8px_0_0_#38bdf8] space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-white/10 pb-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#38bdf8] text-black text-[10px] font-black uppercase tracking-widest border border-black mb-1">
+                💳 CREATOR-BUNDLES
+              </span>
+              <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+                Spiele-Pakete zum Rabattpreis
+              </h2>
+            </div>
+            <Link
+              href="/dashboard?tab=bundles"
+              className="px-3.5 py-2 bg-white/10 hover:bg-white/20 border-2 border-white/20 text-xs font-black text-white"
+            >
+              + Eigenes Bundle erstellen
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {bundles.map((b) => {
+              const ownedAll = ownsAllGamesInBundle(b);
+              const canAfford = balance >= b.priceCoins;
+              const titles = b.gameIds
+                .map((id) => gamesList.find((g) => g.id === id)?.title)
+                .filter(Boolean)
+                .join(' · ');
+
+              return (
+                <div
+                  key={b.id}
+                  className="bg-[#0b0b14] border-2 border-white/20 p-5 flex flex-col justify-between gap-4 shadow-[4px_4px_0_0_#38bdf8]"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-sky-500/20 text-sky-300 border border-sky-400/40">
+                        {b.gameIds.length} SPIELE · -{b.discountPercent}%
+                      </span>
+                      <span className="text-[11px] font-bold text-zinc-400">
+                        von @{b.creatorUsername}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-black text-white">{b.title}</h3>
+                    <p className="text-xs text-zinc-300 leading-relaxed">{b.description}</p>
+                    {titles && (
+                      <div className="text-[11px] font-bold text-sky-200/90 pt-1">
+                        Enthalten: {titles}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 pt-3 border-t border-white/10">
+                    <div className="flex items-baseline justify-between font-mono">
+                      <span className="text-xs text-zinc-500 line-through">
+                        {b.originalPriceCoins.toLocaleString('de-DE')} 🪙
+                      </span>
+                      <span className="text-lg font-black text-[#facc15]">
+                        {b.priceCoins.toLocaleString('de-DE')} 🪙
+                      </span>
+                    </div>
+                    {ownedAll ? (
+                      <div className="w-full py-2.5 text-center text-xs font-black bg-emerald-500/20 text-emerald-300 border-2 border-emerald-400/50">
+                        ✓ Alle Spiele im Besitz
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleBuyBundle(b)}
+                        disabled={!canAfford || buyingBundleId === b.id}
+                        className={`w-full py-2.5 font-black uppercase tracking-wider text-xs border-2 cursor-pointer ${
+                          canAfford
+                            ? 'bg-[#38bdf8] hover:bg-sky-300 text-black border-black'
+                            : 'bg-white/5 text-zinc-500 border-white/10 cursor-not-allowed'
+                        }`}
+                      >
+                        {buyingBundleId === b.id
+                          ? 'Wird freigeschaltet...'
+                          : canAfford
+                          ? `Bundle kaufen (${b.priceCoins.toLocaleString('de-DE')} 🪙)`
+                          : `Zu wenig Coins (${b.priceCoins.toLocaleString('de-DE')} 🪙)`}
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })}
