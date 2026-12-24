@@ -337,6 +337,18 @@ export default function Navbar() {
             </Link>
 
             <Link
+              href="/replay"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black transition-all whitespace-nowrap ${
+                isActive('/replay')
+                  ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40'
+                  : 'text-fuchsia-300 hover:text-fuchsia-200 hover:bg-fuchsia-500/10'
+              }`}
+            >
+              <span>📊</span>
+              <span>Replay 26</span>
+            </Link>
+
+            <Link
               href="/ai-studio"
               className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/ai-studio')
@@ -631,6 +643,13 @@ export default function Navbar() {
               className="px-3 py-2.5 rounded-xl bg-sky-400/15 border border-sky-400/40 text-xs font-bold text-sky-200"
             >
               📚 Bibliothek &amp; DLCs
+            </Link>
+            <Link
+              href="/replay"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/40 text-xs font-black text-fuchsia-200"
+            >
+              📊 Replay 2026
             </Link>
             <Link
               href="/ai-studio"
