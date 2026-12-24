@@ -29,6 +29,7 @@ import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser, isStudioVipU
 import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAnalyticsStore';
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
+import { getLibraryState } from '@/lib/libraryStore';
 import { createClient } from '@/lib/supabase/client';
 import {
   detectExternalFileHoster,
@@ -308,6 +309,10 @@ export default function WebGamePlayer({
             isStudioVip: isStudioVipUser(),
             coins: getCoinsBalance(),
             ownedDlcIds: getOwnedDlcIds(),
+            disabledDlcIds: getLibraryState().disabledDlcIds,
+            enabledDlcIds: getOwnedDlcIds().filter(
+              (id) => !getLibraryState().disabledDlcIds.includes(id)
+            ),
           },
         },
         '*'
@@ -319,6 +324,8 @@ export default function WebGamePlayer({
     if (!iframeRef.current?.contentWindow) return;
     try {
       const ownedDlcIds = getOwnedDlcIds();
+      const disabledDlcIds = getLibraryState().disabledDlcIds;
+      const enabledDlcIds = ownedDlcIds.filter((id) => !disabledDlcIds.includes(id));
       iframeRef.current.contentWindow.postMessage(
         {
           type: 'MICH_OWNERSHIP_STATUS',
@@ -328,6 +335,8 @@ export default function WebGamePlayer({
           isStudioVip: isStudioVipUser(),
           coins: getCoinsBalance(),
           ownedDlcIds,
+          enabledDlcIds,
+          disabledDlcIds,
           gameSlug,
         },
         '*'
@@ -339,7 +348,11 @@ export default function WebGamePlayer({
     sendOwnershipToIframe();
     const syncDlc = () => sendOwnershipToIframe();
     window.addEventListener('mich-dlc-updated', syncDlc);
-    return () => window.removeEventListener('mich-dlc-updated', syncDlc);
+    window.addEventListener('mich-library-updated', syncDlc);
+    return () => {
+      window.removeEventListener('mich-dlc-updated', syncDlc);
+      window.removeEventListener('mich-library-updated', syncDlc);
+    };
   }, [hasFullVersion, isDemoMode, gameSlug]);
 
   useEffect(() => {
