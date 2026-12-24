@@ -313,6 +313,18 @@ export default function Navbar() {
             </Link>
 
             <Link
+              href="/pass"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black transition-all whitespace-nowrap ${
+                isActive('/pass')
+                  ? 'bg-[#facc15] text-black border border-black'
+                  : 'text-amber-300 hover:text-amber-200 hover:bg-amber-400/10'
+              }`}
+            >
+              <span>🏅</span>
+              <span>Pass</span>
+            </Link>
+
+            <Link
               href="/ai-studio"
               className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/ai-studio')
@@ -593,6 +605,13 @@ export default function Navbar() {
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>Shop ({coins} 🪙)</span>
+            </Link>
+            <Link
+              href="/pass"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-[#facc15]/15 border border-[#facc15]/40 text-xs font-black text-[#facc15]"
+            >
+              🏅 Season Pass (S1)
             </Link>
             <Link
               href="/ai-studio"
