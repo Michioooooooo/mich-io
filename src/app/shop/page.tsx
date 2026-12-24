@@ -139,6 +139,10 @@ export default function MichShopPage() {
   const [buyingBundleId, setBuyingBundleId] = useState<string | null>(null);
   const [cartIds, setCartIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [shopSearch, setShopSearch] = useState('');
+  const [rarityFilter, setRarityFilter] = useState<'all' | 'bronze' | 'silver' | 'gold' | 'platinum'>('all');
+  const [onlyAffordable, setOnlyAffordable] = useState(false);
+  const [onlyUnowned, setOnlyUnowned] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'error', text: string) => {
@@ -454,9 +458,21 @@ export default function MichShopPage() {
 
   const secretDropItems = SHOP_ITEMS.filter((i) => i.limitedXmasOnly);
   const mysteryBoxPrice = xmasActive ? 50 : 100;
-  const filteredItems = SHOP_ITEMS.filter((i) => !i.realMoneyOnly && !i.limitedXmasOnly).filter((i) =>
-    filter === 'all' ? true : i.type === filter
-  );
+  const catalogItems = SHOP_ITEMS.filter((i) => !i.realMoneyOnly && !i.limitedXmasOnly);
+  const filteredItems = catalogItems
+    .filter((i) => (filter === 'all' ? true : i.type === filter))
+    .filter((i) => (rarityFilter === 'all' ? true : i.rarity === rarityFilter))
+    .filter((i) => (onlyAffordable ? balance >= getEffectiveShopPrice(i) : true))
+    .filter((i) => (onlyUnowned ? !ownedIds.includes(i.id) : true))
+    .filter((i) => {
+      const q = shopSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        i.name.toLowerCase().includes(q) ||
+        i.description.toLowerCase().includes(q) ||
+        i.type.toLowerCase().includes(q)
+      );
+    });
   const activeFrame = SHOP_ITEMS.find((i) => i.id === equipped.frameId);
   const activeTitle = SHOP_ITEMS.find((i) => i.id === equipped.titleId);
   const activeGlow = SHOP_ITEMS.find((i) => i.id === equipped.nameGlowId);
@@ -1093,40 +1109,138 @@ export default function MichShopPage() {
         </section>
       )}
 
-      {/* 3. Cosmetics & Spiel-Themes */}
+      {/* 3. Neue Shop Items Übersicht (Suche, Filter & Katalog) */}
       {(sectionTab === 'all' || sectionTab === 'cosmetics') && (
         <section className="space-y-5">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {[
-              { id: 'all' as const, label: 'Alle Items', icon: Sparkles },
-              { id: 'frame' as const, label: 'Avatar-Rahmen', icon: Crown },
-              { id: 'name_glow' as const, label: 'Leuchtende Namen', icon: Wand2 },
-              { id: 'title' as const, label: 'Gamer-Titel', icon: Coins },
-              { id: 'profile_effect' as const, label: 'Profil-Effekte', icon: Sparkles },
-              { id: 'sound_pack' as const, label: 'Sound-Packs', icon: Volume2 },
-              { id: 'game_theme' as const, label: 'Spiel-Themes', icon: ShoppingBag },
-              { id: 'gadget' as const, label: 'Player & XP-Gadgets', icon: Tv },
-              { id: 'boost' as const, label: 'Game-Boosts', icon: Rocket },
-            ].map((t) => {
-              const Icon = t.icon;
-              return (
+          {/* Command Filter Box */}
+          <div className="bg-[#0e0e18] border-[3px] border-white shadow-[7px_7px_0_0_#facc15] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black uppercase text-white tracking-tight">
+                  🛍️ Shop-Katalog Übersicht
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Lege 3+ Items in den Warenkorb für automatisch <strong className="text-[#facc15]">-15 % Extra-Rabatt</strong>!
+                </p>
+              </div>
+              <span className="font-mono text-xs font-black px-3 py-1 bg-[#facc15] text-black border-2 border-black">
+                {filteredItems.length} / {catalogItems.length} ITEMS
+              </span>
+            </div>
+
+            {/* Search + Quick Toggles */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+              <input
+                type="text"
+                value={shopSearch}
+                onChange={(e) => setShopSearch(e.target.value)}
+                placeholder="🔍 Suche nach Rahmen, Theme, Titel, Sound..."
+                className="lg:col-span-5 px-4 py-2.5 bg-black border-2 border-white/25 focus:border-[#facc15] outline-none text-sm text-white font-semibold"
+              />
+
+              <div className="lg:col-span-4 flex flex-wrap gap-1.5 font-mono">
+                {(['all', 'bronze', 'silver', 'gold', 'platinum'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRarityFilter(r)}
+                    className={`px-2.5 py-2 text-[10px] font-black uppercase border-2 cursor-pointer ${
+                      rarityFilter === r
+                        ? 'bg-white text-black border-black'
+                        : 'bg-black text-zinc-300 border-white/20 hover:border-white'
+                    }`}
+                  >
+                    {r === 'all' ? 'Alle' : r}
+                  </button>
+                ))}
+              </div>
+
+              <div className="lg:col-span-3 flex flex-wrap gap-2">
                 <button
-                  key={t.id}
-                  onClick={() => setFilter(t.id)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border whitespace-nowrap cursor-pointer transition-all ${
-                    filter === t.id
-                      ? 'bg-[#fa5c5c] border-[#fa5c5c] text-white shadow-lg'
-                      : 'bg-[#181826] border-white/10 text-zinc-300 hover:bg-white/10'
+                  type="button"
+                  onClick={() => setOnlyAffordable((v) => !v)}
+                  className={`px-2.5 py-2 text-[10px] font-black uppercase border-2 cursor-pointer ${
+                    onlyAffordable
+                      ? 'bg-emerald-500 text-black border-black'
+                      : 'bg-black text-zinc-300 border-white/20 hover:border-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{t.label}</span>
+                  {onlyAffordable ? '✓ Bezahlbar' : 'Bezahlbar'}
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => setOnlyUnowned((v) => !v)}
+                  className={`px-2.5 py-2 text-[10px] font-black uppercase border-2 cursor-pointer ${
+                    onlyUnowned
+                      ? 'bg-sky-400 text-black border-black'
+                      : 'bg-black text-zinc-300 border-white/20 hover:border-white'
+                  }`}
+                >
+                  {onlyUnowned ? '✓ Offen' : 'Nicht im Besitz'}
+                </button>
+              </div>
+            </div>
+
+            {/* Category Tabs with Live Counts */}
+            <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t-2 border-white/10 pb-1">
+              {[
+                { id: 'all' as const, label: 'Alle Items', icon: Sparkles },
+                { id: 'frame' as const, label: 'Avatar-Rahmen', icon: Crown },
+                { id: 'name_glow' as const, label: 'Leucht-Namen', icon: Wand2 },
+                { id: 'title' as const, label: 'Titel', icon: Coins },
+                { id: 'profile_effect' as const, label: 'Partikel', icon: Sparkles },
+                { id: 'sound_pack' as const, label: 'Sounds', icon: Volume2 },
+                { id: 'game_theme' as const, label: 'Spiel-Themes', icon: ShoppingBag },
+                { id: 'gadget' as const, label: 'Gadgets', icon: Tv },
+                { id: 'boost' as const, label: 'Boosts', icon: Rocket },
+              ].map((t) => {
+                const Icon = t.icon;
+                const count =
+                  t.id === 'all'
+                    ? catalogItems.length
+                    : catalogItems.filter((i) => i.type === t.id).length;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setFilter(t.id)}
+                    className={`flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase border-2 whitespace-nowrap cursor-pointer transition-all ${
+                      filter === t.id
+                        ? 'bg-[#fa5c5c] border-white text-white shadow-[3px_3px_0_0_#fff]'
+                        : 'bg-black border-white/20 text-zinc-300 hover:border-white hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{t.label}</span>
+                    <span className={`font-mono text-[10px] px-1.5 py-0.5 ${filter === t.id ? 'bg-black/30' : 'bg-white/10'}`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredItems.length === 0 ? (
+            <div className="bg-[#0e0e18] border-2 border-white/20 p-10 text-center space-y-3">
+              <p className="text-sm font-black text-white">Keine Shop-Items für diese Filter gefunden.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('all');
+                  setRarityFilter('all');
+                  setShopSearch('');
+                  setOnlyAffordable(false);
+                  setOnlyUnowned(false);
+                }}
+                className="px-4 py-2 bg-[#facc15] text-black font-black text-xs uppercase border-2 border-black cursor-pointer"
+              >
+                Alle Filter zurücksetzen
+              </button>
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filteredItems.map((item) => {
               const isOwned = ownedIds.includes(item.id);
               const isEquipped =
