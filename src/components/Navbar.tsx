@@ -325,6 +325,18 @@ export default function Navbar() {
             </Link>
 
             <Link
+              href="/library"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                isActive('/library')
+                  ? 'bg-sky-400/20 text-sky-200 border border-sky-400/35'
+                  : 'text-sky-300 hover:text-sky-200 hover:bg-sky-400/10'
+              }`}
+            >
+              <span>📚</span>
+              <span>Bibliothek</span>
+            </Link>
+
+            <Link
               href="/ai-studio"
               className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 isActive('/ai-studio')
@@ -612,6 +624,13 @@ export default function Navbar() {
               className="px-3 py-2.5 rounded-xl bg-[#facc15]/15 border border-[#facc15]/40 text-xs font-black text-[#facc15]"
             >
               🏅 Season Pass (S1)
+            </Link>
+            <Link
+              href="/library"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 py-2.5 rounded-xl bg-sky-400/15 border border-sky-400/40 text-xs font-bold text-sky-200"
+            >
+              📚 Bibliothek &amp; DLCs
             </Link>
             <Link
               href="/ai-studio"
