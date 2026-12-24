@@ -8,6 +8,12 @@ import ProfileTrophyShowcase from '@/components/ProfileTrophyShowcase';
 import CreatorHeaderIdentity from '@/components/CreatorHeaderIdentity';
 import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import { getEquippedProfileEffectItem, type ProfileEffectKind } from '@/lib/coinsStore';
+import {
+  GuestbookEntry,
+  addGuestbookEntry,
+  fetchGuestbookEntries,
+} from '@/lib/guestbookStore';
+import { getSeasonPassState, getCurrentTier } from '@/lib/seasonPassStore';
 import { Profile, Game } from '@/types/database';
 import {
   fetchCreatorFollowState,
@@ -48,6 +54,12 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [friendship, setFriendship] = useState<FriendshipRecord | null>(null);
   const [togglingFriend, setTogglingFriend] = useState(false);
   const [profileEffectKind, setProfileEffectKind] = useState<ProfileEffectKind | null>(null);
+  const [guestbook, setGuestbook] = useState<GuestbookEntry[]>([]);
+  const [gbAuthor, setGbAuthor] = useState('');
+  const [gbMessage, setGbMessage] = useState('');
+  const [gbSending, setGbSending] = useState(false);
+  const [passTier, setPassTier] = useState(1);
+  const [tilt, setTilt] = useState<Record<string, { x: number; y: number }>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -92,13 +104,24 @@ export default function CreatorProfileClient({ username }: { username: string })
         setViewerId(uid);
         setIsOwner(Boolean(uid && uid === typedProfile.id));
 
-        const [followState, friendRec] = await Promise.all([
+        const [followState, friendRec, gbEntries] = await Promise.all([
           fetchCreatorFollowState(supabase, typedProfile.id, uid),
           getFriendshipBetween(supabase, uid, typedProfile.id),
+          fetchGuestbookEntries(supabase, typedProfile.id),
         ]);
         setIsFollowing(followState.isFollowing);
         setFollowerCount(followState.followerCount);
         setFriendship(friendRec);
+        setGuestbook(gbEntries);
+        setPassTier(getCurrentTier(getSeasonPassState().xp));
+        if (authData?.user) {
+          setGbAuthor(
+            authData.user.user_metadata?.display_name ||
+              authData.user.user_metadata?.username ||
+              authData.user.email?.split('@')[0] ||
+              ''
+          );
+        }
       } catch {
         setProfile(null);
       } finally {
@@ -399,6 +422,197 @@ export default function CreatorProfileClient({ username }: { username: string })
         </div>
 
         <ProfileTrophyShowcase accentColor={accentColor} isOwner={isOwner} />
+
+        {/* 3D / BENTO SHOWROOM SHOWCASE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Top-3 3D Spotlight Games */}
+          <div className="lg:col-span-8 bg-[#16202d] border border-[#2a475e] p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#2a475e] pb-3">
+              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#66c0f4] flex items-center gap-2">
+                <Sparkles className="w-4 h-4" />
+                <span>3D Showroom · Top-Spiele</span>
+              </h2>
+              <span className="text-[11px] font-mono text-[#8f98a0]">
+                Hover für 3D-Effekt
+              </span>
+            </div>
+
+            {games.length === 0 ? (
+              <div className="bg-[#0f1722] border border-[#2a475e] p-8 text-center text-xs text-[#8f98a0]">
+                Noch keine Spotlight-Spiele veröffentlicht.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 [perspective:1000px]">
+                {games.slice(0, 3).map((g, idx) => {
+                  const t = tilt[g.id] || { x: 0, y: 0 };
+                  return (
+                    <Link
+                      key={g.id}
+                      href={`/games/${g.slug}`}
+                      onMouseMove={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        const x = ((e.clientY - r.top) / r.height - 0.5) * -14;
+                        const y = ((e.clientX - r.left) / r.width - 0.5) * 14;
+                        setTilt((prev) => ({ ...prev, [g.id]: { x, y } }));
+                      }}
+                      onMouseLeave={() =>
+                        setTilt((prev) => ({ ...prev, [g.id]: { x: 0, y: 0 } }))
+                      }
+                      style={{
+                        transform: `rotateX(${t.x}deg) rotateY(${t.y}deg)`,
+                        transition: 'transform 0.14s ease-out',
+                      }}
+                      className="group bg-[#0f1722] border border-[#2a475e] hover:border-[#66c0f4] overflow-hidden shadow-xl flex flex-col"
+                    >
+                      <div className="relative h-28 bg-black/50 overflow-hidden">
+                        {g.cover_url ? (
+                          <img
+                            src={g.cover_url}
+                            alt={g.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-3xl">
+                            🎮
+                          </div>
+                        )}
+                        <span className="absolute top-2 left-2 bg-[#171a21]/90 border border-[#66c0f4]/50 text-[#66c0f4] font-mono text-[10px] font-bold px-2 py-0.5">
+                          #{idx + 1}
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
+                        <div>
+                          <div className="text-xs font-bold text-white truncate group-hover:text-[#66c0f4]">
+                            {g.title}
+                          </div>
+                          <div className="text-[10px] text-[#8f98a0]">
+                            {g.genre || 'Indie'}
+                          </div>
+                        </div>
+                        <div className="text-[10px] font-bold text-[#beee11] pt-1">
+                          ▶ Jetzt spielen
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Bento Showroom Stats */}
+          <div className="lg:col-span-4 bg-[#16202d] border border-[#2a475e] p-6 space-y-3 shadow-xl flex flex-col justify-between">
+            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#66c0f4] border-b border-[#2a475e] pb-3">
+              Showroom-Übersicht
+            </h2>
+            <div className="grid grid-cols-2 gap-3 font-mono">
+              <div className="bg-[#0f1722] border border-[#2a475e] p-3">
+                <div className="text-[10px] text-[#8f98a0] uppercase">Spiele</div>
+                <div className="text-2xl font-black text-white">{games.length}</div>
+              </div>
+              <div className="bg-[#0f1722] border border-[#2a475e] p-3">
+                <div className="text-[10px] text-[#8f98a0] uppercase">Follower</div>
+                <div className="text-2xl font-black text-[#66c0f4]">{followerCount}</div>
+              </div>
+              <div className="bg-[#0f1722] border border-[#2a475e] p-3">
+                <div className="text-[10px] text-[#8f98a0] uppercase">Season 1</div>
+                <div className="text-xl font-black text-[#beee11]">Lv.{passTier}</div>
+              </div>
+              <div className="bg-[#0f1722] border border-[#2a475e] p-3">
+                <div className="text-[10px] text-[#8f98a0] uppercase">Gästebuch</div>
+                <div className="text-2xl font-black text-white">{guestbook.length}</div>
+              </div>
+            </div>
+            <div className="text-[11px] text-[#8f98a0] pt-1 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[#a4d007] font-bold">
+                <span className="w-2 h-2 rounded-full bg-[#a4d007]" />
+                Online-Showroom aktiv
+              </span>
+              <Link href="/replay" className="text-[#66c0f4] hover:text-white font-bold">
+                Replay →
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* LIVE PROFIL-GÄSTEBUCH (Steam-Style Comments) */}
+        <div className="bg-[#16202d] border border-[#2a475e] p-6 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between border-b border-[#2a475e] pb-3">
+            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#66c0f4] flex items-center gap-2">
+              <MessageSquare className="w-4 h-4" />
+              <span>Profil-Gästebuch ({guestbook.length})</span>
+            </h2>
+            <span className="text-[11px] text-[#8f98a0]">Hinterlasse einen Kommentar</span>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!profile || !gbMessage.trim() || gbSending) return;
+              setGbSending(true);
+              try {
+                const supabase = createClient();
+                const updated = await addGuestbookEntry(
+                  supabase,
+                  profile.id,
+                  gbAuthor || 'Spieler',
+                  gbMessage
+                );
+                setGuestbook(updated);
+                setGbMessage('');
+              } finally {
+                setGbSending(false);
+              }
+            }}
+            className="grid grid-cols-1 sm:grid-cols-12 gap-2.5"
+          >
+            <input
+              type="text"
+              value={gbAuthor}
+              onChange={(e) => setGbAuthor(e.target.value)}
+              placeholder="Dein Name"
+              className="sm:col-span-3 px-3 py-2 bg-[#0f1722] border border-[#2a475e] focus:border-[#66c0f4] outline-none text-xs text-white"
+            />
+            <input
+              type="text"
+              value={gbMessage}
+              onChange={(e) => setGbMessage(e.target.value)}
+              placeholder="Schreibe etwas Nettes ins Gästebuch..."
+              maxLength={240}
+              className="sm:col-span-7 px-3 py-2 bg-[#0f1722] border border-[#2a475e] focus:border-[#66c0f4] outline-none text-xs text-white"
+            />
+            <button
+              type="submit"
+              disabled={gbSending || !gbMessage.trim()}
+              className="sm:col-span-2 py-2 bg-[#5c7e10] hover:bg-[#75a114] disabled:opacity-45 text-white font-bold text-xs uppercase cursor-pointer"
+            >
+              {gbSending ? '...' : 'Posten'}
+            </button>
+          </form>
+
+          {guestbook.length === 0 ? (
+            <p className="text-xs text-[#8f98a0] py-3">
+              Noch keine Einträge — sei der Erste!
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              {guestbook.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="bg-[#0f1722] border border-[#2a475e]/70 p-3 flex flex-col gap-1"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-[#66c0f4]">{entry.authorName}</span>
+                    <span className="text-[#8f98a0] font-mono">
+                      {new Date(entry.createdAt).toLocaleDateString('de-DE')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#c7d5e0] leading-relaxed">{entry.message}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div className="bg-[#13131f]/80 border border-white/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
