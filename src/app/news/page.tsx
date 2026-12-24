@@ -41,6 +41,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'merry-christmas-2026-12-24',
+    date: '24. Dezember 2026',
+    badge: '🎄 FROHE WEIHNACHTEN · 24H SPECIAL',
+    badgeColor: 'bg-red-600 text-amber-100 border-[#facc15]',
+    title:
+      'Frohe Weihnachten, mich.io Community! Santa\'s Secret Drop (24h), 50 % Shop-Rabatt & letzte Stunden 100 % Creator-Anteil!',
+    summary:
+      'Wir wünschen allen Spielern, Entwicklern und Creatorn auf mich.io von Herzen Frohe Weihnachten und entspannte Feiertage! Danke für ein absolut verrücktes Jahr 2026 voller Games, Updates, Events und Support. Als Weihnachtsgeschenk warten heute fette 24h-Aktionen auf euch!',
+    highlights: [
+      '🎅 Santa\'s Secret Drop im Shop (nur heute bis 23:59 Uhr!): 3 exklusive Heiligabend-Items — Goldener Rentier-Rahmen (150 🪙), Heiligabend-Partikel (140 🪙) & Glöckchen-Sound-Pack (100 🪙)!',
+      '🔥 50 % Rabatt auf ALLES im Shop: Alle Avatar-Rahmen, Leucht-Namen, Titel, Profil-Effekte, Sound-Packs, Themes, Game-Boosts & sogar die Glücks-Truhe (nur 50 🪙 statt 100 🪙) kosten heute nur die Hälfte!',
+      '🎄 Adventskalender-Finale: Vergesst nicht, heute Türchen 24 auf /advent zu öffnen und euch euer Heiligabend-Geschenk abzuholen!',
+      '⏰ Letzte Stunden 100 % Creator-Anteil: Bis heute Abend um 23:59 Uhr geht noch der volle 100-%-Anteil direkt an eure Lieblings-Creator!',
+    ],
+    ctaLabel: '🎅 Jetzt zu Santa\'s Secret Drop (-50 %)',
+    ctaHref: '/shop',
+    icon: 'shop',
+  },
+  {
     id: 'mega-custom-ui-update-2026-12-23',
     date: '23. Dezember 2026',
     badge: '🎨 MEGA-UPDATE · CUSTOM UI & DESIGN',
