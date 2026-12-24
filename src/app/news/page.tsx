@@ -548,6 +548,51 @@ export default function NewsPage() {
                   6 Tabs, 15 Custom-UI-Vorlagen &amp; Sticky Save-Bar im Editor.
                 </p>
               </div>
+
+              <div className="bg-black/50 border-2 border-white/15 p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                    <span>🏅</span>
+                    <span>Season 1 Pass &amp; Korb</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                    ✓ Live
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  30-Stufen Battlepass (950 🪙) &amp; Shop-Warenkorb mit -15 % ab 3 Items.
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-rose-950/50 to-black/60 border-2 border-rose-400/50 p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                    <span>⚔️</span>
+                    <span>48h Game Jams (/jams)</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#facc15] text-black border border-black">
+                    Q1 2027
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Offizielle Wochenend-Contests mit Thema, Countdown, Community-Voting &amp; Pokal-Badges + MichCoins-Preispool.
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-br from-sky-950/50 to-black/60 border-2 border-sky-400/50 p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-black text-white">
+                    <span>📱</span>
+                    <span>Native App &amp; Push-Updates</span>
+                  </span>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-sky-400 text-black border border-black">
+                    Q2 2027
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  Installierbar aufs Handy (PWA) mit Push-Benachrichtigungen für neue Builds, Rabatte &amp; Free-Weekends.
+                </p>
+              </div>
             </div>
           </section>
         )}
