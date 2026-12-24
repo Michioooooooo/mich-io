@@ -136,7 +136,9 @@ import {
 import {
   GameDlc,
   DlcType,
+  DlcStatus,
   DLC_TYPE_LABELS,
+  DLC_STATUS_LABELS,
   fetchGameDlcs,
   createGameDlc,
   removeGameDlc,
@@ -274,6 +276,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [dlcPriceCoins, setDlcPriceCoins] = useState(100);
   const [dlcDesc, setDlcDesc] = useState('');
   const [dlcDownloadUrl, setDlcDownloadUrl] = useState('');
+  const [dlcBannerUrl, setDlcBannerUrl] = useState('');
+  const [dlcReleaseDate, setDlcReleaseDate] = useState('');
+  const [dlcStatus, setDlcStatus] = useState<DlcStatus>('live');
   const [savingDlc, setSavingDlc] = useState(false);
 
   // Inline Build / Download Edit State
@@ -4033,6 +4038,46 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Banner-Bild URL (optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={dlcBannerUrl}
+                    onChange={(e) => setDlcBannerUrl(e.target.value)}
+                    placeholder="https://.../dlc-banner.png"
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Release-Datum (optional)
+                  </label>
+                  <input
+                    type="date"
+                    value={dlcReleaseDate}
+                    onChange={(e) => setDlcReleaseDate(e.target.value)}
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={dlcStatus}
+                    onChange={(e) => setDlcStatus(e.target.value as DlcStatus)}
+                    className="w-full bg-[#141422] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  >
+                    <option value="live">✓ Live (sofort kaufbar)</option>
+                    <option value="coming_soon">⏳ Bald verfügbar</option>
+                    <option value="beta">🧪 Beta-Zugang</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
                   Beschreibung
@@ -4044,6 +4089,39 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                   placeholder="Was schaltet dieses Paket frei?"
                   className="w-full bg-[#141422] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
+              </div>
+
+              {/* Live Preview Card */}
+              <div className="rounded-2xl bg-black/50 border-2 border-amber-400/35 overflow-hidden">
+                {dlcBannerUrl.trim() && (
+                  <img
+                    src={dlcBannerUrl.trim()}
+                    alt="DLC Banner Vorschau"
+                    className="w-full h-28 object-cover border-b border-white/10"
+                  />
+                )}
+                <div className="p-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-lg">{dlcIcon}</span>
+                      <span className="text-sm font-black text-white truncate">
+                        {dlcTitle.trim() || 'Live-Vorschau deines DLCs'}
+                      </span>
+                      <span
+                        className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${DLC_STATUS_LABELS[dlcStatus].colorClass}`}
+                      >
+                        {DLC_STATUS_LABELS[dlcStatus].label}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                      {dlcDesc.trim() || 'Beschreibung erscheint hier...'}
+                      {dlcReleaseDate ? ` · Release: ${dlcReleaseDate}` : ''}
+                    </div>
+                  </div>
+                  <span className="text-xs font-black text-amber-300 shrink-0">
+                    {dlcPriceCoins} 🪙
+                  </span>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2">
@@ -4061,11 +4139,17 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                         icon: dlcIcon,
                         price_coins: dlcPriceCoins,
                         download_url: dlcDownloadUrl.trim() || null,
+                        banner_url: dlcBannerUrl.trim() || null,
+                        release_date: dlcReleaseDate || null,
+                        status: dlcStatus,
                       });
                       setDlcs((prev) => [created, ...prev]);
                       setDlcTitle('');
                       setDlcDesc('');
                       setDlcDownloadUrl('');
+                      setDlcBannerUrl('');
+                      setDlcReleaseDate('');
+                      setDlcStatus('live');
                       setShowAddDlc(false);
                     } finally {
                       setSavingDlc(false);
@@ -4088,47 +4172,65 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {dlcs.map((d) => {
                 const badge = DLC_TYPE_LABELS[d.type] || DLC_TYPE_LABELS.dlc;
+                const statusBadge = DLC_STATUS_LABELS[d.status || 'live'];
                 return (
                   <div
                     key={d.id}
-                    className="rounded-2xl bg-black/30 border border-white/10 p-4 flex items-start justify-between gap-3"
+                    className="rounded-2xl bg-black/30 border border-white/10 overflow-hidden flex flex-col justify-between"
                   >
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-lg">{d.icon}</span>
-                        <span className="font-bold text-sm text-white truncate">{d.title}</span>
-                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.colorClass}`}>
-                          {badge.label}
-                        </span>
-                      </div>
-                      {d.description && (
-                        <p className="text-xs text-zinc-400 line-clamp-2">{d.description}</p>
-                      )}
-                      <div className="text-xs font-black text-amber-300 pt-1">
-                        {d.price_coins} 🪙 MichCoins
+                    {d.banner_url && (
+                      <img
+                        src={d.banner_url}
+                        alt={d.title}
+                        className="w-full h-24 object-cover border-b border-white/10"
+                      />
+                    )}
+                    <div className="p-4 flex items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-lg">{d.icon}</span>
+                          <span className="font-bold text-sm text-white truncate">{d.title}</span>
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.colorClass}`}>
+                            {badge.label}
+                          </span>
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${statusBadge.colorClass}`}>
+                            {statusBadge.label}
+                          </span>
+                        </div>
+                        {d.release_date && (
+                          <div className="text-[10px] font-bold text-sky-300">
+                            📅 Release: {d.release_date}
+                          </div>
+                        )}
+                        {d.description && (
+                          <p className="text-xs text-zinc-400 line-clamp-2">{d.description}</p>
+                        )}
+                        <div className="text-xs font-black text-amber-300 pt-1">
+                          {d.price_coins} 🪙 MichCoins
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigator.clipboard?.writeText(d.id)}
+                          className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono text-zinc-400 hover:text-white bg-white/5 px-2 py-0.5 rounded-md cursor-pointer"
+                          title="DLC-ID für JavaScript kopieren"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>ID: {d.id}</span>
+                        </button>
                       </div>
                       <button
                         type="button"
-                        onClick={() => navigator.clipboard?.writeText(d.id)}
-                        className="mt-1 inline-flex items-center gap-1 text-[10px] font-mono text-zinc-400 hover:text-white bg-white/5 px-2 py-0.5 rounded-md cursor-pointer"
-                        title="DLC-ID für JavaScript kopieren"
+                        onClick={async () => {
+                          if (!game) return;
+                          await removeGameDlc(supabase, game.id, d.id);
+                          setDlcs((prev) => prev.filter((item) => item.id !== d.id));
+                        }}
+                        className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl cursor-pointer shrink-0"
+                        title="Entfernen"
                       >
-                        <Copy className="w-3 h-3" />
-                        <span>ID: {d.id}</span>
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!game) return;
-                        await removeGameDlc(supabase, game.id, d.id);
-                        setDlcs((prev) => prev.filter((item) => item.id !== d.id));
-                      }}
-                      className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl cursor-pointer shrink-0"
-                      title="Entfernen"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
                 );
               })}

@@ -82,6 +82,7 @@ import { isChunkedBuildUrl, triggerSmartBuildDownload } from '@/lib/buildUrlHelp
 import {
   GameDlc,
   DLC_TYPE_LABELS,
+  DLC_STATUS_LABELS,
   fetchGameDlcs,
   getOwnedDlcIds,
   buyDlcWithCoins,
@@ -1619,14 +1620,22 @@ export default function GameHubClient({
             {/* DLCs & Season Passes */}
             {dlcs.length > 0 && (
               <div className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-amber-400/25 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
                   <h2 className="text-xl font-bold flex items-center gap-2 text-white">
                     <span>🎟️</span>
-                    <span>DLCs & In-Game-Pässe</span>
+                    <span>DLCs &amp; Add-ons für dieses Spiel</span>
                   </h2>
-                  <span className="text-xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">
-                    {dlcs.length} {dlcs.length === 1 ? 'Paket' : 'Pakete'}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">
+                      {dlcs.length} {dlcs.length === 1 ? 'Paket' : 'Pakete'}
+                    </span>
+                    <Link
+                      href="/library"
+                      className="text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/35 px-3 py-1 rounded-full"
+                    >
+                      In Bibliothek →
+                    </Link>
+                  </div>
                 </div>
 
                 {dlcNotice && (
@@ -1645,6 +1654,8 @@ export default function GameHubClient({
                   {dlcs.map((dlc) => {
                     const owned = ownedDlcIds.includes(dlc.id) || isOwner;
                     const badge = DLC_TYPE_LABELS[dlc.type] || DLC_TYPE_LABELS.dlc;
+                    const statusBadge = DLC_STATUS_LABELS[dlc.status || 'live'];
+                    const isComingSoon = dlc.status === 'coming_soon';
                     const baseEffectiveCoins = getDlcEffectivePriceCoins(dlc, viewerIsPro);
                     const effectiveCoins = appliedCoupon
                       ? Math.max(0, Math.round(baseEffectiveCoins * (1 - appliedCoupon.discountPercent / 100)))
@@ -1652,26 +1663,47 @@ export default function GameHubClient({
                     return (
                       <div
                         key={dlc.id}
-                        className="rounded-2xl bg-black/35 border border-white/10 p-4 flex flex-col justify-between gap-4"
+                        className="rounded-2xl bg-black/35 border border-white/10 overflow-hidden flex flex-col justify-between"
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-2xl">{dlc.icon}</span>
-                            <span
-                              className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.colorClass}`}
-                            >
-                              {badge.label}
-                            </span>
-                          </div>
-                          <h3 className="text-sm font-black text-white">{dlc.title}</h3>
-                          {dlc.description && (
-                            <p className="text-xs text-zinc-300 leading-relaxed">
-                              {dlc.description}
-                            </p>
+                        <div>
+                          {dlc.banner_url && (
+                            <img
+                              src={dlc.banner_url}
+                              alt={dlc.title}
+                              className="w-full h-28 object-cover border-b border-white/10"
+                            />
                           )}
+                          <div className="p-4 space-y-2">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-2xl">{dlc.icon}</span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${statusBadge.colorClass}`}
+                                >
+                                  {statusBadge.label}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.colorClass}`}
+                                >
+                                  {badge.label}
+                                </span>
+                              </div>
+                            </div>
+                            <h3 className="text-sm font-black text-white">{dlc.title}</h3>
+                            {dlc.release_date && (
+                              <div className="text-[11px] font-bold text-sky-300">
+                                📅 Release: {dlc.release_date}
+                              </div>
+                            )}
+                            {dlc.description && (
+                              <p className="text-xs text-zinc-300 leading-relaxed">
+                                {dlc.description}
+                              </p>
+                            )}
+                          </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+                        <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-white/10">
                           {owned ? (
                             <>
                               <span className="text-xs font-black text-emerald-300 flex items-center gap-1">
@@ -1691,6 +1723,10 @@ export default function GameHubClient({
                                 </a>
                               )}
                             </>
+                          ) : isComingSoon ? (
+                            <div className="w-full py-2 px-3 rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-200 font-black text-xs text-center">
+                              ⏳ Bald verfügbar{dlc.release_date ? ` · ${dlc.release_date}` : ''}
+                            </div>
                           ) : (
                             <button
                               type="button"

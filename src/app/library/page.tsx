@@ -8,6 +8,7 @@ import { getPurchasedGameIds } from '@/lib/gamePurchasesStore';
 import { getCoinsBalance } from '@/lib/coinsStore';
 import {
   DLC_TYPE_LABELS,
+  DLC_STATUS_LABELS,
   GameDlc,
   fetchGameDlcs,
   getOwnedDlcIds,
@@ -601,6 +602,8 @@ export default function LibraryPage() {
                         const owned = ownedDlcIds.includes(dlc.id);
                         const enabled = !lib.disabledDlcIds.includes(dlc.id);
                         const meta = DLC_TYPE_LABELS[dlc.type];
+                        const statusMeta = DLC_STATUS_LABELS[dlc.status || 'live'];
+                        const isComingSoon = dlc.status === 'coming_soon';
                         const canAfford = coins >= dlc.price_coins;
 
                         return (
@@ -627,11 +630,24 @@ export default function LibraryPage() {
                                   <Check className="w-4 h-4" />
                                 </button>
                               )}
-                              <span className="text-2xl shrink-0">{dlc.icon}</span>
+                              {dlc.banner_url ? (
+                                <img
+                                  src={dlc.banner_url}
+                                  alt={dlc.title}
+                                  className="w-16 h-11 object-cover border border-white/20 shrink-0"
+                                />
+                              ) : (
+                                <span className="text-2xl shrink-0">{dlc.icon}</span>
+                              )}
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-black text-sm text-white truncate">
                                     {dlc.title}
+                                  </span>
+                                  <span
+                                    className={`text-[10px] font-black uppercase px-2 py-0.5 border ${statusMeta.colorClass}`}
+                                  >
+                                    {statusMeta.label}
                                   </span>
                                   <span
                                     className={`text-[10px] font-black uppercase px-2 py-0.5 border ${meta.colorClass}`}
@@ -640,7 +656,7 @@ export default function LibraryPage() {
                                   </span>
                                 </div>
                                 <p className="text-xs text-zinc-400 mt-0.5 truncate">
-                                  {dlc.description}
+                                  {dlc.release_date ? `📅 ${dlc.release_date} · ` : ''}{dlc.description}
                                 </p>
                               </div>
                             </div>
@@ -669,6 +685,10 @@ export default function LibraryPage() {
                                     </a>
                                   )}
                                 </>
+                              ) : isComingSoon ? (
+                                <span className="px-3 py-1.5 bg-amber-400/15 border border-amber-400/40 text-amber-200 font-black uppercase text-[10px]">
+                                  ⏳ Bald verfügbar
+                                </span>
                               ) : (
                                 <button
                                   type="button"

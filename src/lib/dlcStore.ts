@@ -1,8 +1,10 @@
 'use client';
 
 import { playCoinSound, spendCoins } from '@/lib/coinsStore';
+import { syncStateToSupabaseAccount } from '@/lib/accountSync';
 
 export type DlcType = 'dlc' | 'season_pass' | 'soundtrack' | 'cosmetic_pack';
+export type DlcStatus = 'live' | 'coming_soon' | 'beta';
 
 export interface GameDlc {
   id: string;
@@ -13,8 +15,28 @@ export interface GameDlc {
   icon: string;
   price_coins: number;
   download_url?: string | null;
+  banner_url?: string | null;
+  release_date?: string | null;
+  status?: DlcStatus;
   created_at: string;
 }
+
+export const DLC_STATUS_LABELS: Record<DlcStatus, { label: string; colorClass: string }> = {
+  live: {
+    label: '✓ Live',
+    colorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+  },
+  coming_soon: {
+    label: '⏳ Bald verfügbar',
+    colorClass: 'bg-amber-400/20 text-amber-200 border-amber-400/45',
+  },
+  beta: {
+    label: '🧪 Beta',
+    colorClass: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/45',
+  },
+};
+
+const GLOBAL_DLCS_SETTINGS_KEY = 'game_dlcs_v2';
 
 export const DLC_TYPE_LABELS: Record<DlcType, { label: string; colorClass: string }> = {
   dlc: {
@@ -57,8 +79,58 @@ function saveLocalGameDlcs(gameId: string, dlcs: GameDlc[]) {
   } catch {}
 }
 
+async function fetchGlobalDlcsMap(supabase: any): Promise<Record<string, GameDlc[]>> {
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', GLOBAL_DLCS_SETTINGS_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === 'object') {
+      return data.value as Record<string, GameDlc[]>;
+    }
+  } catch {}
+  return {};
+}
+
+async function saveGlobalDlcsMap(supabase: any, map: Record<string, GameDlc[]>): Promise<void> {
+  try {
+    await supabase.from('platform_settings').upsert(
+      {
+        key: GLOBAL_DLCS_SETTINGS_KEY,
+        value: map,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+  } catch {}
+}
+
 export async function fetchGameDlcs(supabase: any, gameId: string): Promise<GameDlc[]> {
   const local = getLocalGameDlcs(gameId);
+  const merged: GameDlc[] = [];
+  const pushUnique = (item: GameDlc) => {
+    const idx = merged.findIndex((d) => d.id === item.id);
+    if (idx === -1) {
+      merged.push(item);
+    } else {
+      // Preserve richer metadata (banner_url, release_date, status)
+      merged[idx] = {
+        ...merged[idx],
+        ...item,
+        banner_url: item.banner_url || merged[idx].banner_url || null,
+        release_date: item.release_date || merged[idx].release_date || null,
+        status: item.status || merged[idx].status || 'live',
+      };
+    }
+  };
+
+  // 1. Global platform_settings store (guaranteed to carry banner_url, release_date, status)
+  const globalMap = await fetchGlobalDlcsMap(supabase);
+  const globalList = Array.isArray(globalMap[gameId]) ? globalMap[gameId] : [];
+  globalList.forEach(pushUnique);
+
+  // 2. Classic game_dlcs table
   try {
     const { data, error } = await supabase
       .from('game_dlcs')
@@ -66,26 +138,33 @@ export async function fetchGameDlcs(supabase: any, gameId: string): Promise<Game
       .eq('game_id', gameId)
       .order('created_at', { ascending: false });
     if (!error && Array.isArray(data)) {
-      const merged = [...data];
-      for (const l of local) {
-        if (!merged.some((d) => d.id === l.id)) merged.push(l);
-      }
-      return merged as GameDlc[];
+      (data as GameDlc[]).forEach(pushUnique);
     }
   } catch {}
-  return local;
+
+  // 3. Local fallback
+  local.forEach(pushUnique);
+
+  if (merged.length > 0) {
+    saveLocalGameDlcs(gameId, merged);
+  }
+  return merged.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 }
 
 export async function createGameDlc(
   supabase: any,
   input: Omit<GameDlc, 'id' | 'created_at'>
 ): Promise<GameDlc> {
-  const localRecord: GameDlc = {
+  const record: GameDlc = {
     ...input,
     id: `dlc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    banner_url: input.banner_url || null,
+    release_date: input.release_date || null,
+    status: input.status || 'live',
     created_at: new Date().toISOString(),
   };
 
+  // 1. Try classic game_dlcs table (without optional columns that may not exist)
   try {
     const { data, error } = await supabase
       .from('game_dlcs')
@@ -101,13 +180,20 @@ export async function createGameDlc(
       .select('*')
       .single();
     if (!error && data) {
-      return data as GameDlc;
+      record.id = (data as GameDlc).id;
     }
   } catch {}
 
+  // 2. Always persist globally in platform_settings with full metadata (banner_url, release_date, status)
+  const globalMap = await fetchGlobalDlcsMap(supabase);
+  const existingGlobal = Array.isArray(globalMap[input.game_id]) ? globalMap[input.game_id] : [];
+  globalMap[input.game_id] = [record, ...existingGlobal.filter((d) => d.id !== record.id)];
+  await saveGlobalDlcsMap(supabase, globalMap);
+
+  // 3. Instant local cache
   const current = getLocalGameDlcs(input.game_id);
-  saveLocalGameDlcs(input.game_id, [localRecord, ...current]);
-  return localRecord;
+  saveLocalGameDlcs(input.game_id, [record, ...current.filter((d) => d.id !== record.id)]);
+  return record;
 }
 
 export async function removeGameDlc(
@@ -117,6 +203,15 @@ export async function removeGameDlc(
 ): Promise<void> {
   const nextLocal = getLocalGameDlcs(gameId).filter((d) => d.id !== dlcId);
   saveLocalGameDlcs(gameId, nextLocal);
+
+  try {
+    const globalMap = await fetchGlobalDlcsMap(supabase);
+    if (Array.isArray(globalMap[gameId])) {
+      globalMap[gameId] = globalMap[gameId].filter((d) => d.id !== dlcId);
+      await saveGlobalDlcsMap(supabase, globalMap);
+    }
+  } catch {}
+
   try {
     await supabase.from('game_dlcs').delete().eq('id', dlcId);
   } catch {}
@@ -161,5 +256,7 @@ export function buyDlcWithCoins(
   localStorage.setItem(OWNED_DLCS_KEY, JSON.stringify([...owned, dlc.id]));
   playCoinSound();
   window.dispatchEvent(new CustomEvent('mich-dlc-updated'));
+  // Global account sync across devices
+  syncStateToSupabaseAccount().catch(() => {});
   return { success: true, paidCoins: effectiveCost };
 }
