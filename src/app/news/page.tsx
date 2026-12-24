@@ -50,6 +50,24 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'creative-ai-mega-upgrade-2026-12-24',
+    date: '24. Dezember 2026',
+    badge: '🤖 CREATIVE KI · MEGA-UPGRADE',
+    badgeColor: 'bg-indigo-500/25 text-indigo-200 border-indigo-400/60',
+    title:
+      'Creative KI 2.0 ist LIVE: 4 neue Spiel-Genres (Breakout, Flappy, Racer, Memory) & 5 Live-Remix-Buttons!',
+    summary:
+      'Unser Creative KI Studio (/ai-studio) hat ein riesiges Update bekommen! Ab sofort könnt ihr neben Shooter, Platformer, Snake & Clicker 4 brandneue spielbare Genres generieren und jedes Spiel direkt unter der Live-Vorschau mit 1 Klick umbauen!',
+    highlights: [
+      '🧱 4 neue HTML5-Templates: Breakout / Brick-Breaker, Flappy-Arcade, Top-Down Neon-Racer & Emoji Memory-Match — inklusive Quick-Prompts & Auto-Erkennung!',
+      '✨ 5 Live-1-Klick-Remix-Buttons: + Mehr Gegner (1,45× Tempo), + Doppel-Punkte (2× Score-Badge), + Nachtmodus, + Partikel-Explosionen & + Touch-Steuerung fürs Handy — beliebig kombinierbar!',
+      '💳 Ebenfalls neu heute: Dev Studio 2.0 (/dashboard/edit) im Tab-Design, der Creator Bundle-Builder (/dashboard?tab=bundles) & das neue /news-Design mit Live-Reaktionen (🔥 🎉 ❤️ 👀)!',
+    ],
+    ctaLabel: '🤖 Jetzt in Creative KI testen',
+    ctaHref: '/ai-studio',
+    icon: 'redesign',
+  },
+  {
     id: 'merry-christmas-2026-12-24',
     date: '24. Dezember 2026',
     badge: '🎄 FROHE WEIHNACHTEN · 24H SPECIAL',
