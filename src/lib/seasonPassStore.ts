@@ -1,11 +1,12 @@
 'use client';
 
-import { addCoins, playCoinSound } from '@/lib/coinsStore';
+import { addCoins, spendCoins, playCoinSound } from '@/lib/coinsStore';
 import { isPremiumUser, isStudioVipUser } from '@/lib/premiumStore';
 
 export const SEASON_ID = 's1-winter-arcade-2026';
 export const SEASON_NAME = 'Season 1: Winter Arcade';
-export const SEASON_PRICE_EUR = '9,99 €';
+export const SEASON_PASS_PRICE_COINS = 950;
+export const SEASON_PRICE_LABEL = `${SEASON_PASS_PRICE_COINS} 🪙`;
 export const SEASON_END_ISO = '2027-01-31T23:59:59+01:00';
 export const XP_PER_TIER = 200;
 export const MAX_TIER = 30;
@@ -219,12 +220,27 @@ export function completeDailyQuest(questId: string): {
   return { success: true, xpAdded: quest.xp, state: next };
 }
 
-export function unlockSeasonPass(): SeasonPassState {
+export function unlockSeasonPass(): {
+  success: boolean;
+  error?: string;
+  state: SeasonPassState;
+} {
   const cur = getSeasonPassState();
+  if (cur.hasPass) {
+    return { success: true, state: cur };
+  }
+  const spend = spendCoins(SEASON_PASS_PRICE_COINS);
+  if (!spend.success) {
+    return {
+      success: false,
+      error: `Nicht genug MichCoins! Du brauchst ${SEASON_PASS_PRICE_COINS} 🪙 (Kontostand: ${spend.balance} 🪙).`,
+      state: cur,
+    };
+  }
   const next: SeasonPassState = { ...cur, hasPass: true };
   saveSeasonPassState(next);
   playCoinSound();
-  return next;
+  return { success: true, state: next };
 }
 
 export function claimTierReward(
@@ -238,7 +254,7 @@ export function claimTierReward(
     return { success: false, state: cur, error: `Erst ab ${tierDef.xpRequired} XP freigeschaltet!` };
   }
   if (track === 'premium' && !cur.hasPass) {
-    return { success: false, state: cur, error: 'Du brauchst den mich.io Pass (9,99 €)!' };
+    return { success: false, state: cur, error: `Du brauchst den mich.io Pass (${SEASON_PRICE_LABEL})!` };
   }
 
   const list = track === 'free' ? cur.claimedFree : cur.claimedPremium;

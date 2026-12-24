@@ -9,7 +9,8 @@ import {
   SEASON_1_TIERS,
   SEASON_END_ISO,
   SEASON_NAME,
-  SEASON_PRICE_EUR,
+  SEASON_PASS_PRICE_COINS,
+  SEASON_PRICE_LABEL,
   SeasonPassState,
   SeasonReward,
   XP_PER_TIER,
@@ -21,6 +22,7 @@ import {
   getSeasonPassState,
   unlockSeasonPass,
 } from '@/lib/seasonPassStore';
+import { getCoinsBalance } from '@/lib/coinsStore';
 import {
   Crown,
   Lock,
@@ -52,6 +54,7 @@ function getRarityClasses(rarity: SeasonReward['rarity'], isPremiumTrack: boolea
 
 export default function SeasonPassPage() {
   const [state, setState] = useState<SeasonPassState>(() => getSeasonPassState());
+  const [coins, setCoins] = useState(0);
   const [viewMode, setViewMode] = useState<'track' | 'grid'>('track');
   const [countdown, setCountdown] = useState('');
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -62,9 +65,13 @@ export default function SeasonPassPage() {
   };
 
   useEffect(() => {
-    const sync = () => setState(getSeasonPassState());
+    const sync = () => {
+      setState(getSeasonPassState());
+      setCoins(getCoinsBalance());
+    };
     sync();
     window.addEventListener('mich-season-pass-updated', sync);
+    window.addEventListener('mich-coins-updated', sync);
     window.addEventListener('mich-premium-updated', sync);
 
     const endMs = new Date(SEASON_END_ISO).getTime();
@@ -81,6 +88,7 @@ export default function SeasonPassPage() {
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('mich-season-pass-updated', sync);
+      window.removeEventListener('mich-coins-updated', sync);
       window.removeEventListener('mich-premium-updated', sync);
     };
   }, []);
@@ -132,9 +140,17 @@ export default function SeasonPassPage() {
   };
 
   const handleUnlockPass = () => {
-    const next = unlockSeasonPass();
-    setState(next);
-    showToast('success', '👑 mich.io PASS (Season 1) freigeschaltet! Alle Gold-Belohnungen sind jetzt abholbar!');
+    const res = unlockSeasonPass();
+    setState(res.state);
+    setCoins(getCoinsBalance());
+    if (res.success) {
+      showToast(
+        'success',
+        `👑 mich.io PASS (Season 1) für ${SEASON_PRICE_LABEL} freigeschaltet! Alle Gold-Belohnungen sind jetzt abholbar!`
+      );
+    } else {
+      showToast('error', res.error || `Du brauchst ${SEASON_PRICE_LABEL} MichCoins!`);
+    }
   };
 
   const handleTestXp = () => {
@@ -186,7 +202,7 @@ export default function SeasonPassPage() {
                       : 'bg-black text-[#facc15] border-[#facc15]'
                   }`}
                 >
-                  {state.hasPass ? '★ GOLD PASS AKTIV' : `FREE TRACK · UPGRADE ${SEASON_PRICE_EUR}`}
+                  {state.hasPass ? '★ GOLD PASS AKTIV' : `FREE TRACK · UPGRADE ${SEASON_PRICE_LABEL}`}
                 </span>
               </div>
 
@@ -231,11 +247,16 @@ export default function SeasonPassPage() {
                 {state.hasPass ? 'Dein Pass-Status' : 'Exklusiver Gold-Track'}
               </div>
               <div className="text-3xl font-black text-white">
-                {state.hasPass ? '✓ FREIGESCHALTET' : SEASON_PRICE_EUR}
+                {state.hasPass ? '✓ FREIGESCHALTET' : SEASON_PRICE_LABEL}
                 {!state.hasPass && (
-                  <span className="text-xs font-bold text-zinc-400 ml-1.5">/ Season</span>
+                  <span className="text-xs font-bold text-zinc-400 ml-1.5">MichCoins</span>
                 )}
               </div>
+              {!state.hasPass && (
+                <div className="text-[11px] font-mono text-zinc-300">
+                  Dein Guthaben: <strong className={coins >= SEASON_PASS_PRICE_COINS ? 'text-emerald-300' : 'text-red-300'}>{coins.toLocaleString('de-DE')} 🪙</strong>
+                </div>
+              )}
               <ul className="space-y-1 text-xs text-zinc-200">
                 <li>✓ Alle <strong>30 Gold-Belohnungen</strong></li>
                 <li>✓ Über <strong>2.500 🪙 MichCoins</strong> zurück</li>
@@ -248,7 +269,7 @@ export default function SeasonPassPage() {
                   onClick={handleUnlockPass}
                   className="w-full py-3 bg-[#facc15] hover:bg-amber-300 text-black font-black uppercase tracking-wider text-xs border-2 border-black shadow-[4px_4px_0_0_#fff] cursor-pointer"
                 >
-                  ★ mich.io Pass aktivieren ({SEASON_PRICE_EUR})
+                  ★ Pass kaufen ({SEASON_PRICE_LABEL})
                 </button>
               )}
 
@@ -476,7 +497,7 @@ export default function SeasonPassPage() {
                         onClick={handleUnlockPass}
                         className="py-1 text-[10px] font-black uppercase bg-black/70 hover:bg-[#facc15] hover:text-black text-[#facc15] border border-[#facc15]/60 cursor-pointer"
                       >
-                        9,99 € Pass
+                        {SEASON_PRICE_LABEL} Pass
                       </button>
                     ) : (
                       <div className="py-1 text-center text-[10px] font-mono text-amber-300/60">
