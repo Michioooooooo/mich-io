@@ -5,7 +5,6 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import TrophyToast from '@/components/TrophyToast';
 import MaintenanceGate from '@/components/MaintenanceGate';
-import ChristmasAtmosphere from '@/components/ChristmasAtmosphere';
 import AutoModerationMonitor from '@/components/AutoModerationMonitor';
 import SmoothScrollProvider from '@/components/SmoothScrollProvider';
 import OneTimeNewsRedirect from '@/components/OneTimeNewsRedirect';
@@ -53,7 +52,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[#090910] text-zinc-100 selection:bg-[#fa5c5c] selection:text-white">
         <OneTimeNewsRedirect />
         <SmoothScrollProvider />
-        <ChristmasAtmosphere />
         <MaintenanceGate />
         <AutoModerationMonitor />
         <Navbar />

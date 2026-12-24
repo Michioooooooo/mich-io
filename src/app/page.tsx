@@ -134,14 +134,14 @@ function HomeContent() {
       {/* Quick Portal Strip (Neo-Brutalist Arcade Tiles) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 font-mono">
         <Link
-          href="/advent"
+          href="/pass"
           className="bg-[#0b0b0f] border-[3px] border-white hover:bg-[#ef4444] p-4 flex items-center justify-between gap-3 transition-all shadow-[5px_5px_0_0_#ef4444] hover:shadow-[5px_5px_0_0_#fff] group"
         >
           <div>
-            <div className="text-[10px] font-black uppercase tracking-widest text-[#facc15] group-hover:text-black">// DEZEMBER</div>
-            <div className="text-xs sm:text-sm font-black uppercase text-white group-hover:text-black mt-0.5">ADVENT</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#facc15] group-hover:text-black">// SEASON_1</div>
+            <div className="text-xs sm:text-sm font-black uppercase text-white group-hover:text-black mt-0.5">BATTLEPASS</div>
           </div>
-          <span className="text-2xl">🎁</span>
+          <span className="text-2xl">🏅</span>
         </Link>
 
         <Link

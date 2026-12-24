@@ -46,7 +46,6 @@ const GENRE_LINKS = ['Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strateg
 
 const MORE_PLAY_LINKS = [
   { href: '/replay', icon: '📊', title: 'Replay 2026', desc: 'Dein Jahresrückblick' },
-  { href: '/advent', icon: '🎄', title: 'Adventskalender', desc: '24 Türchen & Geschenke' },
   { href: '/news', icon: '📰', title: 'News & Roadmap', desc: 'Updates & Live-Reaktionen' },
   { href: '/friends', icon: '🤝', title: 'Freunde & Geschenke', desc: 'Anfragen & Direkt-Gifts' },
 ];
@@ -574,8 +573,8 @@ export default function Navbar() {
                 <Bot className="w-3.5 h-3.5" />
                 <span>Creative KI</span>
               </Link>
-              <Link href="/advent" className="px-3 py-2.5 bg-red-500/15 border-2 border-red-400/50 text-red-200">
-                🎄 Advent
+              <Link href="/premium" className="px-3 py-2.5 bg-amber-500/15 border-2 border-amber-400/50 text-amber-200">
+                👑 PRO
               </Link>
               <Link href="/news" className="px-3 py-2.5 bg-white/5 border-2 border-white/20 text-zinc-200 flex items-center gap-1.5">
                 <Newspaper className="w-3.5 h-3.5 text-amber-400" />

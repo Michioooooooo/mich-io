@@ -19,8 +19,8 @@ export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime(
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
 export const XMAS_DISCOUNT_PERCENT = 50;
 
-export function isXmasSaleActive(nowMs: number = Date.now()): boolean {
-  return nowMs >= XMAS_SALE_START_MS && nowMs <= XMAS_SALE_END_MS;
+export function isXmasSaleActive(_nowMs: number = Date.now()): boolean {
+  return false;
 }
 
 export function getEffectiveShopPrice(item: ShopItem): number {
@@ -130,16 +130,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     frameClass: 'ring-2 ring-cyan-300 shadow-[0_0_30px_rgba(34,211,238,0.95)]',
   },
   {
-    id: 'frame-frost-crystal',
-    type: 'frame',
-    name: 'Eis-Kristall-Rahmen',
-    description: 'Funkelnder Frost-Rahmen mit polarblauem Leuchten.',
-    icon: '❄️',
-    price: 240,
-    rarity: 'gold',
-    frameClass: 'ring-2 ring-sky-300 shadow-[0_0_22px_rgba(125,211,252,0.9)]',
-  },
-  {
     id: 'frame-emerald-toxic',
     type: 'frame',
     name: 'Toxic-Smaragd',
@@ -168,26 +158,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     price: 450,
     rarity: 'platinum',
     frameClass: 'ring-2 ring-fuchsia-400 shadow-[0_0_26px_rgba(232,121,249,0.95)]',
-  },
-  {
-    id: 'frame-santa',
-    type: 'frame',
-    name: 'Nikolaus-Festglanz',
-    description: 'Limitierter Weihnachts-Rahmen in festlichem Rot & Gold.',
-    icon: '🎅',
-    price: 180,
-    rarity: 'gold',
-    frameClass: 'ring-2 ring-red-400 shadow-[0_0_24px_rgba(248,113,113,0.9)]',
-  },
-  {
-    id: 'frame-snowman',
-    type: 'frame',
-    name: 'Eis-Kristall-Rahmen',
-    description: 'Frostiger Winter-Rahmen mit funkelndem Schneeflocken-Schimmer.',
-    icon: '⛄',
-    price: 220,
-    rarity: 'gold',
-    frameClass: 'ring-2 ring-sky-300 shadow-[0_0_24px_rgba(125,211,252,0.9)]',
   },
   {
     id: 'frame-glitch-rgb',
@@ -284,26 +254,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     badgeColor: '#00e5ff',
   },
   {
-    id: 'title-advent',
-    type: 'title',
-    name: '1. Advent Pionier',
-    description: 'Limitierter Weihnachts-Titel zum 1. Advent.',
-    icon: '🕯️',
-    price: 120,
-    rarity: 'silver',
-    badgeColor: '#fbbf24',
-  },
-  {
-    id: 'title-winter-king',
-    type: 'title',
-    name: 'Frost-Meister',
-    description: 'Eiskalter Ehrentitel für Winter-Veteranen.',
-    icon: '❄️',
-    price: 160,
-    rarity: 'gold',
-    badgeColor: '#7dd3fc',
-  },
-  {
     id: 'title-creator-pro',
     type: 'title',
     name: 'Indie-Architekt',
@@ -376,17 +326,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     glowClass: 'bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-400 bg-clip-text text-transparent font-black',
   },
   {
-    id: 'glow-xmas',
-    type: 'name_glow',
-    name: 'Weihnachts-Stern Name',
-    description: 'Festlicher Weihnachts-Glow für deinen Benutzernamen.',
-    icon: '🎄',
-    price: 250,
-    rarity: 'gold',
-    glowClass:
-      'bg-gradient-to-r from-red-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent font-black',
-  },
-  {
     id: 'glow-matrix',
     type: 'name_glow',
     name: 'Matrix-Neon Name',
@@ -397,16 +336,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     discountBadge: '🔥 DEAL -30%',
     rarity: 'silver',
     glowClass: 'bg-gradient-to-r from-emerald-300 via-green-400 to-lime-300 bg-clip-text text-transparent font-black',
-  },
-  {
-    id: 'glow-ice',
-    type: 'name_glow',
-    name: 'Polar-Eis Name',
-    description: 'Kristallblauer Eis-Farbverlauf für deinen Namen.',
-    icon: '❄️',
-    price: 220,
-    rarity: 'gold',
-    glowClass: 'bg-gradient-to-r from-sky-200 via-cyan-300 to-blue-400 bg-clip-text text-transparent font-black',
   },
   {
     id: 'glow-inferno',
@@ -460,17 +389,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'gold',
     previewBg: '#120624',
     previewAccent: '#f472b6',
-  },
-  {
-    id: 'theme-arctic',
-    type: 'game_theme',
-    name: 'Polar-Eiswelt (Spiel-Theme)',
-    description: 'Schaltet das eisblaue Polar-Hintergrund-Theme für deine Spieleseiten im Editor frei!',
-    icon: '🏔️',
-    price: 250,
-    rarity: 'gold',
-    previewBg: '#061426',
-    previewAccent: '#38bdf8',
   },
   {
     id: 'theme-matrix',
@@ -653,51 +571,6 @@ export const SHOP_ITEMS: ShopItem[] = [
     price: 180,
     rarity: 'gold',
     soundPackId: 'piano',
-  },
-  {
-    id: 'sound-jingle',
-    type: 'sound_pack',
-    name: 'Weihnachts-Glöckchen',
-    description: 'Festlicher Winter-Glockenklang passend zur Adventszeit.',
-    icon: '🔔',
-    price: 160,
-    rarity: 'gold',
-    soundPackId: 'jingle',
-  },
-
-  // --- SANTA'S SECRET DROP (24H EXCLUSIVE · 24.12.2026) ---
-  {
-    id: 'frame-xmas-reindeer-gold',
-    type: 'frame',
-    name: 'Goldener Rentier-Rahmen',
-    description: 'NUR HEUTE (24h)! Animierter Rot-Gold-Platin Rahmen exklusiv zu Heiligabend 2026.',
-    icon: '🦌',
-    price: 300,
-    limitedXmasOnly: true,
-    rarity: 'platinum',
-    frameClass: 'ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.95),0_0_16px_rgba(220,38,38,0.85)] animate-pulse',
-  },
-  {
-    id: 'effect-xmas-gold',
-    type: 'profile_effect',
-    name: 'Heiligabend-Partikel',
-    description: 'NUR HEUTE (24h)! Goldene Sterne, Schneeflocken & Tannen glitzern über dein Profil.',
-    icon: '🎄',
-    price: 280,
-    limitedXmasOnly: true,
-    rarity: 'platinum',
-    effectKind: 'xmas_gold',
-  },
-  {
-    id: 'sound-sleigh-bells',
-    type: 'sound_pack',
-    name: 'Glöckchen-Sound-Pack',
-    description: 'NUR HEUTE (24h)! Festliche Schlitten-Glocken bei jeder Coin-Belohnung & jedem Klick.',
-    icon: '🎅',
-    price: 200,
-    limitedXmasOnly: true,
-    rarity: 'gold',
-    soundPackId: 'sleigh_bells',
   },
 ];
 

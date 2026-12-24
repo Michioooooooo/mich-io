@@ -96,9 +96,9 @@ export default function Footer() {
             </div>
             <ul className="space-y-2 text-xs font-semibold">
               <li>
-                <Link href="/advent" className="hover:text-red-300 transition-colors inline-flex items-center gap-1.5">
-                  <span>🎄</span>
-                  <span>Adventskalender</span>
+                <Link href="/pass" className="hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
+                  <span>🏅</span>
+                  <span>Season 1 Pass</span>
                 </Link>
               </li>
               <li>
