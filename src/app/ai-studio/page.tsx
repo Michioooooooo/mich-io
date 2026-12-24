@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  AiGameTemplate,
   AiQuotaInfo,
+  AiRemixFlags,
   GeneratedAiGame,
   generateAiGameCode,
   getCreativeAiHistory,
@@ -48,14 +50,33 @@ const QUICK_PROMPTS = [
     prompt: 'Cyber Clicker Tycoon mit Drohnen und Reaktor in Lila',
     template: 'clicker' as const,
   },
+  {
+    label: '🧱 Breakout Breaker',
+    prompt: 'Neon Breakout Brick-Breaker in Gold',
+    template: 'breakout' as const,
+  },
+  {
+    label: '🐦 Flappy Arcade',
+    prompt: 'Schnelles Flappy Arcade Spiel in Pink',
+    template: 'flappy' as const,
+  },
+  {
+    label: '🏎️ Neon Racer',
+    prompt: 'Top-Down Neon Racer Autobahn Spiel in Cyan',
+    template: 'racer' as const,
+  },
+  {
+    label: '🧠 Memory Match',
+    prompt: 'Emoji Memory Match Kartenspiel in Lila',
+    template: 'memory' as const,
+  },
 ];
 
 export default function CreativeAiStudioPage() {
   const [quota, setQuota] = useState<AiQuotaInfo>(() => getCreativeAiQuota());
   const [prompt, setPrompt] = useState('Neon Space Shooter in Cyan mit Laser-Explosionen');
-  const [preferredTemplate, setPreferredTemplate] = useState<
-    'auto' | 'shooter' | 'platformer' | 'snake' | 'clicker'
-  >('auto');
+  const [preferredTemplate, setPreferredTemplate] = useState<'auto' | AiGameTemplate>('auto');
+  const [remixFlags, setRemixFlags] = useState<AiRemixFlags>({});
   const [currentGame, setCurrentGame] = useState<GeneratedAiGame | null>(null);
   const [editableCode, setEditableCode] = useState('');
   const [history, setHistory] = useState<GeneratedAiGame[]>([]);
@@ -84,12 +105,14 @@ export default function CreativeAiStudioPage() {
     };
   }, []);
 
-  const handleGenerate = (customPrompt?: string, isRemix = false) => {
+  const handleGenerate = (customPrompt?: string, isRemix = false, overrideFlags?: AiRemixFlags) => {
     setError(null);
+    const activeFlags = overrideFlags ?? remixFlags;
     const res = generateAiGameCode({
       prompt: customPrompt ?? prompt,
-      preferredTemplate,
+      preferredTemplate: isRemix ? 'auto' : preferredTemplate,
       previousGame: isRemix ? currentGame : null,
+      remixFlags: activeFlags,
     });
     setQuota(res.quota);
 
@@ -100,8 +123,16 @@ export default function CreativeAiStudioPage() {
 
     setCurrentGame(res.game);
     setEditableCode(res.game.htmlCode);
+    setRemixFlags(res.game.remixFlags || {});
     setHistory(getCreativeAiHistory());
     setViewMode('preview');
+  };
+
+  const toggleLiveRemix = (flag: keyof AiRemixFlags) => {
+    if (!currentGame) return;
+    const nextFlags: AiRemixFlags = { ...remixFlags, [flag]: !remixFlags[flag] };
+    setRemixFlags(nextFlags);
+    handleGenerate(currentGame.prompt, true, nextFlags);
   };
 
   const handleCopyCode = () => {
@@ -285,6 +316,10 @@ export default function CreativeAiStudioPage() {
                 <option value="platformer">🏃 2D Jump &amp; Run Platformer</option>
                 <option value="snake">🐍 Neon Snake Arena</option>
                 <option value="clicker">⚡ Idle / Clicker Tycoon</option>
+                <option value="breakout">🧱 Breakout / Brick-Breaker (NEU)</option>
+                <option value="flappy">🐦 Flappy-Arcade (NEU)</option>
+                <option value="racer">🏎️ Top-Down Neon-Racer (NEU)</option>
+                <option value="memory">🧠 Memory-Match (NEU)</option>
               </select>
             </div>
 
@@ -464,6 +499,47 @@ export default function CreativeAiStudioPage() {
               spellCheck={false}
               className="w-full h-[460px] bg-[#080810] border border-white/12 rounded-2xl p-4 font-mono text-xs text-emerald-300 leading-relaxed focus:outline-none focus:border-indigo-400"
             />
+          )}
+
+          {/* Live One-Click KI-Remix Buttons */}
+          {currentGame && (
+            <div className="rounded-2xl bg-[#0b0b15] border border-white/10 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Spiel live umbauen (1-Klick-Remix)</span>
+                </span>
+                <span className="text-[10px] font-bold text-zinc-400">
+                  Kombiniere beliebig viele Upgrades!
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {([
+                  { key: 'moreEnemies', label: '+ Mehr Gegner', activeClass: 'bg-red-500 text-white border-red-300' },
+                  { key: 'doublePoints', label: '+ Doppel-Punkte', activeClass: 'bg-[#facc15] text-black border-amber-200' },
+                  { key: 'nightMode', label: '+ Nachtmodus', activeClass: 'bg-indigo-500 text-white border-indigo-300' },
+                  { key: 'particles', label: '+ Partikel-Explosionen', activeClass: 'bg-fuchsia-500 text-white border-fuchsia-300' },
+                  { key: 'touchControls', label: '+ Touch-Steuerung (Handy)', activeClass: 'bg-emerald-500 text-black border-emerald-200' },
+                ] as { key: keyof AiRemixFlags; label: string; activeClass: string }[]).map((btn) => {
+                  const active = Boolean(remixFlags[btn.key]);
+                  return (
+                    <button
+                      key={btn.key}
+                      type="button"
+                      disabled={!quota.canGenerate}
+                      onClick={() => toggleLiveRemix(btn.key)}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer disabled:opacity-40 ${
+                        active
+                          ? btn.activeClass
+                          : 'bg-white/[0.05] hover:bg-white/12 text-zinc-200 border-white/15'
+                      }`}
+                    >
+                      {active ? `✓ ${btn.label.replace(/^\+\s*/, '')}` : btn.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
       </div>
