@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import { RARITY_CONFIG } from '@/lib/achievements';
@@ -60,18 +59,18 @@ import {
   ShoppingBag,
   Rocket,
   Crown,
-  User,
-  ArrowLeft,
   AlertCircle,
   CheckCircle2,
   CreditCard,
-  ShieldCheck,
   Loader2,
-  Zap,
   Tv,
   Wand2,
   PackageOpen,
   Volume2,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  ShoppingCart,
 } from 'lucide-react';
 
 interface SimpleGame {
@@ -143,6 +142,7 @@ export default function MichShopPage() {
   const [rarityFilter, setRarityFilter] = useState<'all' | 'bronze' | 'silver' | 'gold' | 'platinum'>('all');
   const [onlyAffordable, setOnlyAffordable] = useState(false);
   const [onlyUnowned, setOnlyUnowned] = useState(false);
+  const [featuredIndex, setFeaturedIndex] = useState(0);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const showToast = (type: 'success' | 'error', text: string) => {
@@ -225,25 +225,25 @@ export default function MichShopPage() {
           const totalCoinsAdded = pack.coins * pendingQty;
           addCoins(totalCoinsAdded);
           playCoinSound();
-          showToast('success', `🎉 Zahlung erfolgreich! +${totalCoinsAdded} 🪙 MichCoins (${pendingQty}x ${pack.name}) gutgeschrieben!`);
+          showToast('success', `Zahlung erfolgreich! +${totalCoinsAdded} MichCoins gutgeschrieben!`);
           refreshState();
         }
       } else if (realItemParam === 'rm-vip-box') {
         const { rewardText } = grantVipBoxReward();
-        showToast('success', `👑 VIP-Glücks-Truhe geöffnet: ${rewardText}!`);
+        showToast('success', `VIP-Glücks-Truhe geöffnet: ${rewardText}!`);
         refreshState();
       } else if (realItemParam === 'rm-mythic-frame') {
         grantMythicFrameReward();
-        showToast('success', '💎 Diamant-Mythic-Rahmen freigeschaltet & ausgerüstet (+150 🪙)!');
+        showToast('success', 'Diamant-Mythic-Rahmen freigeschaltet & ausgerüstet (+150 Coins)!');
         refreshState();
       } else if (realItemParam === 'rm-game-slot') {
         const totalExtra = addExtraGameSlots(1);
-        showToast('success', `🎮 +1 Entwickler Game-Slot freigeschaltet (Extra-Slots: ${totalExtra})!`);
+        showToast('success', `+1 Entwickler Game-Slot freigeschaltet (Extra-Slots: ${totalExtra})!`);
         refreshState();
       } else if (realItemParam === 'rm-spotlight-boost') {
         const slugToBoost = localStorage.getItem('mich_pending_spotlight_slug') || '';
         if (slugToBoost) grantSpotlightBoostPaid(slugToBoost);
-        showToast('success', '🚀 Startseiten-Spotlight aktiviert!');
+        showToast('success', 'Startseiten-Spotlight aktiviert!');
         refreshState();
       }
       window.history.replaceState({}, '', '/mich-io/shop/');
@@ -324,7 +324,7 @@ export default function MichShopPage() {
     try {
       localStorage.setItem('mich_reopening_free_packs_v1', JSON.stringify(next));
     } catch {}
-    showToast('success', `🎁 100 % Reopening-Rabatt! +${pack.coins} 🪙 MichCoins gratis erhalten!`);
+    showToast('success', `100 % Reopening-Rabatt! +${pack.coins} MichCoins gratis erhalten!`);
     recordCreatorPurchaseSupport(supabase, pack.coins);
     refreshState();
   };
@@ -332,7 +332,7 @@ export default function MichShopPage() {
   const handleClaimDaily = () => {
     const res = claimDailyCoins();
     if (res.success) {
-      showToast('success', `🎉 Täglicher Bonus abgeholt! +${res.amount} 🪙 MichCoins erhalten!`);
+      showToast('success', `Täglicher Bonus abgeholt! +${res.amount} MichCoins erhalten!`);
       refreshState();
     } else {
       showToast('error', 'Du hast deinen täglichen Bonus heute schon abgeholt!');
@@ -349,7 +349,7 @@ export default function MichShopPage() {
       const res = boostGame(selectedBoostSlug);
       if (res.success) {
         const gTitle = gamesList.find((g) => g.slug === selectedBoostSlug)?.title || selectedBoostSlug;
-        showToast('success', `🚀 "${gTitle}" ist jetzt für 24h geboostet!`);
+        showToast('success', `"${gTitle}" ist jetzt für 24h geboostet!`);
         recordCreatorPurchaseSupport(supabase, effectivePrice);
         refreshState();
       } else {
@@ -361,7 +361,7 @@ export default function MichShopPage() {
     const effectivePrice = getEffectiveShopPrice(item);
     const res = buyShopItem(item.id);
     if (res.success) {
-      showToast('success', `🎉 "${item.name}" freigeschaltet!`);
+      showToast('success', `"${item.name}" freigeschaltet!`);
       recordCreatorPurchaseSupport(supabase, effectivePrice);
       refreshState();
     } else {
@@ -376,7 +376,7 @@ export default function MichShopPage() {
       if (res.success) {
         showToast(
           'success',
-          `💳 Bundle "${bundle.title}" gekauft! ${res.unlockedCount ?? bundle.gameIds.length} Spiel(e) freigeschaltet!`
+          `Bundle "${bundle.title}" gekauft! ${res.unlockedCount ?? bundle.gameIds.length} Spiel(e) freigeschaltet!`
         );
         refreshState();
       } else {
@@ -389,7 +389,7 @@ export default function MichShopPage() {
 
   const handleEquip = (item: ShopItem) => {
     equipShopItem(item.id);
-    showToast('success', `✨ "${item.name}" ausgerüstet!`);
+    showToast('success', `"${item.name}" ausgerüstet!`);
     refreshState();
   };
 
@@ -422,8 +422,8 @@ export default function MichShopPage() {
       showToast(
         'success',
         res.discountAmount > 0
-          ? `🛒 ${res.count} Items gekauft! (${res.discountAmount} 🪙 Bundle-Rabatt gespart!)`
-          : `🛒 ${res.count} Item(s) erfolgreich gekauft!`
+          ? `${res.count} Items gekauft! (${res.discountAmount} MichCoins Bundle-Rabatt gespart!)`
+          : `${res.count} Item(s) erfolgreich gekauft!`
       );
     } else {
       showToast('error', res.error || 'Warenkorb-Kauf fehlgeschlagen.');
@@ -434,7 +434,7 @@ export default function MichShopPage() {
     if (isOpeningBox) return;
     const boxPrice = getEffectiveMysteryBoxPrice();
     if (balance < boxPrice) {
-      showToast('error', `Du brauchst mindestens ${boxPrice} 🪙 für die Glücks-Truhe!`);
+      showToast('error', `Du brauchst mindestens ${boxPrice} MichCoins für die Glücks-Truhe!`);
       return;
     }
     setIsOpeningBox(true);
@@ -459,6 +459,14 @@ export default function MichShopPage() {
   const secretDropItems = SHOP_ITEMS.filter((i) => i.limitedXmasOnly);
   const mysteryBoxPrice = xmasActive ? 50 : 100;
   const catalogItems = SHOP_ITEMS.filter((i) => !i.realMoneyOnly && !i.limitedXmasOnly);
+  const featuredItems = [
+    ...secretDropItems,
+    ...catalogItems.filter((i) =>
+      ['theme-tokyo-neon', 'frame-glitch-rgb', 'theme-marvel', 'glow-aurora', 'title-og-2026'].includes(i.id)
+    ),
+  ].slice(0, 5);
+  const activeFeatured = featuredItems[featuredIndex % Math.max(1, featuredItems.length)] || catalogItems[0];
+
   const filteredItems = catalogItems
     .filter((i) => (filter === 'all' ? true : i.type === filter))
     .filter((i) => (rarityFilter === 'all' ? true : i.rarity === rarityFilter))
@@ -473,20 +481,15 @@ export default function MichShopPage() {
         i.type.toLowerCase().includes(q)
       );
     });
-  const activeFrame = SHOP_ITEMS.find((i) => i.id === equipped.frameId);
-  const activeTitle = SHOP_ITEMS.find((i) => i.id === equipped.titleId);
-  const activeGlow = SHOP_ITEMS.find((i) => i.id === equipped.nameGlowId);
-  const activeEffect = SHOP_ITEMS.find((i) => i.id === equipped.profileEffectId);
-  const activeSoundPack = SHOP_ITEMS.find((i) => i.id === equipped.soundPackId);
 
   if (isShopFrozen) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-20 pb-28">
-        <div className="rounded-3xl bg-gradient-to-br from-[#081d33] via-[#0b1526] to-[#061120] border-2 border-sky-300/45 p-8 sm:p-12 text-center shadow-2xl space-y-6">
-          <Snowflake className="w-14 h-14 text-sky-300 mx-auto animate-spin" />
-          <h1 className="text-3xl sm:text-5xl font-black text-white">SHOP GESCHLOSSEN</h1>
-          <p className="text-lg font-black text-sky-300">GRUND: EINGEFROHEN</p>
-          <Link href="/" className="inline-block px-5 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs">
+      <div className="min-h-screen bg-[#1b2838] flex items-center justify-center px-4 py-20">
+        <div className="max-w-lg w-full bg-[#16202d] border border-[#66c0f4]/40 p-10 text-center space-y-5 shadow-2xl">
+          <Snowflake className="w-12 h-12 text-[#66c0f4] mx-auto animate-spin" />
+          <h1 className="text-3xl font-black text-white">SHOP GESCHLOSSEN</h1>
+          <p className="text-sm font-bold text-[#66c0f4]">GRUND: EINGEFROREN</p>
+          <Link href="/" className="inline-block px-5 py-2.5 bg-[#2a475e] hover:bg-[#3d6c8e] text-white font-bold text-xs">
             Zur Startseite
           </Link>
         </div>
@@ -494,1035 +497,838 @@ export default function MichShopPage() {
     );
   }
 
-  return (
-    <div className="mich-arcade-shop max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-7 bg-[#060608] bg-[radial-gradient(#ffffff16_1px,transparent_1px)] [background-size:20px_20px]">
-      <style>{`
-        .mich-arcade-shop .rounded-3xl,
-        .mich-arcade-shop .rounded-2xl,
-        .mich-arcade-shop .rounded-xl,
-        .mich-arcade-shop .rounded-lg,
-        .mich-arcade-shop .rounded-full {
-          border-radius: 2px !important;
-        }
-      `}</style>
-
-      {/* 24h Heiligabend 50% Rabatt Banner */}
-      {xmasActive && (
-        <div className="relative overflow-hidden bg-gradient-to-r from-[#7f1d1d] via-[#991b1b] to-[#14532d] border-[3px] border-[#facc15] shadow-[8px_8px_0_0_#facc15] p-5 sm:p-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#facc15] text-black border-2 border-black text-[11px] font-black uppercase tracking-widest">
-                <span>🎅 SANTA&apos;S SECRET DROP</span>
-                <span>·</span>
-                <span>-{XMAS_DISCOUNT_PERCENT}% AUF ALLES</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
-                🎄 Frohe Weihnachten! 50 % Rabatt im gesamten Shop!
-              </h2>
-              <p className="text-xs sm:text-sm font-bold text-amber-100">
-                Alle Cosmetics, Themes, Sound-Packs, Boosts &amp; die Glücks-Truhe kosten heute nur die Hälfte + 3 exklusive 24h-Items!
-              </p>
-            </div>
-
-            <div className="shrink-0 bg-black border-2 border-[#facc15] px-4 py-3 text-center shadow-[4px_4px_0_0_#facc15]">
-              <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                Endet in (23:59 Uhr)
-              </div>
-              <div className="font-mono text-2xl sm:text-3xl font-black text-white tracking-wider">
-                {xmasCountdown || '--:--:--'}
-              </div>
-            </div>
+  const renderItemPreview = (item: ShopItem, large = false) => {
+    const h = large ? 'h-56 sm:h-64' : 'h-28';
+    return (
+      <div className={`${h} w-full bg-[#0f1722] border border-[#2a475e] flex items-center justify-center p-4 overflow-hidden relative`}>
+        {item.type === 'frame' && (
+          <div className={`${large ? 'w-28 h-28 text-5xl' : 'w-16 h-16 text-2xl'} rounded-full bg-[#1b2838] flex items-center justify-center ${item.frameClass}`}>
+            {item.icon}
           </div>
-        </div>
-      )}
-
-      {/* Top Hero Command Center (Neo-Brutalist Arcade Store) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 overflow-hidden bg-[#0b0b0f] border-[3px] border-white shadow-[8px_8px_0_0_#facc15] flex flex-col justify-between">
-          <div className="h-3 w-full bg-[repeating-linear-gradient(45deg,#facc15,#facc15_12px,#09090b_12px,#09090b_24px)] border-b-2 border-white" />
-          <div className="p-6 sm:p-8 flex flex-col justify-between gap-5 flex-1">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black bg-[#facc15] hover:bg-white border-2 border-white px-3 py-1.5 shadow-[3px_3px_0_0_#fff]"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>INDEX</span>
-                </Link>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#fa5c5c] border-2 border-white text-white text-[11px] font-black uppercase tracking-widest">
-                  <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>// COIN_MARKET</span>
-                </span>
-              </div>
-
-              <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter text-white leading-none">
-                <ScrambleText text="MICH.IO" /> <span className="text-[#facc15]"><ScrambleText text="SHOP" speedMs={36} /></span>
-              </h1>
-              <p className="font-mono text-xs sm:text-sm text-zinc-300 border-l-4 border-[#facc15] pl-3 max-w-2xl leading-relaxed">
-                Avatar-Rahmen, Leucht-Namen, Titel, <strong>Profil-Partikel</strong>, <strong>Sound-Packs</strong>, <strong>Marvel &amp; Spiel-Themes</strong> &amp; 100 % Reopening-Bundles!
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-3 border-t-2 border-white/15 font-mono">
-              <div className="px-4 py-2 bg-black border-2 border-[#facc15] shadow-[3px_3px_0_0_#facc15] flex items-center gap-2">
-                <span className="text-xl">🪙</span>
-                <div>
-                  <div className="text-[10px] font-black uppercase text-zinc-400">WALLET</div>
-                  <div className="text-lg font-black text-[#facc15] leading-none">{balance.toLocaleString('de-DE')}</div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleClaimDaily}
-                disabled={!canClaimDaily}
-                className={`px-4 py-2.5 text-xs font-black uppercase flex items-center gap-2 border-2 border-white transition-all ${
-                  canClaimDaily
-                    ? 'bg-[#4ade80] hover:bg-white text-black shadow-[4px_4px_0_0_#fff] cursor-pointer'
-                    : 'bg-zinc-900 text-zinc-500 border-zinc-700 cursor-not-allowed'
-                }`}
-            >
-              <Gift className="w-4 h-4" />
-              <span>{canClaimDaily ? `Daily Bonus (+${isPro ? 50 : 10} 🪙)` : 'Daily abgeholt ✓'}</span>
-            </button>
-
-            {isPro && (
-              <button
-                type="button"
-                disabled={!canClaimProLoot}
-                onClick={() => {
-                  const res = claimMonthlyProLoot();
-                  if (res.success) {
-                    showToast('success', `🎁 PRO Monats-Loot: +${res.coinsAdded} 🪙${res.itemName ? ` & ${res.itemName}` : ''}!`);
-                    refreshState();
-                  }
-                }}
-                className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all ${
-                  canClaimProLoot
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-black cursor-pointer'
-                    : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
-                }`}
-              >
-                <Crown className="w-4 h-4" />
-                <span>{canClaimProLoot ? 'PRO Monats-Loot' : 'PRO-Loot ✓'}</span>
-              </button>
-            )}
-          </div>
-          </div>
-        </div>
-
-        {/* Right Live Equipped Look Preview */}
-        <div className="relative overflow-hidden lg:col-span-4 bg-[#0b0b0f] border-[3px] border-white p-6 shadow-[8px_8px_0_0_#22d3ee] flex flex-col justify-between gap-4">
-          <ProfileParticlesOverlay effectKind={activeEffect?.effectKind} />
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-zinc-400">
-              Dein aktueller Look
-            </span>
-            <Link href="/dashboard/profile" className="text-xs font-bold text-amber-300 hover:underline">
-              Profil →
-            </Link>
-          </div>
-
-          <div className="relative z-10 flex items-center gap-4 bg-black/35 border border-white/10 rounded-2xl p-4">
-            <div
-              className={`w-16 h-16 rounded-full bg-[#222234] flex items-center justify-center text-white shrink-0 ${
-                activeFrame?.frameClass || 'border border-white/20'
-              }`}
-            >
-              <User className="w-7 h-7 text-zinc-300" />
-            </div>
-            <div className="min-w-0 space-y-1">
-              <div className={`text-base font-black truncate ${activeGlow?.glowClass || 'text-white'}`}>
-                {activeFrame ? `${activeFrame.icon} ${activeFrame.name}` : 'Standard-Look'}
-              </div>
-              <div className="text-xs font-bold text-amber-300 truncate">
-                {activeTitle ? `${activeTitle.icon} ${activeTitle.name}` : 'Noch kein Titel'}
-              </div>
-              <div className="flex flex-wrap gap-1 pt-0.5">
-                {activeEffect && (
-                  <span className="text-[10px] font-bold text-sky-200 bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 rounded-full">
-                    {activeEffect.icon} {activeEffect.name}
-                  </span>
-                )}
-                {activeSoundPack && (
-                  <span className="text-[10px] font-bold text-purple-200 bg-purple-500/15 border border-purple-400/30 px-2 py-0.5 rounded-full">
-                    {activeSoundPack.icon} {activeSoundPack.name}
-                  </span>
-                )}
-                {xpBoostActive && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-300 bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 rounded-full">
-                    <Zap className="w-2.5 h-2.5" /> 2x XP aktiv
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <Link
-            href="/premium"
-            className="relative z-10 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400/15 to-cyan-400/15 hover:from-amber-400/25 hover:to-cyan-400/25 border border-amber-400/30 text-xs font-black text-amber-200 text-center transition-all"
+        )}
+        {item.type === 'name_glow' && (
+          <span className={`${large ? 'text-3xl sm:text-4xl' : 'text-lg'} font-black ${item.glowClass || 'text-white'}`}>
+            @DeinName
+          </span>
+        )}
+        {item.type === 'title' && (
+          <span
+            style={{
+              color: item.badgeColor || '#fff',
+              borderColor: `${item.badgeColor || '#fff'}60`,
+              backgroundColor: `${item.badgeColor || '#fff'}1a`,
+            }}
+            className={`${large ? 'px-6 py-2.5 text-lg' : 'px-3 py-1 text-xs'} border font-extrabold flex items-center gap-2`}
           >
-            👑 mich.io PRO &amp; 💎 TEAM VIP ansehen →
-          </Link>
-        </div>
-      </div>
-
-      {/* Support-a-Creator Bar */}
-      <SupportCreatorBar />
-
-      {/* Pending Stripe Payment Claim Banner */}
-      {pendingPackClaim && (
-        <div className="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
-          <div className="space-y-0.5">
-            <div className="text-sm font-black text-emerald-200">
-              ✅ Stripe-Zahlung für {pendingPackClaim.qty}x {pendingPackClaim.name} abgeschlossen?
-            </div>
-            <div className="text-xs text-zinc-300">
-              Falls Stripe dich nicht automatisch zurückgeleitet hat, kannst du deine Coins hier direkt abholen.
-            </div>
+            <span>{item.icon}</span>
+            <span>{item.name}</span>
+          </span>
+        )}
+        {item.type === 'game_theme' && (
+          <div
+            style={{
+              backgroundColor: item.previewBg || '#12121d',
+              borderColor: item.previewAccent || '#66c0f4',
+            }}
+            className="w-full h-full border-2 flex flex-col items-center justify-center gap-1.5 px-3"
+          >
+            <span className={large ? 'text-5xl' : 'text-2xl'}>{item.icon}</span>
+            <span style={{ color: item.previewAccent || '#fff' }} className={`${large ? 'text-sm' : 'text-[10px]'} font-black uppercase tracking-wider`}>
+              Spiel-Theme
+            </span>
           </div>
+        )}
+        {item.type === 'gadget' && (
+          <span className={large ? 'text-6xl' : 'text-3xl'}>{item.icon}</span>
+        )}
+        {item.type === 'boost' && (
+          <span className={`${large ? 'px-5 py-2 text-base' : 'px-3 py-1 text-[10px]'} bg-[#4c6b22] text-[#a4d007] font-black uppercase tracking-wider`}>
+            24h Spotlight
+          </span>
+        )}
+        {item.type === 'profile_effect' && (
+          <div className="relative w-full h-full bg-[#111923] flex items-center justify-center overflow-hidden">
+            <ProfileParticlesOverlay effectKind={item.effectKind} />
+            <span className="relative z-10 text-xs font-black text-white px-3 py-1 bg-black/60 border border-white/15">
+              {item.icon} LIVE-PARTIKEL
+            </span>
+          </div>
+        )}
+        {item.type === 'sound_pack' && (
           <button
             type="button"
-            onClick={() => {
-              addCoins(pendingPackClaim.coins);
-              playCoinSound();
-              try {
-                localStorage.removeItem('mich_pending_pack_id');
-                localStorage.removeItem('mich_pending_pack_qty');
-              } catch {}
-              showToast('success', `🎉 +${pendingPackClaim.coins} 🪙 MichCoins gutgeschrieben!`);
-              refreshState();
-            }}
-            className="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs cursor-pointer shrink-0"
+            onClick={() => playCoinSound(item.soundPackId)}
+            className="px-4 py-2 bg-[#2a475e] hover:bg-[#3d6c8e] border border-[#66c0f4]/40 text-[#c7d5e0] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors"
           >
-            🪙 +{pendingPackClaim.coins} Coins abholen
+            <Volume2 className="w-4 h-4 text-[#66c0f4]" />
+            <span>{item.icon} Vorschau abspielen</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
+    );
+  };
 
-      {/* Toast Feedback */}
+  return (
+    <div className="min-h-screen bg-[#1b2838] text-[#c7d5e0] pb-24" style={{ backgroundImage: 'radial-gradient(circle at 50% 0%, #2a475e 0%, #1b2838 55%, #171a21 100%)' }}>
+      {/* Toast Notification */}
       {feedback && (
         <div
-          className={`p-4 rounded-2xl border text-sm font-bold flex items-center gap-3 ${
+          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 shadow-2xl border text-xs sm:text-sm font-bold flex items-center gap-2 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-              : 'bg-red-500/15 border-red-500/30 text-red-300'
+              ? 'bg-[#4c6b22] border-[#a4d007] text-[#e6f5b0]'
+              : 'bg-[#5c1e1e] border-[#f47174] text-white'
           }`}
         >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
-          ) : (
-            <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
-          )}
+          {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           <span>{feedback.text}</span>
         </div>
       )}
 
-      {/* Section Navigation (Neo-Brutalist Folder Tabs) */}
-      <div className="flex flex-wrap items-center gap-2.5 border-b-[3px] border-white pb-3 font-mono">
-        {[
-          { id: 'all' as const, label: 'ALLES' },
-          { id: 'coins' as const, label: `COIN_PACKS [${COIN_PACKS.length}]` },
-          { id: 'mystery' as const, label: 'MYSTERY_BOX' },
-          { id: 'cosmetics' as const, label: `ITEMS [${filteredItems.length}]` },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setSectionTab(tab.id)}
-            className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-              sectionTab === tab.id
-                ? 'bg-gradient-to-r from-[#fa5c5c] to-amber-500 text-white shadow-lg'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* 1. Coin Bundles */}
-      {(sectionTab === 'all' || sectionTab === 'coins') && (
-        <section className="bg-[#141420]/90 border border-white/10 rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl">
-          <div className="rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-amber-500/20 border border-emerald-400/40 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-black text-white">
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-black text-[10px] uppercase">
-                🎁 -100 % REOPENING
-              </span>
-              <span>Alle 5 Echtgeld-Bundles gibt es jetzt 1× mit 100 % Rabatt gratis!</span>
-            </div>
-            <span className="text-[11px] font-bold text-emerald-200 shrink-0">
-              {claimedFreePackIds.length} / {COIN_PACKS.length} abgeholt
-            </span>
+      {/* STEAM STORE SUB-NAV BAR */}
+      <div className="bg-[#171a21]/90 border-b border-[#2a475e]/70 sticky top-16 z-30 backdrop-blur-md">
+        <div className="max-w-[1200px] mx-auto px-4 h-12 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {[
+              { id: 'all' as const, label: 'Dein Shop' },
+              { id: 'cosmetics' as const, label: 'Punkte-Shop' },
+              { id: 'coins' as const, label: 'MichCoins' },
+              { id: 'mystery' as const, label: 'Glücks-Truhe' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSectionTab(t.id)}
+                className={`px-3.5 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  sectionTab === t.id
+                    ? 'bg-[#2a475e] text-white border-b-2 border-[#66c0f4]'
+                    : 'text-[#c7d5e0] hover:text-white hover:bg-[#2a475e]/50'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-black text-white flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-indigo-400" />
-                <span>MichCoins aufladen</span>
-              </h2>
-              <p className="text-xs text-zinc-400">
-                5 Pakete von 1,14 € bis 22,99 € – sichere Bezahlung über Stripe.
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 rounded-full self-start">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Powered by Stripe</span>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {COIN_PACKS.map((pack) => {
-              const isBuying = buyingPackId === pack.id;
-              const canClaimFree = !claimedFreePackIds.includes(pack.id);
-              const eventActive = saleEvent.enabled && saleEvent.discountPercent > 0;
-              const finalCents = eventActive
-                ? Math.max(50, Math.round(pack.priceCents * (1 - saleEvent.discountPercent / 100)))
-                : pack.priceCents;
-              const totalDisplay = `${(finalCents / 100).toFixed(2).replace('.', ',')} €`;
-              const totalCoins = pack.coins;
-
-              return (
-                <div
-                  key={pack.id}
-                  className="relative rounded-2xl border border-white/10 bg-black/35 p-4 flex flex-col justify-between gap-4 hover:border-white/25 transition-all"
-                >
-                  {pack.badge && (
-                    <span className="absolute -top-2.5 right-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full">
-                      {pack.badge}
-                    </span>
-                  )}
-
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-3xl">{pack.icon}</span>
-                      <div className="text-right">
-                        {canClaimFree ? (
-                          <>
-                            <span className="text-[11px] font-bold text-zinc-500 line-through block leading-none">
-                              {pack.priceDisplay}
-                            </span>
-                            <span className="text-lg font-black text-emerald-300">0,00 €</span>
-                          </>
-                        ) : (
-                          <span className="text-lg font-black text-white">{totalDisplay}</span>
-                        )}
-                      </div>
-                    </div>
-                    <h3 className="font-extrabold text-white text-sm">{pack.name}</h3>
-                    <div className="text-base font-black text-amber-300">
-                      {totalCoins.toLocaleString('de-DE')} 🪙
-                    </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">{pack.description}</p>
-                  </div>
-
-                  {canClaimFree ? (
-                    <button
-                      type="button"
-                      onClick={() => handleClaimFreePack(pack)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Gift className="w-3.5 h-3.5" />
-                      <span>Gratis abholen (0,00 €)</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleBuyCoinPack(pack)}
-                      disabled={!!buyingPackId}
-                      className="w-full py-2.5 px-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      {isBuying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
-                      <span>Kaufen ({totalDisplay})</span>
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 1B. Santa's Secret Drop (24h Exclusive) */}
-      {xmasActive && secretDropItems.length > 0 && (
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#2b0c0c] via-[#17121b] to-[#0b2217] border-[3px] border-[#facc15] p-6 sm:p-8 shadow-[8px_8px_0_0_#ef4444] space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-[#facc15]/30 pb-4">
-            <div className="space-y-1">
-              <span className="inline-flex items-center gap-2 px-3 py-1 bg-red-600 text-white border-2 border-[#facc15] text-[10px] font-black uppercase tracking-widest">
-                <span>🔥 NUR HEUTE · 24.12.2026</span>
-                <span>·</span>
-                <span>LIMITIERT</span>
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight">
-                🎅 Santa&apos;s Secret Drop (3 exklusive Items)
-              </h2>
-              <p className="text-xs sm:text-sm text-amber-100/90">
-                Diese 3 Heiligabend-Items verschwinden heute um <strong>23:59 Uhr</strong> — und sind direkt mit <strong>-50 % Rabatt</strong>!
-              </p>
-            </div>
-            <div className="font-mono text-xs font-black px-3.5 py-2 bg-black border-2 border-[#facc15] text-[#facc15] shrink-0">
-              ⏰ {xmasCountdown || '24H ONLY'}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {secretDropItems.map((item) => {
-              const effectivePrice = getEffectiveShopPrice(item);
-              const isOwned = ownedIds.includes(item.id);
-              const isEquipped =
-                (item.type === 'frame' && equipped.frameId === item.id) ||
-                (item.type === 'profile_effect' && equipped.profileEffectId === item.id) ||
-                (item.type === 'sound_pack' && equipped.soundPackId === item.id);
-              const canAfford = balance >= effectivePrice;
-
-              return (
-                <div
-                  key={item.id}
-                  className={`relative bg-[#0f0c14] border-2 p-5 flex flex-col justify-between gap-4 shadow-[5px_5px_0_0_#facc15] ${
-                    isEquipped ? 'border-emerald-400' : 'border-[#facc15]'
-                  }`}
-                >
-                  <div className="absolute -top-3 left-4 px-2.5 py-0.5 bg-red-600 border-2 border-[#facc15] text-white text-[10px] font-black uppercase tracking-wider">
-                    🎅 NUR HEUTE · -50%
-                  </div>
-
-                  <div className="space-y-3 pt-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-amber-400/20 border border-amber-400/50 text-amber-300">
-                        HEILIGABEND 2026
-                      </span>
-                      <div className="flex items-center gap-1.5 font-mono">
-                        <span className="text-xs text-zinc-500 line-through">{item.price}</span>
-                        <span className="text-xs font-black text-black bg-[#facc15] px-2 py-0.5 border border-black">
-                          {effectivePrice} 🪙
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="h-24 bg-black/50 border border-white/10 flex items-center justify-center p-4 overflow-hidden relative">
-                      {item.type === 'frame' && (
-                        <div className={`w-16 h-16 rounded-full bg-[#222234] flex items-center justify-center text-3xl ${item.frameClass}`}>
-                          {item.icon}
-                        </div>
-                      )}
-                      {item.type === 'profile_effect' && (
-                        <div className="relative w-full h-full bg-[#0d111a] border border-amber-300/30 flex items-center justify-center overflow-hidden">
-                          <ProfileParticlesOverlay effectKind={item.effectKind} />
-                          <span className="relative z-10 text-xs font-black text-amber-200 px-3 py-1 bg-black/70 border border-amber-300/40">
-                            {item.icon} LIVE-EFFEKTE
-                          </span>
-                        </div>
-                      )}
-                      {item.type === 'sound_pack' && (
-                        <button
-                          type="button"
-                          onClick={() => playCoinSound(item.soundPackId)}
-                          className="px-4 py-2 bg-red-600/30 hover:bg-red-600/50 border-2 border-[#facc15] text-amber-100 font-black text-xs flex items-center gap-2 cursor-pointer transition-all"
-                        >
-                          <Volume2 className="w-4 h-4 text-[#facc15]" />
-                          <span>{item.icon} Glöckchen anhören</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div>
-                      <h3 className="font-black text-white text-base">{item.name}</h3>
-                      <p className="text-xs text-zinc-300 mt-1 leading-relaxed">{item.description}</p>
-                    </div>
-                  </div>
-
-                  {!isOwned ? (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleBuy(item)}
-                        disabled={!canAfford}
-                        className={`flex-1 py-2.5 font-black uppercase tracking-wider text-xs border-2 cursor-pointer transition-all ${
-                          canAfford
-                            ? 'bg-[#facc15] hover:bg-amber-300 text-black border-black shadow-[3px_3px_0_0_#ef4444]'
-                            : 'bg-white/5 text-zinc-500 border-white/10 cursor-not-allowed'
-                        }`}
-                      >
-                        {canAfford ? `Jetzt · ${effectivePrice} 🪙` : `Zu wenig (${effectivePrice} 🪙)`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleCartItem(item.id)}
-                        title="In den Warenkorb (ab 3 Items -15 %)"
-                        className={`px-3 py-2.5 font-black text-xs border-2 cursor-pointer shrink-0 ${
-                          cartIds.includes(item.id)
-                            ? 'bg-emerald-500 text-black border-black'
-                            : 'bg-black text-white border-[#facc15] hover:bg-[#facc15] hover:text-black'
-                        }`}
-                      >
-                        {cartIds.includes(item.id) ? '✓' : '+ 🛒'}
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleEquip(item)}
-                      disabled={isEquipped}
-                      className={`w-full py-2.5 font-black uppercase tracking-wider text-xs border-2 cursor-pointer ${
-                        isEquipped
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400'
-                          : 'bg-white/10 hover:bg-white/20 text-white border-white/20'
-                      }`}
-                    >
-                      {isEquipped ? '✓ Ausgerüstet' : 'Ausrüsten'}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 1C. Public Creator Bundles */}
-      {bundles.length > 0 && (sectionTab === 'all' || sectionTab === 'cosmetics') && (
-        <section className="rounded-2xl bg-[#131320] border-[3px] border-[#38bdf8] p-6 sm:p-8 shadow-[8px_8px_0_0_#38bdf8] space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-white/10 pb-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#38bdf8] text-black text-[10px] font-black uppercase tracking-widest border border-black mb-1">
-                💳 CREATOR-BUNDLES
-              </span>
-              <h2 className="text-2xl font-black text-white uppercase tracking-tight">
-                Spiele-Pakete zum Rabattpreis
-              </h2>
-            </div>
-            <Link
-              href="/dashboard?tab=bundles"
-              className="px-3.5 py-2 bg-white/10 hover:bg-white/20 border-2 border-white/20 text-xs font-black text-white"
-            >
-              + Eigenes Bundle erstellen
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {bundles.map((b) => {
-              const ownedAll = ownsAllGamesInBundle(b);
-              const canAfford = balance >= b.priceCoins;
-              const titles = b.gameIds
-                .map((id) => gamesList.find((g) => g.id === id)?.title)
-                .filter(Boolean)
-                .join(' · ');
-
-              return (
-                <div
-                  key={b.id}
-                  className="bg-[#0b0b14] border-2 border-white/20 p-5 flex flex-col justify-between gap-4 shadow-[4px_4px_0_0_#38bdf8]"
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-sky-500/20 text-sky-300 border border-sky-400/40">
-                        {b.gameIds.length} SPIELE · -{b.discountPercent}%
-                      </span>
-                      <span className="text-[11px] font-bold text-zinc-400">
-                        von @{b.creatorUsername}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-black text-white">{b.title}</h3>
-                    <p className="text-xs text-zinc-300 leading-relaxed">{b.description}</p>
-                    {titles && (
-                      <div className="text-[11px] font-bold text-sky-200/90 pt-1">
-                        Enthalten: {titles}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2 pt-3 border-t border-white/10">
-                    <div className="flex items-baseline justify-between font-mono">
-                      <span className="text-xs text-zinc-500 line-through">
-                        {b.originalPriceCoins.toLocaleString('de-DE')} 🪙
-                      </span>
-                      <span className="text-lg font-black text-[#facc15]">
-                        {b.priceCoins.toLocaleString('de-DE')} 🪙
-                      </span>
-                    </div>
-                    {ownedAll ? (
-                      <div className="w-full py-2.5 text-center text-xs font-black bg-emerald-500/20 text-emerald-300 border-2 border-emerald-400/50">
-                        ✓ Alle Spiele im Besitz
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleBuyBundle(b)}
-                        disabled={!canAfford || buyingBundleId === b.id}
-                        className={`w-full py-2.5 font-black uppercase tracking-wider text-xs border-2 cursor-pointer ${
-                          canAfford
-                            ? 'bg-[#38bdf8] hover:bg-sky-300 text-black border-black'
-                            : 'bg-white/5 text-zinc-500 border-white/10 cursor-not-allowed'
-                        }`}
-                      >
-                        {buyingBundleId === b.id
-                          ? 'Wird freigeschaltet...'
-                          : canAfford
-                          ? `Bundle kaufen (${b.priceCoins.toLocaleString('de-DE')} 🪙)`
-                          : `Zu wenig Coins (${b.priceCoins.toLocaleString('de-DE')} 🪙)`}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* 2. Mystery Box */}
-      {(sectionTab === 'all' || sectionTab === 'mystery') && (
-        <section className="rounded-3xl bg-gradient-to-r from-[#23153c] via-[#1c162e] to-[#171828] border border-fuchsia-500/30 p-6 sm:p-8 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/30 text-fuchsia-300 text-[11px] font-black uppercase">
-              <PackageOpen className="w-3.5 h-3.5" />
-              <span>{xmasActive ? 'Mystery Loot · -50% XMAS' : 'Mystery Loot'}</span>
-            </span>
-            <h2 className="text-2xl font-black text-white">
-              🎁 Die Glücks-Truhe ({xmasActive ? <><span className="line-through text-zinc-500 text-lg mr-1.5">100</span><span className="text-[#facc15]">50 🪙</span></> : '100 🪙'})
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-300">
-              Gewinne zufällige Cosmetics oder den +500 🪙 Mega-Jackpot!
-            </p>
-            {boxResult && (
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-xs font-black">
-                <span>{boxResult.rewardIcon}</span>
-                <span>{boxResult.rewardTitle}</span>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleOpenBox}
-            disabled={isOpeningBox || balance < mysteryBoxPrice}
-            className={`px-6 py-3.5 rounded-2xl font-black text-sm shrink-0 flex items-center gap-2 transition-all ${
-              balance >= mysteryBoxPrice
-                ? 'bg-gradient-to-r from-fuchsia-500 to-amber-500 hover:brightness-110 text-white shadow-xl cursor-pointer'
-                : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
-            }`}
-          >
-            <Gift className="w-5 h-5" />
-            <span>{isOpeningBox ? 'Öffne...' : `Truhe öffnen (${mysteryBoxPrice} 🪙)`}</span>
-          </button>
-        </section>
-      )}
-
-      {/* 3. Neue Shop Items Übersicht (Suche, Filter & Katalog) */}
-      {(sectionTab === 'all' || sectionTab === 'cosmetics') && (
-        <section className="space-y-5">
-          {/* Command Filter Box */}
-          <div className="bg-[#0e0e18] border-[3px] border-white shadow-[7px_7px_0_0_#facc15] p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black uppercase text-white tracking-tight">
-                  🛍️ Shop-Katalog Übersicht
-                </h2>
-                <p className="text-xs text-zinc-400">
-                  Lege 3+ Items in den Warenkorb für automatisch <strong className="text-[#facc15]">-15 % Extra-Rabatt</strong>!
-                </p>
-              </div>
-              <span className="font-mono text-xs font-black px-3 py-1 bg-[#facc15] text-black border-2 border-black">
-                {filteredItems.length} / {catalogItems.length} ITEMS
-              </span>
-            </div>
-
-            {/* Search + Quick Toggles */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:flex items-center bg-[#316282]/50 border border-[#000]/40 px-2.5 py-1">
               <input
                 type="text"
                 value={shopSearch}
-                onChange={(e) => setShopSearch(e.target.value)}
-                placeholder="🔍 Suche nach Rahmen, Theme, Titel, Sound..."
-                className="lg:col-span-5 px-4 py-2.5 bg-black border-2 border-white/25 focus:border-[#facc15] outline-none text-sm text-white font-semibold"
+                onChange={(e) => {
+                  setShopSearch(e.target.value);
+                  setSectionTab('cosmetics');
+                }}
+                placeholder="Shop durchsuchen"
+                className="bg-transparent outline-none text-xs text-white placeholder:text-[#8fa3b0] w-36"
               />
+              <Search className="w-3.5 h-3.5 text-[#66c0f4]" />
+            </div>
 
-              <div className="lg:col-span-4 flex flex-wrap gap-1.5 font-mono">
-                {(['all', 'bronze', 'silver', 'gold', 'platinum'] as const).map((r) => (
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#5c7e10] hover:bg-[#739d14] text-white text-xs font-bold cursor-pointer transition-colors"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" />
+              <span>Warenkorb ({cartPricing.items.length})</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN STEAM STORE LAYOUT: Sidebar + Content */}
+      <div className="max-w-[1200px] mx-auto px-4 pt-6 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 items-start">
+        {/* LEFT STEAM SIDEBAR */}
+        <aside className="hidden lg:block space-y-5 text-xs sticky top-32">
+          {/* Wallet Card */}
+          <div className="bg-[#16202d] border border-[#2a475e] p-3.5 space-y-2.5 shadow-lg">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#66c0f4]">
+              Dein Guthaben
+            </div>
+            <div className="text-xl font-black text-white tabular-nums">
+              {balance.toLocaleString('de-DE')} <span className="text-amber-300 text-base">🪙</span>
+            </div>
+            {xpBoostActive && (
+              <div className="text-[10px] font-bold text-[#a4d007]">⚡ 2× XP-Booster aktiv</div>
+            )}
+            <button
+              type="button"
+              onClick={handleClaimDaily}
+              disabled={!canClaimDaily}
+              className={`w-full py-1.5 text-[11px] font-bold cursor-pointer transition-colors ${
+                canClaimDaily
+                  ? 'bg-[#4c6b22] hover:bg-[#5c8129] text-[#beee11]'
+                  : 'bg-[#1b2838] text-[#556772] cursor-not-allowed'
+              }`}
+            >
+              {canClaimDaily ? 'Tages-Bonus abholen' : 'Bonus heute abgeholt ✓'}
+            </button>
+          </div>
+
+          {/* Categories */}
+          <div className="space-y-1">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#536f86] px-2 pb-1">
+              Nach Kategorie stöbern
+            </div>
+            {[
+              { id: 'all' as const, label: 'Alle Items' },
+              { id: 'frame' as const, label: 'Avatar-Rahmen' },
+              { id: 'name_glow' as const, label: 'Leuchtende Namen' },
+              { id: 'title' as const, label: 'Gamer-Titel' },
+              { id: 'profile_effect' as const, label: 'Profil-Effekte' },
+              { id: 'sound_pack' as const, label: 'Sound-Packs' },
+              { id: 'game_theme' as const, label: 'Spiel-Themes' },
+              { id: 'gadget' as const, label: 'Player & XP-Gadgets' },
+              { id: 'boost' as const, label: 'Game-Boosts' },
+            ].map((cat) => {
+              const count =
+                cat.id === 'all'
+                  ? catalogItems.length
+                  : catalogItems.filter((i) => i.type === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setFilter(cat.id);
+                    setSectionTab('cosmetics');
+                  }}
+                  className={`w-full text-left px-2.5 py-1.5 flex items-center justify-between cursor-pointer transition-colors ${
+                    filter === cat.id && sectionTab === 'cosmetics'
+                      ? 'bg-[#2a475e] text-white font-bold'
+                      : 'text-[#66c0f4] hover:text-white hover:bg-[#2a475e]/40'
+                  }`}
+                >
+                  <span>{cat.label}</span>
+                  <span className="text-[10px] text-[#8fa3b0]">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Rarity Filter */}
+          <div className="space-y-1 pt-2 border-t border-[#2a475e]/60">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#536f86] px-2 pb-1">
+              Seltenheit
+            </div>
+            {(['all', 'bronze', 'silver', 'gold', 'platinum'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => {
+                  setRarityFilter(r);
+                  setSectionTab('cosmetics');
+                }}
+                className={`w-full text-left px-2.5 py-1 capitalize cursor-pointer ${
+                  rarityFilter === r
+                    ? 'text-white font-bold bg-[#2a475e]/60'
+                    : 'text-[#8fa3b0] hover:text-white'
+                }`}
+              >
+                {r === 'all' ? 'Alle Stufen' : r}
+              </button>
+            ))}
+          </div>
+
+          {/* Quick Filters */}
+          <div className="space-y-2 pt-2 border-t border-[#2a475e]/60 px-2">
+            <label className="flex items-center gap-2 cursor-pointer text-[#c7d5e0] hover:text-white">
+              <input
+                type="checkbox"
+                checked={onlyAffordable}
+                onChange={(e) => setOnlyAffordable(e.target.checked)}
+                className="accent-[#66c0f4]"
+              />
+              <span>Nur bezahlbar</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer text-[#c7d5e0] hover:text-white">
+              <input
+                type="checkbox"
+                checked={onlyUnowned}
+                onChange={(e) => setOnlyUnowned(e.target.checked)}
+                className="accent-[#66c0f4]"
+              />
+              <span>Nicht im Besitz</span>
+            </label>
+          </div>
+
+          {/* Quick Links */}
+          <div className="space-y-1 pt-2 border-t border-[#2a475e]/60">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[#536f86] px-2 pb-1">
+              Schnellzugriff
+            </div>
+            <Link href="/library" className="block px-2.5 py-1 text-[#66c0f4] hover:text-white">
+              📚 Spiele-Bibliothek
+            </Link>
+            <Link href="/pass" className="block px-2.5 py-1 text-[#66c0f4] hover:text-white">
+              🏅 Season 1 Pass
+            </Link>
+            <Link href="/replay" className="block px-2.5 py-1 text-[#66c0f4] hover:text-white">
+              📊 Replay 2026
+            </Link>
+          </div>
+        </aside>
+
+        {/* RIGHT MAIN STORE CONTENT */}
+        <main className="space-y-8 min-w-0">
+          {/* Creator Support Bar */}
+          <SupportCreatorBar />
+
+          {/* Optional Active Sale Event Banner */}
+          {(xmasActive || saleEvent.enabled) && (
+            <div className="bg-gradient-to-r from-[#4c6b22] via-[#2a475e] to-[#1b2838] border border-[#a4d007]/60 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+              <div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-[#beee11]">
+                  {xmasActive ? `SAISONALER SALE · -${XMAS_DISCOUNT_PERCENT}%` : saleEvent.title}
+                </div>
+                <div className="text-base sm:text-lg font-black text-white">
+                  {xmasActive
+                    ? 'Weihnachts-Sale: 50 % Rabatt im gesamten Shop!'
+                    : `${saleEvent.discountPercent}% Rabatt aktiv!`}
+                </div>
+              </div>
+              {xmasActive && (
+                <div className="bg-black/40 border border-[#a4d007]/40 px-3 py-1.5 font-mono text-sm font-black text-[#beee11]">
+                  Endet in {xmasCountdown || '--:--:--'}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 1. STEAM FEATURED & RECOMMENDED CAROUSEL */}
+          {sectionTab === 'all' && activeFeatured && (
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-white">
+                  Ausgewählt und empfohlen
+                </h2>
+                <div className="flex items-center gap-1">
                   <button
-                    key={r}
                     type="button"
-                    onClick={() => setRarityFilter(r)}
-                    className={`px-2.5 py-2 text-[10px] font-black uppercase border-2 cursor-pointer ${
-                      rarityFilter === r
-                        ? 'bg-white text-black border-black'
-                        : 'bg-black text-zinc-300 border-white/20 hover:border-white'
+                    onClick={() =>
+                      setFeaturedIndex((i) => (i - 1 + featuredItems.length) % featuredItems.length)
+                    }
+                    className="p-1 bg-[#16202d] hover:bg-[#2a475e] text-white cursor-pointer"
+                    aria-label="Zurück"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFeaturedIndex((i) => (i + 1) % featuredItems.length)}
+                    className="p-1 bg-[#16202d] hover:bg-[#2a475e] text-white cursor-pointer"
+                    aria-label="Weiter"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {(() => {
+                const feat = activeFeatured;
+                const effectivePrice = getEffectiveShopPrice(feat);
+                const owned = ownedIds.includes(feat.id);
+                const canAfford = balance >= effectivePrice;
+                const rarity = RARITY_CONFIG[feat.rarity];
+                const hasDiscount = xmasActive || Boolean(feat.discountBadge);
+                return (
+                  <div className="bg-[#0f1922] border border-[#2a475e] shadow-2xl grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+                    <div className="md:col-span-7">{renderItemPreview(feat, true)}</div>
+                    <div className="md:col-span-5 p-5 flex flex-col justify-between gap-4 bg-gradient-to-b from-[#1a2939] to-[#0f1922]">
+                      <div className="space-y-2.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#66c0f4]">
+                          {feat.limitedXmasOnly ? 'Exklusives Highlight' : 'Empfohlenes Item'}
+                        </div>
+                        <h3 className="text-2xl font-bold text-white leading-tight">{feat.name}</h3>
+                        <p className="text-xs text-[#b8c7d4] leading-relaxed">{feat.description}</p>
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          <span
+                            style={{ color: rarity.color }}
+                            className="text-[10px] font-bold uppercase px-2 py-0.5 bg-[#2a475e]/70 text-white"
+                          >
+                            {rarity.label}
+                          </span>
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 bg-[#2a475e]/70 text-[#66c0f4]">
+                            {feat.type.replace('_', ' ')}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        <div className="flex items-center gap-0.5 w-fit">
+                          {hasDiscount && (
+                            <span className="bg-[#4c6b22] text-[#beee11] font-black text-sm px-2 py-1">
+                              -{XMAS_DISCOUNT_PERCENT}%
+                            </span>
+                          )}
+                          <div className="bg-[#111923] px-2.5 py-1 flex items-center gap-2 font-mono text-xs">
+                            {xmasActive && (
+                              <span className="line-through text-[#738895]">{feat.price}</span>
+                            )}
+                            <span className="font-bold text-white">{effectivePrice} 🪙</span>
+                          </div>
+                        </div>
+
+                        {!owned ? (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleBuy(feat)}
+                              disabled={!canAfford}
+                              className="flex-1 py-2 bg-[#5c7e10] hover:bg-[#75a114] disabled:bg-[#2a475e]/50 disabled:text-[#667887] text-white font-bold text-xs cursor-pointer transition-colors"
+                            >
+                              {canAfford ? `Kaufen · ${effectivePrice} 🪙` : `Zu wenig Coins`}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleCartItem(feat.id)}
+                              className="px-3 py-2 bg-[#2a475e] hover:bg-[#3d6c8e] text-white font-bold text-xs cursor-pointer"
+                              title="In den Warenkorb"
+                            >
+                              {cartIds.includes(feat.id) ? '✓' : '+ 🛒'}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleEquip(feat)}
+                            className="w-full py-2 bg-[#2a475e] hover:bg-[#3d6c8e] text-white font-bold text-xs cursor-pointer"
+                          >
+                            Ausrüsten
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Carousel Dots */}
+              <div className="flex justify-center gap-1.5 pt-1">
+                {featuredItems.map((it, idx) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    onClick={() => setFeaturedIndex(idx)}
+                    className={`h-2 w-4 cursor-pointer transition-colors ${
+                      idx === featuredIndex % featuredItems.length
+                        ? 'bg-[#66c0f4]'
+                        : 'bg-[#2a475e] hover:bg-[#417a9b]'
+                    }`}
+                    aria-label={it.name}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 2. CREATOR BUNDLES (Steam "SPECIAL OFFERS / BUNDLES") */}
+          {bundles.length > 0 && (sectionTab === 'all' || sectionTab === 'cosmetics') && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-white">
+                  Creator-Bundles &amp; Sonderangebote
+                </h2>
+                <Link
+                  href="/dashboard?tab=bundles"
+                  className="text-xs font-bold text-[#66c0f4] hover:text-white"
+                >
+                  + Eigenes Bundle erstellen →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {bundles.map((b) => {
+                  const ownedAll = ownsAllGamesInBundle(b);
+                  const canAfford = balance >= b.priceCoins;
+                  const titles = b.gameIds
+                    .map((id) => gamesList.find((g) => g.id === id)?.title)
+                    .filter(Boolean)
+                    .join(', ');
+                  return (
+                    <div
+                      key={b.id}
+                      className="bg-[#16202d] border border-[#2a475e] hover:border-[#66c0f4]/60 p-4 flex flex-col justify-between gap-4 transition-colors shadow-lg"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase text-[#66c0f4]">
+                          {b.gameIds.length} Spiele · von @{b.creatorUsername}
+                        </div>
+                        <h3 className="text-base font-bold text-white">{b.title}</h3>
+                        <p className="text-xs text-[#8fa3b0] line-clamp-2">{b.description}</p>
+                        {titles && (
+                          <div className="text-[11px] text-[#c7d5e0] truncate">
+                            Enthalten: {titles}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pt-2 border-t border-[#2a475e]/70">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-0.5">
+                            <span className="bg-[#4c6b22] text-[#beee11] font-black text-xs px-1.5 py-0.5">
+                              -{b.discountPercent}%
+                            </span>
+                            <span className="bg-[#111923] text-[#738895] line-through text-[11px] px-2 py-0.5 font-mono">
+                              {b.originalPriceCoins}
+                            </span>
+                            <span className="bg-[#111923] text-white text-xs font-bold px-2 py-0.5 font-mono">
+                              {b.priceCoins} 🪙
+                            </span>
+                          </div>
+                        </div>
+                        {ownedAll ? (
+                          <div className="py-1.5 text-center text-xs font-bold bg-[#2a475e]/50 text-[#beee11]">
+                            In deiner Bibliothek ✓
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleBuyBundle(b)}
+                            disabled={!canAfford || buyingBundleId === b.id}
+                            className="w-full py-2 bg-[#5c7e10] hover:bg-[#75a114] disabled:bg-[#2a475e]/40 disabled:text-[#667887] text-white font-bold text-xs cursor-pointer"
+                          >
+                            {buyingBundleId === b.id ? 'Wird freigeschaltet...' : 'Bundle kaufen'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 3. GLÜCKS-TRUHE (Steam Mystery Box Banner) */}
+          {(sectionTab === 'all' || sectionTab === 'mystery') && (
+            <section className="bg-gradient-to-r from-[#16202d] via-[#1f2e40] to-[#16202d] border border-[#66c0f4]/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+              <div className="space-y-1.5 max-w-xl">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#66c0f4]">
+                  <PackageOpen className="w-3.5 h-3.5" />
+                  <span>Mystery Loot</span>
+                </div>
+                <h2 className="text-xl font-bold text-white">
+                  Die Glücks-Truhe{' '}
+                  {xmasActive ? (
+                    <span className="font-mono text-sm">
+                      <span className="line-through text-[#738895] mr-1.5">100</span>
+                      <span className="text-[#beee11]">50 🪙</span>
+                    </span>
+                  ) : (
+                    <span className="text-sm text-[#66c0f4]">(100 🪙)</span>
+                  )}
+                </h2>
+                <p className="text-xs text-[#b8c7d4]">
+                  Gewinne zufällige Cosmetics oder den +500 🪙 Mega-Jackpot!
+                </p>
+                {boxResult && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#4c6b22]/50 border border-[#a4d007]/50 text-[#beee11] text-xs font-bold">
+                    <span>{boxResult.rewardIcon}</span>
+                    <span>{boxResult.rewardTitle}</span>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleOpenBox}
+                disabled={isOpeningBox || balance < mysteryBoxPrice}
+                className="px-6 py-3 bg-[#5c7e10] hover:bg-[#75a114] disabled:bg-[#2a475e]/40 disabled:text-[#667887] text-white font-bold text-xs uppercase tracking-wider shrink-0 flex items-center gap-2 cursor-pointer"
+              >
+                <Gift className="w-4 h-4" />
+                <span>{isOpeningBox ? 'Öffne...' : `Truhe öffnen (${mysteryBoxPrice} 🪙)`}</span>
+              </button>
+            </section>
+          )}
+
+          {/* 4. MICHCOINS PAKETE */}
+          {(sectionTab === 'all' || sectionTab === 'coins') && (
+            <section className="space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-white">
+                MichCoins-Pakete
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {COIN_PACKS.map((pack) => {
+                  const isBuying = buyingPackId === pack.id;
+                  const totalDisplay = pack.priceDisplay;
+                  return (
+                    <div
+                      key={pack.id}
+                      className="bg-[#16202d] border border-[#2a475e] hover:border-[#66c0f4]/60 p-4 flex flex-col justify-between gap-3 transition-colors"
+                    >
+                      <div className="space-y-1">
+                        <div className="text-[10px] font-bold uppercase text-[#66c0f4]">
+                          Coin-Bundle
+                        </div>
+                        <h3 className="text-sm font-bold text-white">{pack.name}</h3>
+                        <div className="text-2xl font-black text-amber-300 font-mono">
+                          {pack.coins.toLocaleString('de-DE')} 🪙
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleBuyCoinPack(pack)}
+                        disabled={!!buyingPackId}
+                        className="w-full py-2 bg-[#5c7e10] hover:bg-[#75a114] disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {isBuying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                        <span>Kaufen ({totalDisplay})</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 5. STEAM POINTS SHOP (ITEMS CATALOG) */}
+          {(sectionTab === 'all' || sectionTab === 'cosmetics') && (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2a475e] pb-2.5">
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-white">
+                    Punkte-Shop Katalog
+                  </h2>
+                  <p className="text-xs text-[#8fa3b0]">
+                    Ab {CART_BUNDLE_MIN_ITEMS} Items im Warenkorb gibt es automatisch -{CART_BUNDLE_DISCOUNT_PERCENT} % Extra-Rabatt.
+                  </p>
+                </div>
+                <span className="font-mono text-xs font-bold text-[#66c0f4]">
+                  {filteredItems.length} / {catalogItems.length} Items
+                </span>
+              </div>
+
+              {/* Mobile Category Tabs */}
+              <div className="lg:hidden flex gap-1.5 overflow-x-auto pb-1">
+                {[
+                  { id: 'all' as const, label: 'Alle' },
+                  { id: 'frame' as const, label: 'Rahmen' },
+                  { id: 'name_glow' as const, label: 'Namen' },
+                  { id: 'title' as const, label: 'Titel' },
+                  { id: 'profile_effect' as const, label: 'Partikel' },
+                  { id: 'sound_pack' as const, label: 'Sounds' },
+                  { id: 'game_theme' as const, label: 'Themes' },
+                  { id: 'gadget' as const, label: 'Gadgets' },
+                  { id: 'boost' as const, label: 'Boosts' },
+                ].map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setFilter(c.id)}
+                    className={`px-3 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                      filter === c.id
+                        ? 'bg-[#66c0f4] text-[#0e141b]'
+                        : 'bg-[#16202d] text-[#c7d5e0]'
                     }`}
                   >
-                    {r === 'all' ? 'Alle' : r}
+                    {c.label}
                   </button>
                 ))}
               </div>
 
-              <div className="lg:col-span-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setOnlyAffordable((v) => !v)}
-                  className={`px-2.5 py-2 text-[10px] font-black uppercase border-2 cursor-pointer ${
-                    onlyAffordable
-                      ? 'bg-emerald-500 text-black border-black'
-                      : 'bg-black text-zinc-300 border-white/20 hover:border-white'
-                  }`}
-                >
-                  {onlyAffordable ? '✓ Bezahlbar' : 'Bezahlbar'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setOnlyUnowned((v) => !v)}
-                  className={`px-2.5 py-2 text-[10px] font-black uppercase border-2 cursor-pointer ${
-                    onlyUnowned
-                      ? 'bg-sky-400 text-black border-black'
-                      : 'bg-black text-zinc-300 border-white/20 hover:border-white'
-                  }`}
-                >
-                  {onlyUnowned ? '✓ Offen' : 'Nicht im Besitz'}
-                </button>
-              </div>
-            </div>
-
-            {/* Category Tabs with Live Counts */}
-            <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t-2 border-white/10 pb-1">
-              {[
-                { id: 'all' as const, label: 'Alle Items', icon: Sparkles },
-                { id: 'frame' as const, label: 'Avatar-Rahmen', icon: Crown },
-                { id: 'name_glow' as const, label: 'Leucht-Namen', icon: Wand2 },
-                { id: 'title' as const, label: 'Titel', icon: Coins },
-                { id: 'profile_effect' as const, label: 'Partikel', icon: Sparkles },
-                { id: 'sound_pack' as const, label: 'Sounds', icon: Volume2 },
-                { id: 'game_theme' as const, label: 'Spiel-Themes', icon: ShoppingBag },
-                { id: 'gadget' as const, label: 'Gadgets', icon: Tv },
-                { id: 'boost' as const, label: 'Boosts', icon: Rocket },
-              ].map((t) => {
-                const Icon = t.icon;
-                const count =
-                  t.id === 'all'
-                    ? catalogItems.length
-                    : catalogItems.filter((i) => i.type === t.id).length;
-                return (
+              {filteredItems.length === 0 ? (
+                <div className="bg-[#16202d] border border-[#2a475e] p-10 text-center space-y-3">
+                  <p className="text-sm text-white font-bold">Keine Items gefunden.</p>
                   <button
-                    key={t.id}
                     type="button"
-                    onClick={() => setFilter(t.id)}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase border-2 whitespace-nowrap cursor-pointer transition-all ${
-                      filter === t.id
-                        ? 'bg-[#fa5c5c] border-white text-white shadow-[3px_3px_0_0_#fff]'
-                        : 'bg-black border-white/20 text-zinc-300 hover:border-white hover:text-white'
-                    }`}
+                    onClick={() => {
+                      setFilter('all');
+                      setRarityFilter('all');
+                      setShopSearch('');
+                      setOnlyAffordable(false);
+                      setOnlyUnowned(false);
+                    }}
+                    className="px-4 py-2 bg-[#2a475e] hover:bg-[#3d6c8e] text-white text-xs font-bold cursor-pointer"
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{t.label}</span>
-                    <span className={`font-mono text-[10px] px-1.5 py-0.5 ${filter === t.id ? 'bg-black/30' : 'bg-white/10'}`}>
-                      {count}
-                    </span>
+                    Filter zurücksetzen
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {filteredItems.length === 0 ? (
-            <div className="bg-[#0e0e18] border-2 border-white/20 p-10 text-center space-y-3">
-              <p className="text-sm font-black text-white">Keine Shop-Items für diese Filter gefunden.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setFilter('all');
-                  setRarityFilter('all');
-                  setShopSearch('');
-                  setOnlyAffordable(false);
-                  setOnlyUnowned(false);
-                }}
-                className="px-4 py-2 bg-[#facc15] text-black font-black text-xs uppercase border-2 border-black cursor-pointer"
-              >
-                Alle Filter zurücksetzen
-              </button>
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {filteredItems.map((item) => {
-              const isOwned = ownedIds.includes(item.id);
-              const isEquipped =
-                (item.type === 'frame' && equipped.frameId === item.id) ||
-                (item.type === 'title' && equipped.titleId === item.id) ||
-                (item.type === 'name_glow' && equipped.nameGlowId === item.id) ||
-                (item.type === 'profile_effect' && equipped.profileEffectId === item.id) ||
-                (item.type === 'sound_pack' && equipped.soundPackId === item.id);
-              const rarity = RARITY_CONFIG[item.rarity];
-              const effectivePrice = getEffectiveShopPrice(item);
-              const canAfford = balance >= effectivePrice;
-
-              return (
-                <div
-                  key={item.id}
-                  className={`relative rounded-3xl bg-[#181826] border p-6 flex flex-col justify-between gap-5 shadow-xl ${
-                    isEquipped
-                      ? 'border-emerald-400/60'
-                      : xmasActive
-                      ? 'border-red-500/50'
-                      : item.discountBadge
-                      ? 'border-rose-500/40'
-                      : 'border-white/10'
-                  }`}
-                >
-                  {(xmasActive || item.discountBadge) && (
-                    <div className="absolute -top-3 left-5 px-3 py-0.5 rounded-full bg-gradient-to-r from-red-600 to-amber-500 text-white text-[10px] font-black">
-                      {xmasActive ? '🎄 XMAS -50%' : item.discountBadge}
-                    </div>
-                  )}
-
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span
-                        style={{ color: rarity.color }}
-                        className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border ${rarity.bg} ${rarity.border}`}
-                      >
-                        {rarity.label}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {xmasActive && (
-                          <span className="text-[11px] font-bold text-zinc-500 line-through">
-                            {item.price}
-                          </span>
-                        )}
-                        <span className="text-xs font-black text-amber-300 bg-amber-400/10 border border-amber-400/20 px-2.5 py-0.5 rounded-full">
-                          {effectivePrice} 🪙
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="h-24 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-center p-4 overflow-hidden">
-                      {item.type === 'frame' && (
-                        <div className={`w-16 h-16 rounded-full bg-[#222234] flex items-center justify-center text-2xl ${item.frameClass}`}>
-                          {item.icon}
-                        </div>
-                      )}
-                      {item.type === 'name_glow' && (
-                        <span className={`text-xl font-black ${item.glowClass || 'text-white'}`}>@DeinName</span>
-                      )}
-                      {item.type === 'title' && (
-                        <span
-                          style={{
-                            color: item.badgeColor || '#fff',
-                            borderColor: `${item.badgeColor || '#fff'}50`,
-                            backgroundColor: `${item.badgeColor || '#fff'}15`,
-                          }}
-                          className="px-4 py-1.5 rounded-full border font-extrabold text-sm flex items-center gap-2"
-                        >
-                          <span>{item.icon}</span>
-                          <span>{item.name}</span>
-                        </span>
-                      )}
-                      {item.type === 'game_theme' && (
-                        <div
-                          style={{
-                            backgroundColor: item.previewBg || '#12121d',
-                            borderColor: item.previewAccent || '#38bdf8',
-                          }}
-                          className="w-full h-full rounded-xl border-2 flex items-center justify-center gap-2 px-3"
-                        >
-                          <span className="text-xl">{item.icon}</span>
-                          <span style={{ color: item.previewAccent || '#fff' }} className="text-xs font-black">
-                            SPIEL-HINTERGRUND
-                          </span>
-                        </div>
-                      )}
-                      {item.type === 'gadget' && (
-                        <span className="text-2xl">{item.icon}</span>
-                      )}
-                      {item.type === 'boost' && (
-                        <span className="px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-black font-black text-xs">
-                          🚀 24h SPOTLIGHT
-                        </span>
-                      )}
-                      {item.type === 'profile_effect' && (
-                        <div className="relative w-full h-full rounded-xl bg-[#11111e] border border-white/10 flex items-center justify-center overflow-hidden">
-                          <ProfileParticlesOverlay effectKind={item.effectKind} />
-                          <span className="relative z-10 text-xs font-black text-white px-3 py-1 rounded-full bg-black/55 border border-white/15">
-                            {item.icon} LIVE-PARTIKEL
-                          </span>
-                        </div>
-                      )}
-                      {item.type === 'sound_pack' && (
-                        <button
-                          type="button"
-                          onClick={() => playCoinSound(item.soundPackId)}
-                          className="px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/35 text-purple-100 font-black text-xs flex items-center gap-2 cursor-pointer transition-all"
-                        >
-                          <Volume2 className="w-4 h-4 text-purple-300" />
-                          <span>{item.icon} Sound anhören</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div>
-                      <h3 className="font-black text-white text-base">{item.name}</h3>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{item.description}</p>
-                    </div>
-                  </div>
-
-                  {item.type === 'boost' ? (
-                    <div className="pt-2 border-t border-white/10 space-y-2">
-                      <select
-                        value={selectedBoostSlug}
-                        onChange={(e) => setSelectedBoostSlug(e.target.value)}
-                        className="w-full bg-[#11111a] border border-white/15 rounded-xl px-3 py-2 text-xs text-white"
-                      >
-                        {gamesList.map((g) => (
-                          <option key={g.id} value={g.slug}>
-                            {g.title}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleBuy(item)}
-                        disabled={!canAfford || boostedSlugs.includes(selectedBoostSlug)}
-                        className="w-full py-2.5 rounded-xl font-black text-xs bg-amber-400 hover:bg-amber-300 text-black cursor-pointer disabled:opacity-40"
-                      >
-                        {boostedSlugs.includes(selectedBoostSlug) ? 'Bereits geboostet ✓' : `Spiel boosten (${effectivePrice} 🪙)`}
-                      </button>
-                    </div>
-                  ) : !isOwned ? (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleBuy(item)}
-                        disabled={!canAfford}
-                        className={`flex-1 py-2.5 rounded-xl font-extrabold text-xs cursor-pointer ${
-                          canAfford
-                            ? 'bg-[#fa5c5c] hover:bg-[#e04848] text-white'
-                            : 'bg-white/5 text-zinc-500 border border-white/10 cursor-not-allowed'
-                        }`}
-                      >
-                        {canAfford ? `Kaufen · ${effectivePrice} 🪙` : `Zu wenig (${effectivePrice} 🪙)`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleCartItem(item.id)}
-                        title="In den Warenkorb (ab 3 Items -15 % Extra-Rabatt)"
-                        className={`px-3 py-2.5 rounded-xl font-black text-xs border-2 cursor-pointer shrink-0 transition-all ${
-                          cartIds.includes(item.id)
-                            ? 'bg-emerald-500 text-black border-emerald-300'
-                            : 'bg-black/60 text-zinc-200 border-white/20 hover:border-[#facc15] hover:text-[#facc15]'
-                        }`}
-                      >
-                        {cartIds.includes(item.id) ? '✓ Korb' : '+ 🛒'}
-                      </button>
-                    </div>
-                  ) : item.type === 'game_theme' ? (
-                    <Link
-                      href="/dashboard"
-                      className="w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Freigeschaltet · Im Editor nutzen →</span>
-                    </Link>
-                  ) : item.type === 'gadget' ? (
-                    <div className="w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                      <Check className="w-4 h-4" />
-                      <span>Freigeschaltet ✓</span>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleEquip(item)}
-                      disabled={isEquipped}
-                      className={`w-full py-2.5 rounded-xl font-extrabold text-xs cursor-pointer ${
-                        isEquipped
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-white/10 hover:bg-white/20 text-white'
-                      }`}
-                    >
-                      {isEquipped ? '✓ Ausgerüstet' : 'Ausrüsten'}
-                    </button>
-                  )}
                 </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredItems.map((item) => {
+                    const isOwned = ownedIds.includes(item.id);
+                    const isEquipped =
+                      (item.type === 'frame' && equipped.frameId === item.id) ||
+                      (item.type === 'title' && equipped.titleId === item.id) ||
+                      (item.type === 'name_glow' && equipped.nameGlowId === item.id) ||
+                      (item.type === 'profile_effect' && equipped.profileEffectId === item.id) ||
+                      (item.type === 'sound_pack' && equipped.soundPackId === item.id);
+                    const rarity = RARITY_CONFIG[item.rarity];
+                    const effectivePrice = getEffectiveShopPrice(item);
+                    const canAfford = balance >= effectivePrice;
+                    const inCart = cartIds.includes(item.id);
 
-      {/* Floating Cart Button */}
-      {cartPricing.items.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setCartOpen(true)}
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 px-5 py-3.5 bg-[#facc15] hover:bg-amber-300 text-black border-[3px] border-black shadow-[6px_6px_0_0_#fa5c5c] font-black uppercase tracking-wider text-xs cursor-pointer"
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>Warenkorb ({cartPricing.items.length})</span>
-          <span className="font-mono bg-black text-[#facc15] px-2 py-0.5">
-            {cartPricing.total} 🪙
-          </span>
-          {cartPricing.discountPercent > 0 && (
-            <span className="bg-red-600 text-white px-2 py-0.5 text-[10px]">
-              -{cartPricing.discountPercent}%
-            </span>
+                    return (
+                      <div
+                        key={item.id}
+                        className={`bg-[#16202d] border hover:border-[#66c0f4] flex flex-col justify-between transition-all shadow-md ${
+                          isEquipped ? 'border-[#a4d007]' : 'border-[#2a475e]'
+                        }`}
+                      >
+                        <div>
+                          {renderItemPreview(item)}
+                          <div className="p-3.5 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                style={{ color: rarity.color }}
+                                className="text-[10px] font-bold uppercase"
+                              >
+                                {rarity.label}
+                              </span>
+                              {xmasActive && (
+                                <span className="bg-[#4c6b22] text-[#beee11] text-[10px] font-black px-1.5 py-0.5">
+                                  -50%
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-sm font-bold text-white leading-snug">
+                              {item.name}
+                            </h3>
+                            <p className="text-[11px] text-[#8fa3b0] line-clamp-2">
+                              {item.description}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="px-3.5 pb-3.5 pt-2 border-t border-[#2a475e]/60 space-y-2">
+                          {item.type === 'boost' ? (
+                            <>
+                              <select
+                                value={selectedBoostSlug}
+                                onChange={(e) => setSelectedBoostSlug(e.target.value)}
+                                className="w-full bg-[#0f1722] border border-[#2a475e] px-2 py-1.5 text-xs text-white"
+                              >
+                                {gamesList.map((g) => (
+                                  <option key={g.id} value={g.slug}>
+                                    {g.title}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => handleBuy(item)}
+                                disabled={!canAfford || boostedSlugs.includes(selectedBoostSlug)}
+                                className="w-full py-2 bg-[#5c7e10] hover:bg-[#75a114] disabled:bg-[#2a475e]/40 text-white font-bold text-xs cursor-pointer"
+                              >
+                                {boostedSlugs.includes(selectedBoostSlug)
+                                  ? 'Bereits geboostet ✓'
+                                  : `Boosten · ${effectivePrice} 🪙`}
+                              </button>
+                            </>
+                          ) : !isOwned ? (
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="bg-[#111923] px-2 py-1 font-mono text-xs flex items-center gap-1.5">
+                                {xmasActive && (
+                                  <span className="line-through text-[#738895] text-[10px]">
+                                    {item.price}
+                                  </span>
+                                )}
+                                <span className="font-bold text-white">{effectivePrice} 🪙</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCartItem(item.id)}
+                                  className={`px-2 py-1.5 text-[11px] font-bold cursor-pointer ${
+                                    inCart
+                                      ? 'bg-[#4c6b22] text-[#beee11]'
+                                      : 'bg-[#2a475e] hover:bg-[#3d6c8e] text-white'
+                                  }`}
+                                  title="In den Warenkorb"
+                                >
+                                  {inCart ? '✓' : '+🛒'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleBuy(item)}
+                                  disabled={!canAfford}
+                                  className="px-2.5 py-1.5 bg-[#5c7e10] hover:bg-[#75a114] disabled:bg-[#2a475e]/40 disabled:text-[#667887] text-white font-bold text-[11px] cursor-pointer"
+                                >
+                                  Kaufen
+                                </button>
+                              </div>
+                            </div>
+                          ) : item.type === 'game_theme' ? (
+                            <Link
+                              href="/dashboard"
+                              className="block py-1.5 text-center text-xs font-bold bg-[#2a475e]/60 text-[#beee11]"
+                            >
+                              Freigeschaltet · Editor →
+                            </Link>
+                          ) : item.type === 'gadget' ? (
+                            <div className="py-1.5 text-center text-xs font-bold bg-[#2a475e]/60 text-[#beee11]">
+                              Freigeschaltet ✓
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleEquip(item)}
+                              disabled={isEquipped}
+                              className={`w-full py-1.5 text-xs font-bold cursor-pointer ${
+                                isEquipped
+                                  ? 'bg-[#4c6b22]/60 text-[#beee11]'
+                                  : 'bg-[#2a475e] hover:bg-[#3d6c8e] text-white'
+                              }`}
+                            >
+                              {isEquipped ? '✓ Ausgerüstet' : 'Ausrüsten'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           )}
-        </button>
-      )}
+        </main>
+      </div>
 
-      {/* Shopping Cart Drawer / Modal */}
+      {/* STEAM CART MODAL */}
       {cartOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setCartOpen(false)}
         >
           <div
-            className="w-full max-w-lg bg-[#0f0f1a] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#fa5c5c] p-6 space-y-5"
+            className="w-full max-w-lg bg-[#1b2838] border border-[#66c0f4]/50 shadow-2xl p-6 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b-2 border-white/15 pb-3">
+            <div className="flex items-center justify-between border-b border-[#2a475e] pb-3">
               <div>
-                <h3 className="text-xl font-black uppercase text-white flex items-center gap-2">
-                  <span>🛒 Warenkorb</span>
-                  <span className="text-xs px-2 py-0.5 bg-[#facc15] text-black">
-                    {cartPricing.items.length}
-                  </span>
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <ShoppingCart className="w-5 h-5 text-[#66c0f4]" />
+                  <span>Dein Warenkorb ({cartPricing.items.length})</span>
                 </h3>
-                <p className="text-[11px] font-bold text-amber-300 mt-0.5">
+                <p className="text-xs text-[#66c0f4] mt-0.5">
                   {cartPricing.items.length >= CART_BUNDLE_MIN_ITEMS
-                    ? `✓ Bundle-Rabatt aktiv! Du sparst -${CART_BUNDLE_DISCOUNT_PERCENT} % (-${cartPricing.discountAmount} 🪙)!`
-                    : `Noch ${CART_BUNDLE_MIN_ITEMS - cartPricing.items.length} Item(s) hinzufügen für -${CART_BUNDLE_DISCOUNT_PERCENT} % Extra-Rabatt!`}
+                    ? `Bundle-Rabatt aktiv! -${CART_BUNDLE_DISCOUNT_PERCENT}% (-${cartPricing.discountAmount} 🪙)`
+                    : `Noch ${CART_BUNDLE_MIN_ITEMS - cartPricing.items.length} Item(s) für -${CART_BUNDLE_DISCOUNT_PERCENT}% Extra-Rabatt`}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white font-black text-sm border border-white/20 cursor-pointer"
+                className="px-2.5 py-1 bg-[#2a475e] hover:bg-[#3d6c8e] text-white font-bold text-xs cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            {/* Discount Progress Bar */}
-            <div className="w-full h-2.5 bg-black border border-white/20 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-[#fa5c5c] to-emerald-400 transition-all"
-                style={{
-                  width: `${Math.min(100, (cartPricing.items.length / CART_BUNDLE_MIN_ITEMS) * 100)}%`,
-                }}
-              />
-            </div>
-
             {cartPricing.items.length === 0 ? (
-              <p className="text-sm text-zinc-400 text-center py-6">Dein Warenkorb ist leer.</p>
+              <p className="text-sm text-[#8fa3b0] text-center py-8">Dein Warenkorb ist leer.</p>
             ) : (
               <>
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {cartPricing.items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 bg-black/50 border border-white/15 p-3"
+                      className="flex items-center justify-between gap-3 bg-[#16202d] border border-[#2a475e] p-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="text-xl">{item.icon}</span>
                         <div className="min-w-0">
-                          <div className="text-xs font-black text-white truncate">{item.name}</div>
-                          <div className="text-[10px] text-amber-300 font-mono font-bold">
+                          <div className="text-xs font-bold text-white truncate">{item.name}</div>
+                          <div className="text-[11px] text-[#66c0f4] font-mono">
                             {getEffectiveShopPrice(item)} 🪙
                           </div>
                         </div>
@@ -1530,7 +1336,7 @@ export default function MichShopPage() {
                       <button
                         type="button"
                         onClick={() => toggleCartItem(item.id)}
-                        className="px-2 py-1 text-xs font-black text-red-300 hover:bg-red-500/20 border border-red-400/30 cursor-pointer"
+                        className="text-xs text-[#8fa3b0] hover:text-white underline cursor-pointer"
                       >
                         Entfernen
                       </button>
@@ -1538,23 +1344,20 @@ export default function MichShopPage() {
                   ))}
                 </div>
 
-                <div className="border-t-2 border-white/15 pt-3 space-y-1.5 font-mono text-xs">
-                  <div className="flex justify-between text-zinc-400">
+                <div className="bg-[#16202d] border border-[#2a475e] p-4 space-y-1.5 font-mono text-xs">
+                  <div className="flex justify-between text-[#8fa3b0]">
                     <span>Zwischensumme</span>
                     <span>{cartPricing.subtotal} 🪙</span>
                   </div>
                   {cartPricing.discountAmount > 0 && (
-                    <div className="flex justify-between text-emerald-300 font-black">
+                    <div className="flex justify-between text-[#beee11] font-bold">
                       <span>Bundle-Rabatt (-{cartPricing.discountPercent}%)</span>
                       <span>-{cartPricing.discountAmount} 🪙</span>
                     </div>
                   )}
-                  <div className="flex justify-between items-baseline text-base font-black text-white pt-1">
+                  <div className="flex justify-between items-baseline text-base font-black text-white pt-1.5 border-t border-[#2a475e]">
                     <span>Gesamt</span>
-                    <span className="text-[#facc15]">{cartPricing.total} 🪙</span>
-                  </div>
-                  <div className="text-[11px] text-zinc-400">
-                    Dein Wallet: <strong className={balance >= cartPricing.total ? 'text-emerald-300' : 'text-red-300'}>{balance.toLocaleString('de-DE')} 🪙</strong>
+                    <span>{cartPricing.total} 🪙</span>
                   </div>
                 </div>
 
@@ -1562,7 +1365,7 @@ export default function MichShopPage() {
                   <button
                     type="button"
                     onClick={clearCart}
-                    className="px-4 py-3 bg-white/10 hover:bg-white/20 text-zinc-200 font-black text-xs uppercase border-2 border-white/20 cursor-pointer"
+                    className="px-4 py-2.5 bg-[#2a475e] hover:bg-[#3d6c8e] text-white text-xs font-bold cursor-pointer"
                   >
                     Leeren
                   </button>
@@ -1570,7 +1373,7 @@ export default function MichShopPage() {
                     type="button"
                     onClick={handleCheckoutCart}
                     disabled={balance < cartPricing.total}
-                    className="flex-1 py-3 bg-[#facc15] hover:bg-amber-300 disabled:bg-white/10 disabled:text-zinc-500 text-black font-black uppercase tracking-wider text-xs border-2 border-black shadow-[4px_4px_0_0_#fff] cursor-pointer disabled:cursor-not-allowed"
+                    className="flex-1 py-2.5 bg-[#5c7e10] hover:bg-[#75a114] disabled:bg-[#2a475e]/40 disabled:text-[#667887] text-white font-bold text-xs uppercase tracking-wider cursor-pointer"
                   >
                     {balance >= cartPricing.total
                       ? `Alle kaufen · ${cartPricing.total} 🪙`
