@@ -15,21 +15,19 @@ import {
   User,
   LogOut,
   Search,
-  Settings,
   Trophy,
   Crown,
   Zap,
-  Newspaper,
   ChevronDown,
   Menu,
   X,
-  ShoppingBag,
-  Gift,
-  Sparkles,
-  Bot,
   LayoutDashboard,
   ShieldCheck,
   Users,
+  ShoppingBag,
+  Sparkles,
+  Bot,
+  Newspaper,
 } from 'lucide-react';
 import { fetchFriendsOverview, fetchMyDirectGifts } from '@/lib/friendsStore';
 import TrophyModal from '@/components/TrophyModal';
@@ -46,6 +44,20 @@ import { isPremiumUser } from '@/lib/premiumStore';
 
 const GENRE_LINKS = ['Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
 
+const MORE_PLAY_LINKS = [
+  { href: '/replay', icon: '📊', title: 'Replay 2026', desc: 'Dein Jahresrückblick' },
+  { href: '/advent', icon: '🎄', title: 'Adventskalender', desc: '24 Türchen & Geschenke' },
+  { href: '/news', icon: '📰', title: 'News & Roadmap', desc: 'Updates & Live-Reaktionen' },
+  { href: '/friends', icon: '🤝', title: 'Freunde & Geschenke', desc: 'Anfragen & Direkt-Gifts' },
+];
+
+const MORE_CREATOR_LINKS = [
+  { href: '/ai-studio', icon: '🤖', title: 'Creative KI 2.0', desc: '8 Genres & Live-Remix' },
+  { href: '/assets', icon: '🧩', title: 'Dev-Assets', desc: 'Sprites & Templates' },
+  { href: '/creator-code', icon: '💸', title: 'Creator-Code', desc: 'Bis zu 100 % Anteil' },
+  { href: '/rules', icon: '🛡️', title: 'Regelwerk', desc: 'Sicherheit & Auto-Check' },
+];
+
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
@@ -59,19 +71,19 @@ export default function Navbar() {
   const [xpBoostActive, setXpBoostActive] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isTrophyModalOpen, setIsTrophyModalOpen] = useState(false);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [socialBadgeCount, setSocialBadgeCount] = useState(0);
 
-  const categoriesRef = useRef<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const isRestoringRef = useRef(false);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const supabase = createClient();
 
   useEffect(() => {
-    setIsCategoriesOpen(false);
+    setIsMoreOpen(false);
     setIsUserMenuOpen(false);
     setIsMobileMenuOpen(false);
   }, [pathname]);
@@ -79,8 +91,8 @@ export default function Navbar() {
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (categoriesRef.current && !categoriesRef.current.contains(target)) {
-        setIsCategoriesOpen(false);
+      if (moreRef.current && !moreRef.current.contains(target)) {
+        setIsMoreOpen(false);
       }
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setIsUserMenuOpen(false);
@@ -213,546 +225,387 @@ export default function Navbar() {
     return pathname?.startsWith(href);
   };
 
+  const isMoreRouteActive = [...MORE_PLAY_LINKS, ...MORE_CREATOR_LINKS].some((l) =>
+    pathname?.startsWith(l.href)
+  );
+
   return (
-    <header className="sticky top-0 z-50 bg-[#080810]/85 backdrop-blur-2xl border-b border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.45)] text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-        {/* Left: Brand + Modern Pill Nav */}
-        <div className="flex items-center gap-4 lg:gap-5 shrink-0">
+    <>
+      <header className="sticky top-0 z-50 bg-[#090910]/95 backdrop-blur-xl border-b-[3px] border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.55)] text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          {/* LEFT: Brand */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#fa5c5c] to-[#ff857a] flex items-center justify-center text-white shadow-lg shadow-[#fa5c5c]/25 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 bg-[#fa5c5c] border-2 border-white shadow-[3px_3px_0_0_#facc15] flex items-center justify-center text-white group-hover:-translate-y-0.5 transition-transform">
               <Gamepad2 className="w-5 h-5" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-black text-lg leading-none tracking-tight text-white">
-                mich<span className="text-[#fa5c5c]">.io</span>
+            <div className="flex flex-col leading-none">
+              <span className="font-black text-lg tracking-tighter text-white uppercase">
+                mich<span className="text-[#facc15]">.io</span>
               </span>
-              <span className="text-[10px] text-sky-200/80 mt-0.5 font-bold tracking-wide whitespace-nowrap">
-                ❄️ winter edition
+              <span className="font-mono text-[9px] font-black text-sky-300 tracking-widest uppercase mt-0.5">
+                ARCADE 2026
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1 bg-white/[0.04] border border-white/10 rounded-2xl p-1">
-            <Link
-              href="/"
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/')
-                  ? 'bg-white/15 text-white shadow-sm'
-                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
-              }`}
-            >
-              Entdecken
-            </Link>
+          {/* CENTER: Clean Primary Nav (Desktop) */}
+          <nav className="hidden lg:flex items-center gap-1 bg-black/50 border-2 border-white/15 p-1">
+            {[
+              { href: '/', label: 'Entdecken', activeClass: 'bg-white text-black' },
+              { href: '/library', label: 'Bibliothek', activeClass: 'bg-[#38bdf8] text-black' },
+              { href: '/shop', label: 'Shop', activeClass: 'bg-[#facc15] text-black' },
+              { href: '/pass', label: 'Pass', activeClass: 'bg-[#fa5c5c] text-white' },
+            ].map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`px-3.5 py-1.5 text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                    active
+                      ? `${item.activeClass} shadow-[2px_2px_0_0_rgba(255,255,255,0.25)]`
+                      : 'text-zinc-300 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
 
-            <div ref={categoriesRef} className="relative">
+            {/* Mega Dropdown: Mehr */}
+            <div ref={moreRef} className="relative">
               <button
                 type="button"
-                onClick={() => setIsCategoriesOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                  isCategoriesOpen
-                    ? 'bg-white/15 text-white'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'
+                onClick={() => setIsMoreOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                  isMoreOpen || isMoreRouteActive
+                    ? 'bg-white/15 text-[#facc15]'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <span>Kategorien</span>
+                <span>Mehr</span>
+                {socialBadgeCount > 0 && (
+                  <span className="px-1.5 py-0.2 bg-[#fa5c5c] text-white text-[10px] font-black leading-tight">
+                    {socialBadgeCount}
+                  </span>
+                )}
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${
-                    isCategoriesOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3.5 h-3.5 transition-transform ${isMoreOpen ? 'rotate-180' : ''}`}
                 />
               </button>
 
-              {isCategoriesOpen && (
-                <div className="absolute left-0 top-full mt-2 w-60 rounded-2xl bg-[#12121e]/98 backdrop-blur-xl border border-white/12 shadow-2xl p-2.5 z-50">
-                  <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-500">
-                    Genres
+              {isMoreOpen && (
+                <div className="absolute left-0 top-full mt-3 w-[540px] bg-[#0e0e18] border-[3px] border-white shadow-[10px_10px_0_0_#facc15] p-5 space-y-4 z-50">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <div className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[#facc15] px-2 pb-1">
+                        // SPIELEN &amp; EVENTS
+                      </div>
+                      {MORE_PLAY_LINKS.map((l) => (
+                        <Link
+                          key={l.href}
+                          href={l.href}
+                          className="flex items-start gap-2.5 p-2 hover:bg-white/10 border border-transparent hover:border-white/20 transition-all"
+                        >
+                          <span className="text-lg leading-none mt-0.5">{l.icon}</span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-black text-white flex items-center gap-1.5">
+                              <span>{l.title}</span>
+                              {l.href === '/friends' && socialBadgeCount > 0 && (
+                                <span className="px-1.5 bg-[#fa5c5c] text-white text-[9px]">
+                                  {socialBadgeCount}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[10px] text-zinc-400">{l.desc}</div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[#38bdf8] px-2 pb-1">
+                        // CREATOR &amp; TOOLS
+                      </div>
+                      {MORE_CREATOR_LINKS.map((l) => (
+                        <Link
+                          key={l.href}
+                          href={l.href}
+                          className="flex items-start gap-2.5 p-2 hover:bg-white/10 border border-transparent hover:border-white/20 transition-all"
+                        >
+                          <span className="text-lg leading-none mt-0.5">{l.icon}</span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-black text-white">{l.title}</div>
+                            <div className="text-[10px] text-zinc-400">{l.desc}</div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-1">
+
+                  {/* Quick Genres Strip */}
+                  <div className="pt-3 border-t-2 border-white/10 flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[10px] font-black uppercase text-zinc-500 mr-1">
+                      GENRES:
+                    </span>
                     {GENRE_LINKS.map((genre) => (
                       <Link
                         key={genre}
                         href={`/?genre=${encodeURIComponent(genre)}`}
-                        onClick={() => setIsCategoriesOpen(false)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+                        className="px-2.5 py-1 bg-black border border-white/20 hover:border-[#facc15] hover:text-[#facc15] text-[10px] font-black uppercase text-zinc-300"
                       >
                         {genre}
                       </Link>
                     ))}
                   </div>
-                  <div className="my-2 border-t border-white/10" />
-                  <Link
-                    href="/assets"
-                    onClick={() => setIsCategoriesOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-300 hover:text-white hover:bg-indigo-500/15 transition-colors"
-                  >
-                    <span>🧩</span>
-                    <span>Asset- &amp; Template-Shop</span>
-                  </Link>
-                  <Link
-                    href="/gift"
-                    onClick={() => setIsCategoriesOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-pink-300 hover:text-white hover:bg-pink-500/15 transition-colors"
-                  >
-                    <Gift className="w-3.5 h-3.5" />
-                    <span>Geschenke &amp; Codes</span>
-                  </Link>
                 </div>
               )}
             </div>
-
-            <Link
-              href="/shop"
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/shop')
-                  ? 'bg-amber-400/20 text-amber-200 border border-amber-400/30'
-                  : 'text-zinc-400 hover:text-amber-300 hover:bg-white/[0.06]'
-              }`}
-            >
-              Shop
-            </Link>
-
-            <Link
-              href="/pass"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black transition-all whitespace-nowrap ${
-                isActive('/pass')
-                  ? 'bg-[#facc15] text-black border border-black'
-                  : 'text-amber-300 hover:text-amber-200 hover:bg-amber-400/10'
-              }`}
-            >
-              <span>🏅</span>
-              <span>Pass</span>
-            </Link>
-
-            <Link
-              href="/library"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/library')
-                  ? 'bg-sky-400/20 text-sky-200 border border-sky-400/35'
-                  : 'text-sky-300 hover:text-sky-200 hover:bg-sky-400/10'
-              }`}
-            >
-              <span>📚</span>
-              <span>Bibliothek</span>
-            </Link>
-
-            <Link
-              href="/replay"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black transition-all whitespace-nowrap ${
-                isActive('/replay')
-                  ? 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40'
-                  : 'text-fuchsia-300 hover:text-fuchsia-200 hover:bg-fuchsia-500/10'
-              }`}
-            >
-              <span>📊</span>
-              <span>Replay 26</span>
-            </Link>
-
-            <Link
-              href="/ai-studio"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/ai-studio')
-                  ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/35'
-                  : 'text-indigo-300 hover:text-indigo-200 hover:bg-indigo-500/10'
-              }`}
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>Creative KI</span>
-            </Link>
-
-            <Link
-              href="/advent"
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/advent')
-                  ? 'bg-red-500/20 text-red-200 border border-red-400/30'
-                  : 'text-red-300/90 hover:text-red-200 hover:bg-red-500/10'
-              }`}
-            >
-              <span>🎄</span>
-              <span>Advent</span>
-            </Link>
-
-            <Link
-              href="/news"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/news')
-                  ? 'bg-white/15 text-amber-200'
-                  : 'text-zinc-400 hover:text-amber-200 hover:bg-white/[0.06]'
-              }`}
-            >
-              <Newspaper className="w-3.5 h-3.5 text-amber-400" />
-              <span>News</span>
-            </Link>
-
-            <Link
-              href="/rules"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/rules')
-                  ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
-                  : 'text-zinc-400 hover:text-emerald-300 hover:bg-white/[0.06]'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Regeln</span>
-            </Link>
-
-            <Link
-              href="/friends"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isActive('/friends')
-                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/30'
-                  : 'text-zinc-400 hover:text-sky-300 hover:bg-white/[0.06]'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5 text-sky-400" />
-              <span>Freunde</span>
-              {socialBadgeCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-pink-500 text-white text-[10px] font-black">
-                  {socialBadgeCount}
-                </span>
-              )}
-            </Link>
           </nav>
-        </div>
 
-        {/* Center: Search */}
-        <form onSubmit={handleSearch} className="flex-1 max-w-xs xl:max-w-sm hidden md:block">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Spiele, Genres oder Creators..."
-              className="w-full bg-white/[0.05] hover:bg-white/[0.08] focus:bg-[#12121e] text-xs text-white placeholder-zinc-400 pl-8 pr-3 py-2 rounded-xl border border-white/10 focus:outline-none focus:border-[#fa5c5c] transition-all"
-            />
-          </div>
-        </form>
+          {/* RIGHT: Search, Wallet, Level, Upload, Account */}
+          <div className="flex items-center gap-2 shrink-0">
+            <form onSubmit={handleSearch} className="hidden xl:flex items-center relative">
+              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Spiel suchen..."
+                className="w-40 focus:w-52 transition-all pl-8 pr-2.5 py-1.5 bg-black border-2 border-white/15 focus:border-[#facc15] text-xs font-bold text-white outline-none placeholder:text-zinc-500"
+              />
+            </form>
 
-        {/* Right: Wallet, Trophies, Upload, User */}
-        <div className="flex items-center gap-2 shrink-0">
-          <PwaInstallButton />
-
-          <Link
-            href="/shop"
-            title="Zum MichCoins-Shop"
-            className="hidden sm:inline-flex items-center gap-1.5 bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/25 px-2.5 py-1.5 rounded-xl text-xs font-black text-amber-300 transition-colors"
-          >
-            <span>🪙</span>
-            <span>{coins.toLocaleString('de-DE')}</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setIsTrophyModalOpen(true)}
-            title="Trophäen & Level"
-            className="hidden sm:inline-flex items-center gap-1.5 bg-white/[0.05] hover:bg-white/10 border border-white/10 px-2.5 py-1.5 rounded-xl text-xs font-bold text-amber-300 transition-colors cursor-pointer"
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Lv.{trophyStats.level}</span>
-            {xpBoostActive && <Zap className="w-3 h-3 text-emerald-400" />}
-          </button>
-
-          <Link
-            href="/dashboard/upload"
-            className="hidden sm:inline-flex items-center gap-1.5 bg-[#fa5c5c] hover:bg-[#e54b4b] text-white px-3.5 py-1.5 rounded-xl text-xs font-black shadow-md shadow-[#fa5c5c]/20 transition-all whitespace-nowrap"
-          >
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span>Upload</span>
-          </Link>
-
-          {user ? (
-            <div ref={userMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 transition-all cursor-pointer"
-              >
-                <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center overflow-hidden text-xs font-black text-white bg-gradient-to-tr from-[#fa5c5c] to-amber-500 ${
-                    equippedFrame?.previewClass || ''
-                  }`}
-                >
-                  {profile?.avatar_url ? (
-                    <img
-                      src={profile.avatar_url}
-                      alt={displayName || 'Avatar'}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    (displayName || 'U').slice(0, 1).toUpperCase()
-                  )}
-                </div>
-                <span
-                  className={`hidden xl:inline text-xs font-bold max-w-[90px] truncate ${
-                    equippedGlow?.previewClass || 'text-zinc-200'
-                  }`}
-                >
-                  {displayName}
-                </span>
-                {isPremium && <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
-              </button>
-
-              {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-[#12121e]/98 backdrop-blur-xl border border-white/12 shadow-2xl p-2 z-50">
-                  <div className="px-3 py-2 border-b border-white/10 mb-1.5">
-                    <div className="text-xs font-black text-white truncate">{displayName}</div>
-                    <div className="text-[11px] text-zinc-400 truncate">@{username}</div>
-                  </div>
-
-                  {username && (
-                    <Link
-                      href={`/creator/${username}`}
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                    >
-                      <User className="w-4 h-4 text-[#fa5c5c]" />
-                      <span>Mein Profil</span>
-                    </Link>
-                  )}
-
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <LayoutDashboard className="w-4 h-4 text-sky-400" />
-                    <span>Creator-Dashboard</span>
-                  </Link>
-
-                  <Link
-                    href="/creator-code"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-pink-300 hover:text-pink-200 hover:bg-pink-500/10 transition-colors"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Creator-Code Dashboard</span>
-                  </Link>
-
-                  <Link
-                    href="/dashboard/profile"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <Settings className="w-4 h-4 text-zinc-400" />
-                    <span>Profil &amp; Einstellungen</span>
-                  </Link>
-
-                  <Link
-                    href="/gift"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    <Gift className="w-4 h-4 text-pink-400" />
-                    <span>Geschenke &amp; Postfach</span>
-                  </Link>
-
-                  <Link
-                    href="/friends"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition-colors"
-                  >
-                    <Users className="w-4 h-4 text-sky-400" />
-                    <span>Freunde ({socialBadgeCount > 0 ? `${socialBadgeCount} neu` : 'Liste'})</span>
-                  </Link>
-
-                  <Link
-                    href="/premium"
-                    onClick={() => setIsUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 transition-colors"
-                  >
-                    <Crown className="w-4 h-4" />
-                    <span>{isPremium ? 'PRO Status verwalten' : 'mich.io PRO holen'}</span>
-                  </Link>
-
-                  <div className="my-1.5 border-t border-white/10" />
-
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>Abmelden</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <Link
-              href="/auth"
-              className="text-xs font-black text-white bg-white/10 hover:bg-white/15 border border-white/12 px-3.5 py-2 rounded-xl transition-colors whitespace-nowrap"
-            >
-              Anmelden
-            </Link>
-          )}
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            aria-label="Menü öffnen"
-            className="lg:hidden p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/10 text-zinc-200 cursor-pointer"
-          >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Drawer */}
-      {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#0b0b14]/98 backdrop-blur-2xl px-4 py-4 space-y-4">
-          <form onSubmit={handleSearch} className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Spiele, Genres oder Creators suchen..."
-              className="w-full bg-white/[0.05] text-sm text-white placeholder-zinc-400 pl-9 pr-4 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-[#fa5c5c]"
-            />
-          </form>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href="/"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-bold text-white"
-            >
-              🎮 Entdecken
-            </Link>
+            {/* Coins Pill */}
             <Link
               href="/shop"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/25 text-xs font-bold text-amber-300 flex items-center gap-1.5"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black border-2 border-[#facc15]/60 hover:border-[#facc15] text-[#facc15] font-mono text-xs font-black transition-all"
+              title="MichCoins Wallet & Shop"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Shop ({coins} 🪙)</span>
+              <span>🪙</span>
+              <span className="tabular-nums">{coins.toLocaleString('de-DE')}</span>
             </Link>
-            <Link
-              href="/pass"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-[#facc15]/15 border border-[#facc15]/40 text-xs font-black text-[#facc15]"
-            >
-              🏅 Season Pass (S1)
-            </Link>
-            <Link
-              href="/library"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-sky-400/15 border border-sky-400/40 text-xs font-bold text-sky-200"
-            >
-              📚 Bibliothek &amp; DLCs
-            </Link>
-            <Link
-              href="/replay"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/40 text-xs font-black text-fuchsia-200"
-            >
-              📊 Replay 2026
-            </Link>
-            <Link
-              href="/ai-studio"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-200 flex items-center gap-1.5"
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>Creative KI</span>
-            </Link>
-            <Link
-              href="/assets"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-purple-500/15 border border-purple-400/30 text-xs font-bold text-purple-200"
-            >
-              🧩 Dev-Assets
-            </Link>
-            <Link
-              href="/advent"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-400/25 text-xs font-bold text-red-200"
-            >
-              🎄 Adventskalender
-            </Link>
-            <Link
-              href="/news"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5"
-            >
-              <Newspaper className="w-3.5 h-3.5 text-amber-400" />
-              <span>News</span>
-            </Link>
-            <Link
-              href="/gift"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-pink-500/10 border border-pink-400/25 text-xs font-bold text-pink-200 flex items-center gap-1.5"
-            >
-              <Gift className="w-3.5 h-3.5" />
-              <span>Geschenke</span>
-            </Link>
-            <Link
-              href="/rules"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs font-bold text-emerald-200 flex items-center gap-1.5"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Regeln</span>
-            </Link>
-            <Link
-              href="/friends"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs font-bold text-sky-200 flex items-center gap-1.5"
-            >
-              <Users className="w-3.5 h-3.5 text-sky-400" />
-              <span>Freunde{socialBadgeCount > 0 ? ` (${socialBadgeCount})` : ''}</span>
-            </Link>
-          </div>
 
-          <div className="space-y-1.5">
-            <div className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
-              Genres
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {GENRE_LINKS.map((genre) => (
-                <Link
-                  key={genre}
-                  href={`/?genre=${encodeURIComponent(genre)}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-xs font-semibold text-zinc-300"
-                >
-                  {genre}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 pt-2 border-t border-white/10">
-            <Link
-              href="/dashboard/upload"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex-1 flex items-center justify-center gap-2 bg-[#fa5c5c] text-white py-2.5 rounded-xl text-xs font-black"
-            >
-              <UploadCloud className="w-4 h-4" />
-              <span>Spiel hochladen</span>
-            </Link>
+            {/* Trophies / Level Button */}
             <button
               type="button"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                setIsTrophyModalOpen(true);
-              }}
-              className="px-3.5 py-2.5 rounded-xl bg-white/[0.05] border border-white/10 text-xs font-bold text-amber-300 flex items-center gap-1.5"
+              onClick={() => setIsTrophyModalOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black border-2 border-white/20 hover:border-white text-white font-mono text-xs font-black cursor-pointer transition-all"
+              title="Trophäen & Level"
             >
-              <Trophy className="w-4 h-4" />
+              <Trophy className="w-3.5 h-3.5 text-amber-300" />
               <span>Lv.{trophyStats.level}</span>
+              {xpBoostActive && <Zap className="w-3 h-3 text-emerald-400 fill-emerald-400" />}
+            </button>
+
+            {/* Upload CTA */}
+            <Link
+              href="/dashboard/upload"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#fa5c5c] hover:bg-white hover:text-black text-white border-2 border-white font-black uppercase tracking-wider text-xs transition-all"
+            >
+              <UploadCloud className="w-3.5 h-3.5" />
+              <span>Upload</span>
+            </Link>
+
+            {/* User Account Dropdown or Sign In */}
+            {user ? (
+              <div ref={userMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsUserMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 bg-black border-2 border-white/25 hover:border-[#facc15] cursor-pointer transition-all"
+                >
+                  <div
+                    className={`w-7 h-7 bg-zinc-800 overflow-hidden flex items-center justify-center text-xs font-black ${
+                      equippedFrame?.frameClass || ''
+                    }`}
+                  >
+                    {profile?.avatar_url ? (
+                      <img
+                        src={profile.avatar_url}
+                        alt={displayName || 'Avatar'}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{(displayName || 'U').charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <span
+                    className={`hidden sm:inline text-xs font-black max-w-[90px] truncate ${
+                      equippedGlow?.glowClass || 'text-white'
+                    }`}
+                  >
+                    {displayName}
+                  </span>
+                  {isPremium && <Crown className="w-3.5 h-3.5 text-[#facc15] hidden sm:inline" />}
+                  <ChevronDown className="w-3 h-3 text-zinc-400" />
+                </button>
+
+                {isUserMenuOpen && (
+                  <div className="absolute right-0 top-full mt-2.5 w-60 bg-[#0e0e18] border-[3px] border-white shadow-[8px_8px_0_0_#fa5c5c] p-2 space-y-1 z-50">
+                    <div className="px-3 py-2 border-b border-white/10">
+                      <div className="text-xs font-black text-white truncate">{displayName}</div>
+                      <div className="text-[10px] font-mono text-zinc-400 truncate">@{username}</div>
+                    </div>
+
+                    <Link
+                      href="/dashboard"
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-black text-zinc-200 hover:bg-white hover:text-black transition-colors"
+                    >
+                      <LayoutDashboard className="w-4 h-4" />
+                      <span>Creator-Dashboard</span>
+                    </Link>
+                    <Link
+                      href="/dashboard?tab=bundles"
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-black text-zinc-200 hover:bg-white hover:text-black transition-colors"
+                    >
+                      <Sparkles className="w-4 h-4 text-[#facc15]" />
+                      <span>Bundle-Builder</span>
+                    </Link>
+                    <Link
+                      href="/library"
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-black text-zinc-200 hover:bg-white hover:text-black transition-colors"
+                    >
+                      <Gamepad2 className="w-4 h-4 text-[#38bdf8]" />
+                      <span>Meine Bibliothek</span>
+                    </Link>
+                    <Link
+                      href={`/creator/${username}`}
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-black text-zinc-200 hover:bg-white hover:text-black transition-colors"
+                    >
+                      <User className="w-4 h-4" />
+                      <span>Öffentliches Profil</span>
+                    </Link>
+                    <Link
+                      href="/friends"
+                      className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-black text-zinc-200 hover:bg-white hover:text-black transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Users className="w-4 h-4" />
+                        <span>Freunde &amp; Geschenke</span>
+                      </span>
+                      {socialBadgeCount > 0 && (
+                        <span className="px-1.5 py-0.5 bg-[#fa5c5c] text-white text-[10px]">
+                          {socialBadgeCount}
+                        </span>
+                      )}
+                    </Link>
+                    <Link
+                      href="/premium"
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-black text-[#facc15] hover:bg-[#facc15] hover:text-black transition-colors"
+                    >
+                      <Crown className="w-4 h-4" />
+                      <span>mich.io PRO</span>
+                    </Link>
+                    <Link
+                      href="/admin"
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-black text-zinc-300 hover:bg-white/10 transition-colors"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                      <span>Admin-Panel</span>
+                    </Link>
+
+                    <div className="pt-1 border-t border-white/10">
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-black text-red-400 hover:bg-red-500/20 cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Abmelden</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                href="/auth"
+                className="px-3.5 py-1.5 bg-[#facc15] hover:bg-amber-300 text-black border-2 border-black font-black uppercase text-xs"
+              >
+                Login
+              </Link>
+            )}
+
+            {/* Mobile Menu Toggle */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((v) => !v)}
+              className="lg:hidden p-2 bg-black border-2 border-white/25 text-white cursor-pointer"
+              aria-label="Menü öffnen"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
-      )}
+
+        {/* MOBILE SLIDE-DOWN MENU */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden bg-[#0e0e18] border-t-2 border-white/15 px-4 py-5 space-y-4 shadow-2xl">
+            <form onSubmit={handleSearch} className="relative">
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Spiel suchen..."
+                className="w-full pl-9 pr-3 py-2.5 bg-black border-2 border-white/20 text-xs font-bold text-white outline-none"
+              />
+            </form>
+
+            <div className="grid grid-cols-2 gap-2 text-xs font-black uppercase">
+              <Link href="/" className="px-3 py-2.5 bg-black border-2 border-white/20 text-white">
+                🎮 Entdecken
+              </Link>
+              <Link href="/library" className="px-3 py-2.5 bg-sky-400/15 border-2 border-sky-400/50 text-sky-200">
+                📚 Bibliothek
+              </Link>
+              <Link href="/shop" className="px-3 py-2.5 bg-amber-400/15 border-2 border-amber-400/50 text-amber-200 flex items-center gap-1.5">
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Shop ({coins})</span>
+              </Link>
+              <Link href="/pass" className="px-3 py-2.5 bg-[#facc15]/15 border-2 border-[#facc15]/50 text-[#facc15]">
+                🏅 Season Pass
+              </Link>
+              <Link href="/replay" className="px-3 py-2.5 bg-fuchsia-500/15 border-2 border-fuchsia-400/50 text-fuchsia-200">
+                📊 Replay 2026
+              </Link>
+              <Link href="/ai-studio" className="px-3 py-2.5 bg-indigo-500/15 border-2 border-indigo-400/50 text-indigo-200 flex items-center gap-1.5">
+                <Bot className="w-3.5 h-3.5" />
+                <span>Creative KI</span>
+              </Link>
+              <Link href="/advent" className="px-3 py-2.5 bg-red-500/15 border-2 border-red-400/50 text-red-200">
+                🎄 Advent
+              </Link>
+              <Link href="/news" className="px-3 py-2.5 bg-white/5 border-2 border-white/20 text-zinc-200 flex items-center gap-1.5">
+                <Newspaper className="w-3.5 h-3.5 text-amber-400" />
+                <span>News</span>
+              </Link>
+              <Link href="/assets" className="px-3 py-2.5 bg-purple-500/15 border-2 border-purple-400/50 text-purple-200">
+                🧩 Dev-Assets
+              </Link>
+              <Link href="/friends" className="px-3 py-2.5 bg-emerald-500/15 border-2 border-emerald-400/50 text-emerald-200">
+                🤝 Freunde {socialBadgeCount > 0 ? `(${socialBadgeCount})` : ''}
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+              <Link
+                href="/dashboard/upload"
+                className="flex-1 py-2.5 bg-[#fa5c5c] text-white border-2 border-white text-center text-xs font-black uppercase"
+              >
+                + Spiel hochladen
+              </Link>
+              <PwaInstallButton />
+            </div>
+          </div>
+        )}
+      </header>
 
       <TrophyModal
         isOpen={isTrophyModalOpen}
         onClose={() => setIsTrophyModalOpen(false)}
       />
-    </header>
+    </>
   );
 }
