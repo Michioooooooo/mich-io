@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
+import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import {
   NEWS_REACTION_META,
   NewsReactionCounts,
@@ -49,6 +50,25 @@ interface NewsPost {
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
+  {
+    id: 'avengers-doomsday-live-2026-12-25',
+    date: '25. Dezember 2026 · LIVE!',
+    badge: '💚 DOOMSDAY × MICH.IO · LIVE EVENT',
+    badgeColor: 'bg-emerald-500 text-black border-[#facc15]',
+    title:
+      'DOOMSDAY × MICH.IO IST JETZT LIVE! 300 % Creator-Anteil, 5 exklusive Event-Items & +500 Season-XP!',
+    summary:
+      'Das Portal ist offen! Das größte Kooperationsevent des Jahres auf mich.io ist ab sofort live — mit smaragdgrünen Multiverse-Effekten, einem absurden 300-%-Creator-Boost bis 28.12., exklusiven Shop-Items und einer fetten +500 XP Spezial-Quest im Season 1 Pass!',
+    highlights: [
+      '🔥 300 % CREATOR-ANTEIL (25.12. – 28.12.2026): Jeder Kauf mit deinem Creator-Code schüttet jetzt satte 300 % statt 75 % aus!',
+      '🛒 5 exklusive Doomsday Shop-Items (/shop): Emerald Doom-Aura Rahmen, Multiverse-Rift Partikel, Doom-Synth Sound-Pack, Multiverse-Champion Titel & das neue Doomsday Spiel-Theme!',
+      '🏅 +500 XP Spezial-Quest (/pass): Hol dir sofort deinen Doomsday Event-Bonus und springe mehrere Stufen im Season 1 Pass nach oben!',
+      '💎 Ebenfalls neu: In-Game-Währung für MichCoins verkaufen & der komplette Spieleseiten-Baukasten (Reihenfolge + Custom-Widgets) in /dashboard/edit!',
+    ],
+    ctaLabel: '💚 Jetzt Doomsday Event-Shop öffnen',
+    ctaHref: '/shop',
+    icon: 'redesign',
+  },
   {
     id: 'avengers-doomsday-collab-teaser-2026-12-25',
     date: '25. Dezember 2026',
@@ -466,15 +486,37 @@ export default function NewsPage() {
           </div>
         </header>
 
-        {/* PINNED HERO FEATURE POST */}
-        {heroPost && (
-          <article className="relative overflow-hidden bg-gradient-to-br from-[#191229] via-[#10101c] to-[#0a1820] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#facc15]">
-            <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* PINNED HERO FEATURE POST (with intense Doomsday Rift FX!) */}
+        {heroPost && (() => {
+          const isDoom = heroPost.id.includes('doomsday');
+          return (
+          <article
+            className={`relative overflow-hidden ${
+              isDoom
+                ? 'bg-gradient-to-br from-[#041f14] via-[#091918] to-[#1a1705] border-[3px] border-emerald-400 shadow-[0_0_55px_rgba(16,185,129,0.55),0_0_24px_rgba(250,204,21,0.35)]'
+                : 'bg-gradient-to-br from-[#191229] via-[#10101c] to-[#0a1820] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#facc15]'
+            }`}
+          >
+            {isDoom && (
+              <>
+                <ProfileParticlesOverlay effectKind="doomsday_rift" />
+                <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/30 blur-3xl animate-pulse" />
+                <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-amber-400/25 blur-3xl animate-pulse" />
+                <div className="relative z-10 h-1.5 w-full bg-gradient-to-r from-emerald-400 via-[#facc15] to-emerald-400 animate-pulse" />
+              </>
+            )}
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12">
               <div className="lg:col-span-8 p-6 sm:p-9 space-y-5 flex flex-col justify-between">
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-600 text-white border-2 border-[#facc15] text-[10px] font-black uppercase tracking-widest">
-                      ● TOP-STORY
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 border-2 text-[10px] font-black uppercase tracking-widest ${
+                        isDoom
+                          ? 'bg-emerald-500 text-black border-[#facc15] animate-pulse'
+                          : 'bg-red-600 text-white border-[#facc15]'
+                      }`}
+                    >
+                      {isDoom ? '⚡ DOOMSDAY PORTAL LIVE' : '● TOP-STORY'}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 border-2 ${heroPost.badgeColor}`}
@@ -486,7 +528,13 @@ export default function NewsPage() {
                     </span>
                   </div>
 
-                  <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight tracking-tight">
+                  <h2
+                    className={`text-2xl sm:text-4xl font-black leading-tight tracking-tight ${
+                      isDoom
+                        ? 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-200 via-white to-amber-300 drop-shadow-[0_0_18px_rgba(16,185,129,0.5)]'
+                        : 'text-white'
+                    }`}
+                  >
                     {heroPost.title}
                   </h2>
                   <p className="text-sm sm:text-base text-zinc-200 leading-relaxed max-w-3xl">
@@ -497,7 +545,11 @@ export default function NewsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t-2 border-white/15">
                   <Link
                     href={heroPost.ctaHref}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-[#facc15] hover:bg-amber-300 text-black border-2 border-black shadow-[4px_4px_0_0_#fff] font-black uppercase tracking-wider text-xs transition-all hover:-translate-y-0.5"
+                    className={`inline-flex items-center gap-2 px-6 py-3 border-2 font-black uppercase tracking-wider text-xs transition-all hover:-translate-y-0.5 ${
+                      isDoom
+                        ? 'bg-emerald-400 hover:bg-amber-300 text-black border-black shadow-[0_0_24px_rgba(16,185,129,0.65)]'
+                        : 'bg-[#facc15] hover:bg-amber-300 text-black border-black shadow-[4px_4px_0_0_#fff]'
+                    }`}
                   >
                     <span>{heroPost.ctaLabel}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -506,15 +558,19 @@ export default function NewsPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-4 bg-black/45 border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-white/15 p-6 sm:p-7 flex flex-col justify-center space-y-3">
-                <div className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[#facc15]">
-                  // HIGHLIGHTS
+              <div className="lg:col-span-4 bg-black/50 border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-emerald-400/25 p-6 sm:p-7 flex flex-col justify-center space-y-3">
+                <div className={`font-mono text-[10px] font-black uppercase tracking-[0.2em] ${isDoom ? 'text-emerald-300' : 'text-[#facc15]'}`}>
+                  // {isDoom ? 'DOOMSDAY HIGHLIGHTS' : 'HIGHLIGHTS'}
                 </div>
                 <ul className="space-y-2.5">
                   {heroPost.highlights.map((point, idx) => (
                     <li
                       key={idx}
-                      className="text-xs sm:text-sm text-zinc-100 leading-snug bg-white/[0.04] border border-white/10 p-3"
+                      className={`text-xs sm:text-sm text-zinc-100 leading-snug p-3 border ${
+                        isDoom
+                          ? 'bg-emerald-950/35 border-emerald-400/35'
+                          : 'bg-white/[0.04] border-white/10'
+                      }`}
                     >
                       {point}
                     </li>
@@ -523,7 +579,8 @@ export default function NewsPage() {
               </div>
             </div>
           </article>
-        )}
+          );
+        })()}
 
         {/* Geplante Features / Roadmap */}
         {(filter === 'all' || filter === 'roadmap') && (
