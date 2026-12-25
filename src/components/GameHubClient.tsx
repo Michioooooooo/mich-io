@@ -1709,6 +1709,8 @@ export default function GameHubClient({
                         onClick={() => {
                           const res = buyCurrencyPackWithCoins(pack);
                           if (res.success) {
+                            const sb = createClient();
+                            recordCreatorPurchaseSupport(sb, pack.price_coins).catch(() => {});
                             setCurrencyNotice({
                               type: 'success',
                               text: `✓ ${pack.amount.toLocaleString('de-DE')} ${pack.currency_icon} ${pack.currency_name} gekauft! Wird beim nächsten Spielstart automatisch gutgeschrieben.`,
