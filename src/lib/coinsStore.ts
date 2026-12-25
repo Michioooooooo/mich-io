@@ -54,6 +54,7 @@ export interface ShopItem {
   discountBadge?: string;
   realMoneyOnly?: boolean;
   limitedXmasOnly?: boolean;
+  isDoomEvent?: boolean;
   rarity: TrophyRarity;
   frameClass?: string;
   badgeColor?: string;
@@ -581,6 +582,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Event-Rahmen in Smaragdgrün & Metall-Gold aus dem Multiversum.',
     icon: '🛡️',
     price: 360,
+    isDoomEvent: true,
     rarity: 'platinum',
     frameClass: 'ring-4 ring-emerald-400 shadow-[0_0_32px_rgba(16,185,129,0.95),0_0_14px_rgba(250,204,21,0.8)] animate-pulse',
   },
@@ -591,6 +593,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Animierte Smaragd-Blitze & goldene Rift-Funken über dein Profil.',
     icon: '💚',
     price: 320,
+    isDoomEvent: true,
     rarity: 'platinum',
     effectKind: 'doomsday_rift',
   },
@@ -601,6 +604,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Dramatischer, tiefer Event-Synth-Akkord für jede Belohnung.',
     icon: '⚡',
     price: 220,
+    isDoomEvent: true,
     rarity: 'gold',
     soundPackId: 'doom_synth',
   },
@@ -611,6 +615,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Exklusiver Event-Titel zum Doomsday × mich.io Special!',
     icon: '👑',
     price: 290,
+    isDoomEvent: true,
     rarity: 'platinum',
     badgeColor: '#10b981',
   },
@@ -621,6 +626,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Dunkles Smaragdgrün-Gold Event-Theme für deine Spieleseiten im Editor!',
     icon: '🟢',
     price: 280,
+    isDoomEvent: true,
     rarity: 'platinum',
     previewBg: '#06110c',
     previewAccent: '#10b981',

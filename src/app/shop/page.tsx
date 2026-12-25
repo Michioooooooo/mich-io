@@ -842,6 +842,11 @@ export default function MichShopPage() {
                         <h3 className="text-2xl font-bold text-white leading-tight">{feat.name}</h3>
                         <p className="text-xs text-[#b8c7d4] leading-relaxed">{feat.description}</p>
                         <div className="flex flex-wrap gap-1.5 pt-1">
+                          {feat.isDoomEvent && (
+                            <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-emerald-500 text-black border border-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.65)]">
+                              💚 DOOM
+                            </span>
+                          )}
                           <span
                             style={{ color: rarity.color }}
                             className="text-[10px] font-bold uppercase px-2 py-0.5 bg-[#2a475e]/70 text-white"
@@ -1161,19 +1166,30 @@ export default function MichShopPage() {
                       <div
                         key={item.id}
                         className={`bg-[#16202d] border hover:border-[#66c0f4] flex flex-col justify-between transition-all shadow-md ${
-                          isEquipped ? 'border-[#a4d007]' : 'border-[#2a475e]'
+                          isEquipped
+                            ? 'border-[#a4d007]'
+                            : item.isDoomEvent
+                            ? 'border-emerald-400/75 shadow-[0_0_20px_rgba(16,185,129,0.2)]'
+                            : 'border-[#2a475e]'
                         }`}
                       >
                         <div>
                           {renderItemPreview(item)}
                           <div className="p-3.5 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span
-                                style={{ color: rarity.color }}
-                                className="text-[10px] font-bold uppercase"
-                              >
-                                {rarity.label}
-                              </span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {item.isDoomEvent && (
+                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-emerald-500 text-black border border-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.6)]">
+                                    DOOM
+                                  </span>
+                                )}
+                                <span
+                                  style={{ color: rarity.color }}
+                                  className="text-[10px] font-bold uppercase"
+                                >
+                                  {rarity.label}
+                                </span>
+                              </div>
                               {xmasActive && (
                                 <span className="bg-[#4c6b22] text-[#beee11] text-[10px] font-black px-1.5 py-0.5">
                                   -50%

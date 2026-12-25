@@ -308,18 +308,28 @@ export default function SeasonPassPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {DAILY_SEASON_QUESTS.map((q) => {
               const done = state.completedQuests.includes(q.id);
+              const isDoomQuest = q.id.includes('doomsday');
               return (
                 <div
                   key={q.id}
                   className={`border-2 p-4 flex flex-col justify-between gap-3 ${
                     done
                       ? 'bg-emerald-500/10 border-emerald-400/50'
+                      : isDoomQuest
+                      ? 'bg-emerald-950/35 border-emerald-400/80 shadow-[0_0_18px_rgba(16,185,129,0.28)]'
                       : 'bg-black/45 border-white/20'
                   }`}
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xl">{q.icon}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl">{q.icon}</span>
+                        {isDoomQuest && (
+                          <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-emerald-500 text-black border border-emerald-200">
+                            DOOM
+                          </span>
+                        )}
+                      </div>
                       <span className="font-mono text-xs font-black px-2 py-0.5 bg-[#facc15] text-black border border-black">
                         +{q.xp} XP
                       </span>
