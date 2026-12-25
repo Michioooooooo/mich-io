@@ -50,6 +50,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'avengers-doomsday-collab-teaser-2026-12-25',
+    date: '25. Dezember 2026',
+    badge: '💚 EILMELDUNG · KOOPERATION IN KÜRZE',
+    badgeColor: 'bg-emerald-500 text-black border-[#facc15]',
+    title:
+      'ES IST SO WEIT: Avengers: Doomsday × mich.io — Die größte Kooperation des Jahres startet in wenigen Stunden!',
+    summary:
+      'Haltet euch fest: In nur wenigen Stunden droppt die offizielle Event-Kooperation auf mich.io! Euch erwarten brandneue Entwickler-Tools, exklusive Event-Items, ein komplett überarbeitetes Special-Erlebnis und fette Überraschungen für alle Spieler & Creator!',
+    highlights: [
+      '⏰ Countdown läuft: In wenigen Stunden geht alles live — schaut regelmäßig auf /news & /shop vorbei, damit ihr nichts verpasst!',
+      '🛠️ Brandneue Entwickler-Tools: Spezielle Event-Features, neue UI-Möglichkeiten & starke Upgrades direkt fürs Creator-Studio (/dashboard).',
+      '💎 Limitierte Rewards & In-Game-Währung: Holt euch exklusive Event-Badges, Cosmetics & nutzt das brandneue In-Game-Währungssystem für MichCoins!',
+      '🔥 Reagiert jetzt schon unten mit 🔥 — je mehr Hype, desto größer der Launch-Drop!',
+    ],
+    ctaLabel: '🛒 Schon mal in den Shop schauen',
+    ctaHref: '/shop',
+    icon: 'redesign',
+  },
+  {
     id: 'post-xmas-steam-era-2026-12-25',
     date: '25. Dezember 2026',
     badge: '🚀 SAISON-WECHSEL · STEAM-STYLE ERA',
