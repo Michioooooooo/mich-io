@@ -31,6 +31,13 @@ import {
 import { getGameDemoEnabled, isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 import WebGamePlayer from '@/components/WebGamePlayer';
 import DevlogSection from '@/components/DevlogSection';
+import GameCustomWidgetsView from '@/components/GameCustomWidgetsView';
+import {
+  DEFAULT_GAME_PAGE_LAYOUT,
+  GamePageLayoutConfig,
+  GamePageSectionId,
+  fetchGamePageLayout,
+} from '@/lib/gamePageLayoutStore';
 import GameAchievements from '@/components/GameAchievements';
 import GameReviewsSection from '@/components/GameReviewsSection';
 import {
@@ -204,6 +211,7 @@ export default function GameHubClient({
   const [reporting, setReporting] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [dlcs, setDlcs] = useState<GameDlc[]>([]);
+  const [pageLayout, setPageLayout] = useState<GamePageLayoutConfig>(DEFAULT_GAME_PAGE_LAYOUT);
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
   const [dlcNotice, setDlcNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [viewerIsPro, setViewerIsPro] = useState(false);
@@ -358,7 +366,12 @@ export default function GameHubClient({
       setOwnedDlcIds(getOwnedDlcIds());
     };
     loadDlcs();
+    const loadLayout = () => {
+      fetchGamePageLayout(supabase, game.id).then(setPageLayout);
+    };
+    loadLayout();
     window.addEventListener('mich-dlc-updated', loadDlcs);
+    window.addEventListener('mich-game-layout-updated', loadLayout);
     const syncPro = () => setViewerIsPro(isPremiumUser());
     syncPro();
     window.addEventListener('mich-premium-updated', syncPro);
@@ -391,6 +404,7 @@ export default function GameHubClient({
       window.removeEventListener('mich-demo-updated', syncDemo);
       window.removeEventListener('mich-release-updated', syncDemo);
       window.removeEventListener('mich-dlc-updated', loadDlcs);
+      window.removeEventListener('mich-game-layout-updated', loadLayout);
       window.removeEventListener('mich-premium-updated', syncPro);
       window.removeEventListener('mich-coins-updated', syncCoins);
       window.removeEventListener('mich-free-weekend-updated', onFwUpdate);
@@ -1518,13 +1532,19 @@ export default function GameHubClient({
       </div>
 
       {/* 5. TAB CONTENT AREA */}
-      {activeTab === 'overview' && (
+      {activeTab === 'overview' && (() => {
+        const secOrder = (id: GamePageSectionId) => {
+          const idx = pageLayout.order.indexOf(id);
+          return idx === -1 ? 99 : idx;
+        };
+        const isSecHidden = (id: GamePageSectionId) => pageLayout.hidden.includes(id);
+        return (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 animate-in fade-in duration-200">
-          {/* Left 2 Columns: Media Showcase, Description, Tags, Achievements & Latest Devlogs */}
-          <div className="lg:col-span-2 space-y-6 sm:space-y-8">
+          {/* Left 2 Columns: Reorderable & toggleable sections + custom widgets */}
+          <div className="lg:col-span-2 flex flex-col gap-6 sm:gap-8">
             {/* PRO FEATURE: Trailer & Screenshot Gallery */}
-            {(embedTrailerUrl || mediaShowcase.screenshots.length > 0) && (
-              <div className="game-card-theme bg-black/30 backdrop-blur-md border border-amber-400/25 rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
+            {!isSecHidden('trailer') && (embedTrailerUrl || mediaShowcase.screenshots.length > 0) && (
+              <div style={{ order: secOrder('trailer') }} className="game-card-theme bg-black/30 backdrop-blur-md border border-amber-400/25 rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <h2 className="text-xl font-bold flex items-center gap-2 text-white">
                     <Film className="w-5 h-5 text-amber-400" />
@@ -1579,7 +1599,8 @@ export default function GameHubClient({
             )}
 
             {/* About the Game */}
-            <div className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-white/12 rounded-3xl p-6 sm:p-8 shadow-xl">
+            {!isSecHidden('description') && (
+            <div style={{ order: secOrder('description') }} className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-white/12 rounded-3xl p-6 sm:p-8 shadow-xl">
               <h2 className="text-xl font-bold mb-4 pb-3 border-b border-white/10 flex items-center gap-2">
                 <Info className="w-5 h-5" style={{ color: accentColor }} />
                 <span>Über das Spiel</span>
@@ -1607,19 +1628,29 @@ export default function GameHubClient({
                 </div>
               )}
             </div>
+            )}
 
             {/* Achievements Showcase directly in Overview */}
-            <GameAchievements
-              gameId={game.id}
-              gameSlug={game.slug}
-              gameTitle={game.title}
-              accentColor={accentColor}
-              isOwner={isOwner}
-            />
+            <div style={{ order: secOrder('description') }}>
+              <GameAchievements
+                gameId={game.id}
+                gameSlug={game.slug}
+                gameTitle={game.title}
+                accentColor={accentColor}
+                isOwner={isOwner}
+              />
+            </div>
+
+            {/* Custom Widgets & Cards created by Developer */}
+            {!isSecHidden('widgets') && pageLayout.widgets.length > 0 && (
+              <div style={{ order: secOrder('widgets') }}>
+                <GameCustomWidgetsView widgets={pageLayout.widgets} accentColor={accentColor} />
+              </div>
+            )}
 
             {/* DLCs & Season Passes */}
-            {dlcs.length > 0 && (
-              <div className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-amber-400/25 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
+            {!isSecHidden('dlcs') && dlcs.length > 0 && (
+              <div style={{ order: secOrder('dlcs') }} className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-amber-400/25 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
                   <h2 className="text-xl font-bold flex items-center gap-2 text-white">
                     <span>🎟️</span>
@@ -1767,19 +1798,27 @@ export default function GameHubClient({
             )}
 
             {/* Devlogs directly in Overview */}
-            <DevlogSection
-              gameId={game.id}
-              creatorId={game.creator_id}
-              initialDevlogs={devlogs}
-              accentColor={accentColor}
-            />
+            {!isSecHidden('devlogs') && (
+              <div style={{ order: secOrder('devlogs') }}>
+                <DevlogSection
+                  gameId={game.id}
+                  creatorId={game.creator_id}
+                  initialDevlogs={devlogs}
+                  accentColor={accentColor}
+                />
+              </div>
+            )}
 
             {/* Live Comments, 5-Star Ratings & Creator Replies */}
-            <GameReviewsSection
-              gameId={game.id}
-              isOwner={isOwner}
-              accentColor={accentColor}
-            />
+            {!isSecHidden('reviews') && (
+              <div style={{ order: secOrder('reviews') }}>
+                <GameReviewsSection
+                  gameId={game.id}
+                  isOwner={isOwner}
+                  accentColor={accentColor}
+                />
+              </div>
+            )}
           </div>
 
           {/* Right Sidebar (1 Column): Downloads, Pricing & Game Specs */}
@@ -2140,7 +2179,8 @@ export default function GameHubClient({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {activeTab === 'achievements' && (
         <div className="animate-in fade-in duration-200">

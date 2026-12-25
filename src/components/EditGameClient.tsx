@@ -89,6 +89,7 @@ import {
   uploadBuildFileSmart,
 } from '@/lib/buildUrlHelper';
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
+import GamePageLayoutEditor from '@/components/GamePageLayoutEditor';
 import {
   getGameReleaseAt,
   saveGameReleaseAt,
@@ -1984,6 +1985,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
             {/* TAB: BASIS & WEBSITE */}
             <div className={activeTab === 'info' ? 'space-y-6' : 'hidden'}>
+        {/* Spieleseite umbauen: Freie Reihenfolge, Ein/Aus & Custom-Widgets */}
+        <GamePageLayoutEditor supabase={supabase} gameId={game.id} />
+
         {/* KI Website Baukasten (Wix-Style) */}
         <GameWebsiteBuilderPanel
           gameId={game.id}
