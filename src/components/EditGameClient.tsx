@@ -90,6 +90,7 @@ import {
 } from '@/lib/buildUrlHelper';
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import GamePageLayoutEditor from '@/components/GamePageLayoutEditor';
+import GameCurrencyEditor from '@/components/GameCurrencyEditor';
 import {
   getGameReleaseAt,
   saveGameReleaseAt,
@@ -4290,6 +4291,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 });`}</pre>
           </div>
         </div>
+
+        {/* In-Game-Währung für MichCoins anbieten */}
+        <GameCurrencyEditor supabase={supabase} gameId={game.id} />
             </div>
 
             {/* Dev-Coupons (inside SHOP & RELEASE tab) */}

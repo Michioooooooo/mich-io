@@ -38,6 +38,11 @@ import {
   GamePageSectionId,
   fetchGamePageLayout,
 } from '@/lib/gamePageLayoutStore';
+import {
+  CurrencyPack,
+  buyCurrencyPackWithCoins,
+  fetchGameCurrencyPacks,
+} from '@/lib/inGameCurrencyStore';
 import GameAchievements from '@/components/GameAchievements';
 import GameReviewsSection from '@/components/GameReviewsSection';
 import {
@@ -211,6 +216,8 @@ export default function GameHubClient({
   const [reporting, setReporting] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [dlcs, setDlcs] = useState<GameDlc[]>([]);
+  const [currencyPacks, setCurrencyPacks] = useState<CurrencyPack[]>([]);
+  const [currencyNotice, setCurrencyNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pageLayout, setPageLayout] = useState<GamePageLayoutConfig>(DEFAULT_GAME_PAGE_LAYOUT);
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
   const [dlcNotice, setDlcNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -369,6 +376,7 @@ export default function GameHubClient({
     const loadLayout = () => {
       const supabase = createClient();
       fetchGamePageLayout(supabase, game.id).then(setPageLayout);
+      fetchGameCurrencyPacks(supabase, game.id).then(setCurrencyPacks);
     };
     loadLayout();
     window.addEventListener('mich-dlc-updated', loadDlcs);
@@ -1650,6 +1658,78 @@ export default function GameHubClient({
             )}
 
             {/* DLCs & Season Passes */}
+            {!isSecHidden('dlcs') && currencyPacks.length > 0 && (
+              <div style={{ order: secOrder('dlcs') }} className="game-card-theme bg-[#16202d] border border-[#2a475e] rounded-2xl p-6 sm:p-8 shadow-xl space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2a475e]">
+                  <h2 className="text-xl font-bold flex items-center gap-2 text-white">
+                    <span>💎</span>
+                    <span>In-Game-Währung kaufen (für MichCoins)</span>
+                  </h2>
+                  <span className="text-xs font-bold bg-[#4c6b22]/50 text-[#beee11] border border-[#a4d007]/40 px-3 py-1 rounded-full">
+                    Direkt im Spiel gutgeschrieben
+                  </span>
+                </div>
+
+                {currencyNotice && (
+                  <div
+                    className={`p-3 border text-xs font-bold ${
+                      currencyNotice.type === 'success'
+                        ? 'bg-[#4c6b22]/40 border-[#a4d007]/50 text-[#beee11]'
+                        : 'bg-red-500/15 border-red-400/35 text-red-300'
+                    }`}
+                  >
+                    {currencyNotice.text}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {currencyPacks.map((pack) => (
+                    <div
+                      key={pack.id}
+                      className="bg-[#0f1722] border border-[#2a475e] hover:border-[#66c0f4] p-4 flex flex-col justify-between gap-3 transition-colors"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-2xl">{pack.currency_icon}</span>
+                          {pack.bonus_label && (
+                            <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#4c6b22] text-[#beee11]">
+                              {pack.bonus_label}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-lg font-black text-white">
+                          {pack.amount.toLocaleString('de-DE')} {pack.currency_name}
+                        </div>
+                        <div className="text-[11px] text-[#8fa3b0]">
+                          Wird beim Spielstart automatisch gutgeschrieben
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = buyCurrencyPackWithCoins(pack);
+                          if (res.success) {
+                            setCurrencyNotice({
+                              type: 'success',
+                              text: `✓ ${pack.amount.toLocaleString('de-DE')} ${pack.currency_icon} ${pack.currency_name} gekauft! Wird beim nächsten Spielstart automatisch gutgeschrieben.`,
+                            });
+                          } else {
+                            setCurrencyNotice({
+                              type: 'error',
+                              text: res.error || 'Kauf fehlgeschlagen.',
+                            });
+                          }
+                        }}
+                        className="w-full py-2 bg-[#5c7e10] hover:bg-[#75a114] text-white font-bold text-xs cursor-pointer"
+                      >
+                        Kaufen · {pack.price_coins.toLocaleString('de-DE')} 🪙
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {!isSecHidden('dlcs') && dlcs.length > 0 && (
               <div style={{ order: secOrder('dlcs') }} className="game-card-theme bg-[#13131f]/80 backdrop-blur-xl border border-amber-400/25 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">

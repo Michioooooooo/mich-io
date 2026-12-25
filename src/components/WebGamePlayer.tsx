@@ -30,6 +30,10 @@ import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAn
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { getLibraryState } from '@/lib/libraryStore';
+import {
+  getPendingCurrencyOrders,
+  markCurrencyOrderDelivered,
+} from '@/lib/inGameCurrencyStore';
 import { createClient } from '@/lib/supabase/client';
 import {
   detectExternalFileHoster,
@@ -373,6 +377,23 @@ export default function WebGamePlayer({
         sendOwnershipToIframe();
       } else if (e.data && (e.data.type === 'MICH_CHECK_OWNERSHIP' || e.data.type === 'MICH_CHECK_DLCS')) {
         sendOwnershipToIframe();
+      } else if (e.data && e.data.type === 'MICH_CHECK_CURRENCY') {
+        const pending = getPendingCurrencyOrders();
+        pending.forEach((order) => {
+          iframeRef.current?.contentWindow?.postMessage(
+            {
+              type: 'MICH_CURRENCY_GRANT',
+              orderId: order.id,
+              packId: order.pack_id,
+              currencyName: order.currency_name,
+              currencyIcon: order.currency_icon,
+              amount: order.amount,
+            },
+            '*'
+          );
+        });
+      } else if (e.data && e.data.type === 'MICH_CURRENCY_ACK' && e.data.orderId) {
+        markCurrencyOrderDelivered(String(e.data.orderId));
       } else if (
         e.data &&
         (e.data.type === 'MICH_OPEN_CHECKOUT' || e.data.type === 'MICH_UPGRADE_FULL_VERSION')
