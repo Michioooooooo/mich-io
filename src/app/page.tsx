@@ -131,6 +131,43 @@ function HomeContent() {
         }
       `}</style>
 
+      {/* Doomsday × mich.io Event Banner */}
+      <div className="bg-gradient-to-r from-[#062419] via-[#0b1f1c] to-[#1a1808] border border-emerald-400/60 p-5 sm:p-6 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-black uppercase tracking-widest">
+            <span>💚 DOOMSDAY × MICH.IO EVENT</span>
+            <span>·</span>
+            <span className="text-amber-300">300 % CREATOR-ANTEIL</span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black text-white">
+            300 % Creator-Anteil + Doomsday Shop-Drop &amp; +500 Pass-XP!
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-300">
+            Exklusiv zum Event bis 28.12.: <strong>Emerald Doom-Aura</strong>, <strong>Multiverse-Rift Partikel</strong>, <strong>Doom-Synth</strong>, <strong>Doomsday Spiel-Theme</strong> &amp; satte <strong>300 % Creator-Beteiligung</strong>!
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <Link
+            href="/shop"
+            className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-xs"
+          >
+            Event-Shop →
+          </Link>
+          <Link
+            href="/pass"
+            className="px-4 py-2.5 bg-black/50 hover:bg-white/10 border border-emerald-400/40 text-emerald-200 font-bold uppercase text-xs"
+          >
+            +500 Pass-XP
+          </Link>
+          <Link
+            href="/creator-code"
+            className="px-4 py-2.5 bg-black/50 hover:bg-white/10 border border-amber-400/40 text-amber-300 font-bold uppercase text-xs"
+          >
+            300 % Anteil
+          </Link>
+        </div>
+      </div>
+
       {/* Quick Portal Strip (Neo-Brutalist Arcade Tiles) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 font-mono">
         <Link

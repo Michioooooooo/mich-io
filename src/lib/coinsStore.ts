@@ -12,8 +12,8 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
   platinum: 125,
 };
 
-export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold';
+export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells' | 'doom_synth';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift';
 
 export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime();
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
@@ -572,6 +572,59 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'gold',
     soundPackId: 'piano',
   },
+
+  // --- DOOMSDAY × MICH.IO EVENT DROP ---
+  {
+    id: 'frame-doomsday-emerald',
+    type: 'frame',
+    name: 'Emerald Doom-Aura',
+    description: 'Event-Rahmen in Smaragdgrün & Metall-Gold aus dem Multiversum.',
+    icon: '🛡️',
+    price: 360,
+    rarity: 'platinum',
+    frameClass: 'ring-4 ring-emerald-400 shadow-[0_0_32px_rgba(16,185,129,0.95),0_0_14px_rgba(250,204,21,0.8)] animate-pulse',
+  },
+  {
+    id: 'effect-doomsday-rift',
+    type: 'profile_effect',
+    name: 'Multiverse-Rift Partikel',
+    description: 'Animierte Smaragd-Blitze & goldene Rift-Funken über dein Profil.',
+    icon: '💚',
+    price: 320,
+    rarity: 'platinum',
+    effectKind: 'doomsday_rift',
+  },
+  {
+    id: 'sound-doom-synth',
+    type: 'sound_pack',
+    name: 'Doom-Synth Sound-Pack',
+    description: 'Dramatischer, tiefer Event-Synth-Akkord für jede Belohnung.',
+    icon: '⚡',
+    price: 220,
+    rarity: 'gold',
+    soundPackId: 'doom_synth',
+  },
+  {
+    id: 'title-multiverse-champion',
+    type: 'title',
+    name: 'Multiverse-Champion',
+    description: 'Exklusiver Event-Titel zum Doomsday × mich.io Special!',
+    icon: '👑',
+    price: 290,
+    rarity: 'platinum',
+    badgeColor: '#10b981',
+  },
+  {
+    id: 'theme-doomsday',
+    type: 'game_theme',
+    name: 'Doomsday (Spiel-Theme)',
+    description: 'Dunkles Smaragdgrün-Gold Event-Theme für deine Spieleseiten im Editor!',
+    icon: '🟢',
+    price: 280,
+    rarity: 'platinum',
+    previewBg: '#06110c',
+    previewAccent: '#10b981',
+  },
 ];
 
 const BALANCE_KEY = 'mich_coins_balance_v1';
@@ -610,6 +663,7 @@ export function playCoinSound(overrideSoundPackId?: SoundPackKind) {
       piano: { freqs: [523.25, 659.25, 783.99, 1046.5], type: 'triangle', step: 0.065, dur: 0.36 },
       jingle: { freqs: [1318.51, 1318.51, 1567.98, 2093.0], type: 'sine', step: 0.09, dur: 0.35 },
       sleigh_bells: { freqs: [1567.98, 1975.53, 2349.32, 2637.02, 2093.0], type: 'sine', step: 0.07, dur: 0.4 },
+      doom_synth: { freqs: [196.0, 233.08, 293.66, 392.0], type: 'sawtooth', step: 0.09, dur: 0.48 },
     };
     const cfg = notesByPack[pack] || notesByPack.retro;
 

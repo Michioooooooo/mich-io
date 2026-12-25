@@ -67,6 +67,13 @@ export const DAILY_SEASON_QUESTS: SeasonQuest[] = [
     xp: 200,
     icon: '⚡',
   },
+  {
+    id: 'quest-doomsday',
+    label: 'Doomsday Event-Bonus',
+    desc: 'Spezial-Quest zum Doomsday × mich.io Event — +500 XP sofort!',
+    xp: 500,
+    icon: '💚',
+  },
 ];
 
 const STORAGE_KEY = 'mich_season_pass_s1_v1';
