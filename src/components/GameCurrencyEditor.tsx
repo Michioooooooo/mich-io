@@ -32,8 +32,7 @@ export default function GameCurrencyEditor({ supabase, gameId }: Props) {
     fetchGameCurrencyPacks(supabase, gameId).then(setPacks);
   }, [gameId]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreate = async () => {
     if (!currencyName.trim() || amount <= 0 || priceCoins <= 0) return;
     setSaving(true);
     setNotice(null);
@@ -97,8 +96,8 @@ window.parent.postMessage({ type: 'MICH_CHECK_CURRENCY' }, '*');
         </div>
       )}
 
-      {/* Create Form */}
-      <form onSubmit={handleCreate} className="bg-[#0f1722] border border-[#2a475e] p-4 sm:p-5 space-y-4">
+      {/* Create Box (div instead of nested form to prevent page reload!) */}
+      <div className="bg-[#0f1722] border border-[#2a475e] p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block text-[10px] font-bold uppercase text-[#8fa3b0] mb-1">
@@ -170,7 +169,8 @@ window.parent.postMessage({ type: 'MICH_CHECK_CURRENCY' }, '*');
           </div>
 
           <button
-            type="submit"
+            type="button"
+            onClick={handleCreate}
             disabled={saving || !currencyName.trim()}
             className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#5c7e10] hover:bg-[#75a114] text-white font-bold text-xs uppercase cursor-pointer disabled:opacity-50"
           >
@@ -178,7 +178,7 @@ window.parent.postMessage({ type: 'MICH_CHECK_CURRENCY' }, '*');
             <span>{saving ? 'Speichert...' : 'Paket erstellen'}</span>
           </button>
         </div>
-      </form>
+      </div>
 
       {/* Active Currency Packs */}
       {packs.length > 0 && (
