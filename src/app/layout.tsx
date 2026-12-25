@@ -8,6 +8,7 @@ import MaintenanceGate from '@/components/MaintenanceGate';
 import AutoModerationMonitor from '@/components/AutoModerationMonitor';
 import SmoothScrollProvider from '@/components/SmoothScrollProvider';
 import OneTimeNewsRedirect from '@/components/OneTimeNewsRedirect';
+import TimRefundPopup from '@/components/TimRefundPopup';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -51,6 +52,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-[#1b2838] text-[#c7d5e0] selection:bg-[#66c0f4] selection:text-[#0e141b]">
         <OneTimeNewsRedirect />
+        <TimRefundPopup />
         <SmoothScrollProvider />
         <MaintenanceGate />
         <AutoModerationMonitor />
