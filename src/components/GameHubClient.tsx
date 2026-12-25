@@ -367,6 +367,7 @@ export default function GameHubClient({
     };
     loadDlcs();
     const loadLayout = () => {
+      const supabase = createClient();
       fetchGamePageLayout(supabase, game.id).then(setPageLayout);
     };
     loadLayout();
