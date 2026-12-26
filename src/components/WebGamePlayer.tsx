@@ -29,6 +29,7 @@ import { recordGamePlayStart, recordGamePlaySeconds, isPremiumUser, isStudioVipU
 import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAnalyticsStore';
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
+import { getSubscribedWorkshopItemsForGame } from '@/lib/workshopStore';
 import { getLibraryState } from '@/lib/libraryStore';
 import {
   getPendingCurrencyOrders,
@@ -348,14 +349,42 @@ export default function WebGamePlayer({
     } catch {}
   };
 
+  const sendWorkshopToIframe = () => {
+    if (!iframeRef.current?.contentWindow) return;
+    try {
+      const items = getSubscribedWorkshopItemsForGame(gameSlug || '');
+      iframeRef.current.contentWindow.postMessage(
+        {
+          type: 'MICH_WORKSHOP_STATUS',
+          gameSlug,
+          subscribedIds: items.map((i) => i.id),
+          items: items.map((i) => ({
+            id: i.id,
+            title: i.title,
+            category: i.category,
+            version: i.version,
+            author: i.author,
+            previewUrl: i.previewUrl || null,
+            downloadUrl: i.downloadUrl || null,
+          })),
+        },
+        '*'
+      );
+    } catch {}
+  };
+
   useEffect(() => {
     sendOwnershipToIframe();
+    sendWorkshopToIframe();
     const syncDlc = () => sendOwnershipToIframe();
+    const syncWorkshop = () => sendWorkshopToIframe();
     window.addEventListener('mich-dlc-updated', syncDlc);
     window.addEventListener('mich-library-updated', syncDlc);
+    window.addEventListener('mich-workshop-updated', syncWorkshop);
     return () => {
       window.removeEventListener('mich-dlc-updated', syncDlc);
       window.removeEventListener('mich-library-updated', syncDlc);
+      window.removeEventListener('mich-workshop-updated', syncWorkshop);
     };
   }, [hasFullVersion, isDemoMode, gameSlug]);
 
@@ -375,8 +404,12 @@ export default function WebGamePlayer({
       } else if (e.data && e.data.type === 'GET_AUTH_USER') {
         sendAuthToIframe();
         sendOwnershipToIframe();
+        sendWorkshopToIframe();
+      } else if (e.data && e.data.type === 'MICH_CHECK_WORKSHOP') {
+        sendWorkshopToIframe();
       } else if (e.data && (e.data.type === 'MICH_CHECK_OWNERSHIP' || e.data.type === 'MICH_CHECK_DLCS')) {
         sendOwnershipToIframe();
+        sendWorkshopToIframe();
       } else if (e.data && e.data.type === 'MICH_CHECK_CURRENCY') {
         const pending = getPendingCurrencyOrders();
         pending.forEach((order) => {

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Game } from '@/types/database';
 import {
   WORKSHOP_CATEGORY_META,
+  WORKSHOP_SDK_SNIPPET,
   WorkshopCategory,
   WorkshopItem,
   deleteWorkshopItem,
@@ -18,6 +19,8 @@ import {
 } from '@/lib/workshopStore';
 import {
   Check,
+  Code2,
+  Copy,
   Download,
   Gamepad2,
   Plus,
@@ -47,6 +50,8 @@ export default function WorkshopPage() {
   // Modals & Toast
   const [activeItem, setActiveItem] = useState<WorkshopItem | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  const [showSdk, setShowSdk] = useState(false);
+  const [copiedSdk, setCopiedSdk] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Upload form
@@ -221,6 +226,14 @@ export default function WorkshopPage() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={() => setShowSdk((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold uppercase bg-[#101822] text-[#66c0f4] border border-[#2a475e] hover:border-[#66c0f4] cursor-pointer"
+            >
+              <Code2 className="w-4 h-4" />
+              <span>JS-SDK</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setTab(tab === 'subs' ? 'browse' : 'subs')}
               className={`px-4 py-2.5 text-xs font-bold uppercase border cursor-pointer ${
                 tab === 'subs'
@@ -242,6 +255,39 @@ export default function WorkshopPage() {
         </header>
 
         {/* Filter Bar */}
+        {showSdk && (
+          <section className="bg-[#16202d] border border-[#66c0f4]/50 p-5 space-y-3 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-black uppercase text-[#66c0f4] flex items-center gap-2">
+                  <Code2 className="w-4 h-4" />
+                  <span>⚡ MichWorkshop In-Game JavaScript SDK</span>
+                </h2>
+                <p className="text-xs text-[#8f98a0] mt-0.5">
+                  Füge diesen Code in die <code className="text-white">index.html</code> deines
+                  HTML5-Spiels ein – alle abonnierten Mods, Maps &amp; Skins werden automatisch live
+                  ins Spiel geschickt!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(WORKSHOP_SDK_SNIPPET);
+                  setCopiedSdk(true);
+                  setTimeout(() => setCopiedSdk(false), 2000);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#5c7e10] text-white text-xs font-bold uppercase cursor-pointer"
+              >
+                {copiedSdk ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedSdk ? 'Kopiert!' : 'Code kopieren'}</span>
+              </button>
+            </div>
+            <pre className="bg-[#0f1722] border border-[#2a475e] p-3.5 text-[11px] font-mono text-[#c7d5e0] overflow-x-auto leading-relaxed">
+              {WORKSHOP_SDK_SNIPPET}
+            </pre>
+          </section>
+        )}
+
         <div className="bg-[#16202d] border border-[#2a475e] p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -452,6 +498,18 @@ export default function WorkshopPage() {
                     {activeItem.subscribers + (subIds.includes(activeItem.id) ? 1 : 0)}
                   </strong>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(activeItem.id);
+                    notify('ok', `ID kopiert: ${activeItem.id}`);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0f1722] border border-[#2a475e] text-[10px] font-mono text-[#66c0f4] cursor-pointer"
+                  title="Workshop-ID für MichWorkshop.has('...')"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>ID: {activeItem.id}</span>
+                </button>
               </div>
               <p className="text-sm text-[#dbe4ed] whitespace-pre-wrap leading-relaxed">
                 {activeItem.description}

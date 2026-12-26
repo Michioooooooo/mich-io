@@ -260,3 +260,48 @@ export function toggleUpvoteWorkshop(itemId: string): {
   } catch {}
   return { upvoted: !exists, ids: next };
 }
+
+export function getSubscribedWorkshopItemsForGame(gameSlug: string): WorkshopItem[] {
+  const subs = getSubscribedWorkshopIds();
+  if (subs.length === 0) return [];
+  const all = getLocalWorkshopItems();
+  const slug = (gameSlug || '').toLowerCase();
+  return all.filter(
+    (it) => subs.includes(it.id) && (!slug || it.gameSlug.toLowerCase() === slug)
+  );
+}
+
+export const WORKSHOP_SDK_SNIPPET = `<!-- mich.io Workshop SDK (einfach in deine index.html einfügen) -->
+<script>
+  window.MichWorkshop = {
+    items: [],
+    has(id) { return this.items.some(i => i.id === id); },
+    getByCategory(cat) { return this.items.filter(i => i.category === cat); },
+    refresh() { window.parent.postMessage({ type: 'MICH_CHECK_WORKSHOP' }, '*'); }
+  };
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'MICH_WORKSHOP_STATUS') {
+      window.MichWorkshop.items = e.data.items || [];
+      console.log('🔧 Workshop aktiv:', window.MichWorkshop.items);
+
+      // Beispiel: Skin / Mod aktivieren
+      if (window.MichWorkshop.has('ws-seed-doom-armor')) {
+        console.log('✅ Emerald Doom Armor Skin ist abonniert!');
+        // activateDoomArmorSkin();
+      }
+
+      // Beispiel: Alle abonnierten Maps laden
+      const maps = window.MichWorkshop.getByCategory('map');
+      maps.forEach(m => console.log('🗺️ Map:', m.title, m.downloadUrl));
+
+      // Eigenes Custom-Event für dein Spiel
+      window.dispatchEvent(new CustomEvent('mich-workshop-ready', {
+        detail: window.MichWorkshop.items
+      }));
+    }
+  });
+
+  // Direkt beim Spielstart anfragen
+  window.MichWorkshop.refresh();
+</script>`;
