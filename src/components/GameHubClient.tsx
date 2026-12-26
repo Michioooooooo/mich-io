@@ -1521,19 +1521,19 @@ export default function GameHubClient({
               onClick={() => setActiveTab(tab.id)}
               style={
                 isActive
-                  ? { backgroundColor: accentColor, boxShadow: '4px 4px 0 0 #fff' }
+                  ? { borderBottomColor: accentColor, color: '#ffffff' }
                   : undefined
               }
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-black uppercase tracking-wider border-2 border-white transition-all whitespace-nowrap cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider border border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'text-white -translate-y-0.5'
-                  : 'bg-[#0b0b0f] hover:bg-white hover:text-black text-zinc-200 shadow-[3px_3px_0_0_rgba(255,255,255,0.25)]'
+                  ? 'bg-[#2a475e] border-[#4f7ea3] text-white'
+                  : 'bg-[#16202d] hover:bg-[#2a475e]/70 border-[#2a475e] border-b-transparent text-[#8f98a0] hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
               {typeof tab.count === 'number' && tab.count > 0 && (
-                <span className="text-[10px] font-black px-1.5 py-0.5 bg-black text-[#facc15] border border-white/40">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 bg-[#0f1722] text-[#66c0f4] border border-[#2a475e]">
                   {tab.count}
                 </span>
               )}

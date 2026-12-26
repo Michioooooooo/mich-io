@@ -324,19 +324,19 @@ export default function Navbar() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="font-mono text-[10px] font-black uppercase tracking-[0.2em] text-[#38bdf8] px-2 pb-1">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#66c0f4] px-2 pb-1">
                         // CREATOR &amp; TOOLS
                       </div>
                       {MORE_CREATOR_LINKS.map((l) => (
                         <Link
                           key={l.href}
                           href={l.href}
-                          className="flex items-start gap-2.5 p-2 hover:bg-white/10 border border-transparent hover:border-white/20 transition-all"
+                          className="flex items-start gap-2.5 p-2 hover:bg-[#2a475e]/60 border border-transparent hover:border-[#66c0f4]/50 transition-all rounded-[2px]"
                         >
                           <span className="text-lg leading-none mt-0.5">{l.icon}</span>
                           <div className="min-w-0">
-                            <div className="text-xs font-black text-white">{l.title}</div>
-                            <div className="text-[10px] text-zinc-400">{l.desc}</div>
+                            <div className="text-xs font-bold text-white">{l.title}</div>
+                            <div className="text-[10px] text-[#8f98a0]">{l.desc}</div>
                           </div>
                         </Link>
                       ))}
@@ -344,15 +344,15 @@ export default function Navbar() {
                   </div>
 
                   {/* Quick Genres Strip */}
-                  <div className="pt-3 border-t-2 border-white/10 flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[10px] font-black uppercase text-zinc-500 mr-1">
+                  <div className="pt-3 border-t border-[#2a475e] flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[10px] font-bold uppercase text-[#8f98a0] mr-1">
                       GENRES:
                     </span>
                     {GENRE_LINKS.map((genre) => (
                       <Link
                         key={genre}
                         href={`/?genre=${encodeURIComponent(genre)}`}
-                        className="px-2.5 py-1 bg-black border border-white/20 hover:border-[#facc15] hover:text-[#facc15] text-[10px] font-black uppercase text-zinc-300"
+                        className="px-2.5 py-1 bg-[#101822] border border-[#2a475e] hover:border-[#66c0f4] hover:text-[#66c0f4] text-[10px] font-bold uppercase text-[#c7d5e0] rounded-[2px]"
                       >
                         {genre}
                       </Link>

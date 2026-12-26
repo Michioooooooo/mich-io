@@ -85,9 +85,103 @@ main form[class*="bg-[#131320]"],
 main div[class*="bg-[#12121c]"],
 main div[class*="bg-[#12121e]"],
 main div[class*="bg-[#181826]"],
-main div[class*="bg-[#141420]"] {
+main div[class*="bg-[#141420]"],
+main div[class*="bg-[#13131f]"],
+main div[class*="bg-[#09090f]"],
+main div[class*="bg-[#0a0a0f]"],
+main div[class*="bg-[#14141e]"] {
   background-color: #16202d !important;
   border-color: #2a475e !important;
+}
+
+/* Flatten remaining thick white neo-brutalist borders into clean Steam borders */
+main [class*="border-white"]:not([class*="border-white/"]),
+main [class*="border-4"] {
+  border-width: 1px !important;
+  border-color: #2a475e !important;
+}
+
+/* Authentic Steam Button Optics across ALL pages */
+main button:not([data-custom-game-btn="true"]),
+main a[role="button"]:not([data-custom-game-btn="true"]) {
+  border-radius: 2px !important;
+  transition: background-color 140ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+}
+
+main button[class*="hover:-translate-y"]:hover,
+main a[class*="hover:-translate-y"]:hover {
+  transform: none !important;
+}
+
+/* Steam Green Primary CTA Gradient */
+main button[class*="bg-[#5c7e10]"],
+main a[class*="bg-[#5c7e10]"],
+main button[class*="bg-[#facc15]"],
+main a[class*="bg-[#facc15]"],
+main button[class*="bg-emerald-500"],
+main button[class*="bg-emerald-600"],
+main a[class*="bg-emerald-500"],
+main a[class*="bg-emerald-600"] {
+  background: linear-gradient(90deg, #75b022 0%, #588a1b 100%) !important;
+  color: #e6f5b0 !important;
+  border: 1px solid #a4d007 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+main button[class*="bg-[#5c7e10]"]:hover,
+main a[class*="bg-[#5c7e10]"]:hover,
+main button[class*="bg-[#facc15]"]:hover,
+main a[class*="bg-[#facc15]"]:hover,
+main button[class*="bg-emerald-500"]:hover,
+main button[class*="bg-emerald-600"]:hover,
+main a[class*="bg-emerald-500"]:hover,
+main a[class*="bg-emerald-600"]:hover {
+  background: linear-gradient(90deg, #8ed629 0%, #6aa621 100%) !important;
+  color: #ffffff !important;
+}
+
+/* Steam Blue Secondary CTA Gradient */
+main button[class*="bg-[#2a475e]"],
+main a[class*="bg-[#2a475e]"],
+main button[class*="bg-sky-600"],
+main button[class*="bg-indigo-600"],
+main button[class*="bg-violet-600"],
+main a[class*="bg-sky-600"],
+main a[class*="bg-indigo-600"] {
+  background: linear-gradient(90deg, #3c6282 0%, #2a475e 100%) !important;
+  color: #d6e9f8 !important;
+  border: 1px solid #4f7ea3 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+main button[class*="bg-[#2a475e]"]:hover,
+main a[class*="bg-[#2a475e]"]:hover,
+main button[class*="bg-sky-600"]:hover,
+main button[class*="bg-indigo-600"]:hover,
+main button[class*="bg-violet-600"]:hover,
+main a[class*="bg-sky-600"]:hover,
+main a[class*="bg-indigo-600"]:hover {
+  background: linear-gradient(90deg, #66c0f4 0%, #3b7da6 100%) !important;
+  color: #0e141b !important;
+  border-color: #8ad2ff !important;
+}
+
+/* Authentic Steam Inputs, Selects & Textareas */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+main textarea,
+main select {
+  background-color: #101822 !important;
+  border: 1px solid #2a475e !important;
+  border-radius: 2px !important;
+  color: #dbe4ed !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45) !important;
+}
+
+main input:focus,
+main textarea:focus,
+main select:focus {
+  border-color: #66c0f4 !important;
+  outline: none !important;
 }
 
 /* Subtle Steam Card Hover Highlight */
@@ -126,8 +220,18 @@ main .bg-\[\#fa5c5c\]:hover {
 
 /* Clean rounded corners like Steam Client */
 main .rounded-3xl,
-main .rounded-2xl {
-  border-radius: 4px !important;
+main .rounded-2xl,
+main .rounded-xl {
+  border-radius: 3px !important;
+}
+
+/* Harmonize generic zinc secondary text into Steam steel grey */
+main .text-zinc-400 {
+  color: #8f98a0 !important;
+}
+
+main .text-zinc-300 {
+  color: #c7d5e0 !important;
 }
 
 /* Retro CRT Scanline Overlay (kept for player gadget) */
