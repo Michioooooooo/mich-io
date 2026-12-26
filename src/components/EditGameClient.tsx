@@ -91,6 +91,7 @@ import {
 import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import GamePageLayoutEditor from '@/components/GamePageLayoutEditor';
 import GameCurrencyEditor from '@/components/GameCurrencyEditor';
+import GamePatchNotesEditor from '@/components/GamePatchNotesEditor';
 import {
   getGameReleaseAt,
   saveGameReleaseAt,
@@ -4294,6 +4295,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
         {/* In-Game-Währung für MichCoins anbieten */}
         <GameCurrencyEditor supabase={supabase} gameId={game.id} />
+
+        {/* Steam-Style Patch-Notes-Timeline & UPDATE-Ping */}
+        <GamePatchNotesEditor supabase={supabase} gameId={game.id} />
             </div>
 
             {/* Dev-Coupons (inside SHOP & RELEASE tab) */}

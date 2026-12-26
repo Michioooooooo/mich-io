@@ -28,6 +28,12 @@ import {
   toggleFavoriteGame,
   toggleGameInCollection,
 } from '@/lib/libraryStore';
+import {
+  PatchNote,
+  fetchAllPatchNotesMap,
+  getSeenPatchTimestamps,
+  hasUnseenPatchUpdate,
+} from '@/lib/patchNotesStore';
 import ScrambleText from '@/components/ScrambleText';
 import {
   Play,
@@ -56,6 +62,8 @@ export default function LibraryPage() {
   const [coins, setCoins] = useState(0);
   const [lib, setLib] = useState<LibraryState>(() => getLibraryState());
   const [dlcsByGame, setDlcsByGame] = useState<Record<string, GameDlc[]>>({});
+  const [patchNotesByGame, setPatchNotesByGame] = useState<Record<string, PatchNote[]>>({});
+  const [seenPatches, setSeenPatches] = useState<Record<string, string>>({});
 
   // UI state
   const [search, setSearch] = useState('');
@@ -76,6 +84,7 @@ export default function LibraryPage() {
     setPurchasedIds(getPurchasedGameIds());
     setOwnedDlcIds(getOwnedDlcIds());
     setCoins(getCoinsBalance());
+    setSeenPatches(getSeenPatchTimestamps());
   };
 
   useEffect(() => {
@@ -84,10 +93,12 @@ export default function LibraryPage() {
     const onCoins = () => setCoins(getCoinsBalance());
     const onPurchase = () => setPurchasedIds(getPurchasedGameIds());
     const onDlc = () => setOwnedDlcIds(getOwnedDlcIds());
+    const onPatchSeen = () => setSeenPatches(getSeenPatchTimestamps());
     window.addEventListener('mich-library-updated', onLib);
     window.addEventListener('mich-coins-updated', onCoins);
     window.addEventListener('mich-game-purchased', onPurchase);
     window.addEventListener('mich-dlc-updated', onDlc);
+    window.addEventListener('mich-patch-notes-seen', onPatchSeen);
 
     async function load() {
       setLoading(true);
@@ -117,6 +128,9 @@ export default function LibraryPage() {
         });
         setDlcsByGame(map);
 
+        const pMap = await fetchAllPatchNotesMap(supabase);
+        setPatchNotesByGame(pMap);
+
         if (list.length > 0 && !selectedGameId) {
           setSelectedGameId(list[0].id);
         }
@@ -131,6 +145,7 @@ export default function LibraryPage() {
       window.removeEventListener('mich-coins-updated', onCoins);
       window.removeEventListener('mich-game-purchased', onPurchase);
       window.removeEventListener('mich-dlc-updated', onDlc);
+      window.removeEventListener('mich-patch-notes-seen', onPatchSeen);
     };
   }, []);
 
@@ -360,6 +375,7 @@ export default function LibraryPage() {
                   const active = selectedGame?.id === g.id;
                   const starred = lib.favoriteGameIds.includes(g.id);
                   const dlcCount = (dlcsByGame[g.id] || []).length;
+                  const hasUpdatePing = hasUnseenPatchUpdate(g.id, patchNotesByGame[g.id], seenPatches);
                   return (
                     <button
                       key={g.id}
@@ -387,6 +403,11 @@ export default function LibraryPage() {
                           <span>{g.genre || 'Indie'}</span>
                           {dlcCount > 0 && (
                             <span className="text-sky-300 font-bold">{dlcCount} DLC</span>
+                          )}
+                          {hasUpdatePing && (
+                            <span className="bg-[#a4d007] text-black text-[9px] font-black px-1 py-0.2 animate-pulse">
+                              UPDATE
+                            </span>
                           )}
                         </div>
                       </div>
@@ -433,8 +454,13 @@ export default function LibraryPage() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[10px] font-black uppercase tracking-widest text-sky-300 mb-1">
-                            {selectedGame.genre || 'INDIE GAME'} · {isInLibrary ? 'IN DEINER BIBLIOTHEK' : 'KATALOG'}
+                          <div className="text-[10px] font-black uppercase tracking-widest text-sky-300 mb-1 flex flex-wrap items-center gap-2">
+                            <span>{selectedGame.genre || 'INDIE GAME'} · {isInLibrary ? 'IN DEINER BIBLIOTHEK' : 'KATALOG'}</span>
+                            {hasUnseenPatchUpdate(selectedGame.id, patchNotesByGame[selectedGame.id], seenPatches) && (
+                              <span className="bg-[#a4d007] text-black text-[9px] font-black px-1.5 py-0.5 animate-pulse">
+                                NEUES UPDATE {patchNotesByGame[selectedGame.id]?.[0]?.version}
+                              </span>
+                            )}
                           </div>
                           <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight truncate">
                             {selectedGame.title}

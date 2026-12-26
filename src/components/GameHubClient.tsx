@@ -32,6 +32,7 @@ import { getGameDemoEnabled, isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 import WebGamePlayer from '@/components/WebGamePlayer';
 import DevlogSection from '@/components/DevlogSection';
 import GameCustomWidgetsView from '@/components/GameCustomWidgetsView';
+import GamePatchNotesTimeline from '@/components/GamePatchNotesTimeline';
 import {
   DEFAULT_GAME_PAGE_LAYOUT,
   GamePageLayoutConfig,
@@ -1656,6 +1657,11 @@ export default function GameHubClient({
                 <GameCustomWidgetsView widgets={pageLayout.widgets} accentColor={accentColor} />
               </div>
             )}
+
+            {/* Steam-Style Patch-Notes-Timeline */}
+            <div style={{ order: secOrder('widgets') }}>
+              <GamePatchNotesTimeline supabase={supabase} gameId={game.id} />
+            </div>
 
             {/* DLCs & Season Passes */}
             {!isSecHidden('dlcs') && currencyPacks.length > 0 && (
