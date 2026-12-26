@@ -51,6 +51,7 @@ const MORE_PLAY_LINKS = [
 ];
 
 const MORE_CREATOR_LINKS = [
+  { href: '/books', icon: '📘', title: 'Guides & Comics', desc: 'Game-Guides, Comics & Dev-Bücher' },
   { href: '/ai-studio', icon: '🤖', title: 'Creative KI 2.0', desc: '8 Genres & Live-Remix' },
   { href: '/assets', icon: '🧩', title: 'Dev-Assets', desc: 'Sprites & Templates' },
   { href: '/creator-code', icon: '💸', title: 'Creator-Code', desc: 'Bis zu 100 % Anteil' },
