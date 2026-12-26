@@ -157,6 +157,7 @@ export default function GameHubClient({
   isOwner,
   accentColor,
 }: GameHubClientProps) {
+  const supabase = createClient();
   const [activeTab, setActiveTab] = useState<HubTab>('overview');
   const [websiteConfig, setWebsiteConfig] = useState<GameWebsiteConfig | null>(null);
   const [publicAnalytics, setPublicAnalytics] = useState<PublicGameAnalytics>({

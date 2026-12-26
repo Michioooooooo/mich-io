@@ -261,7 +261,7 @@ export function getOwnedBookIds(): string[] {
 export function unlockBookWithCoins(book: BookItem): { ok: boolean; error?: string } {
   const owned = getOwnedBookIds();
   if (book.priceCoins <= 0 || owned.includes(book.id)) return { ok: true };
-  const ok = spendCoins(book.priceCoins, `📚 ${book.title}`);
+  const ok = spendCoins(book.priceCoins);
   if (!ok) return { ok: false, error: 'Nicht genug MichCoins.' };
   playCoinSound();
   try {
