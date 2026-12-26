@@ -285,6 +285,11 @@ export default function Replay2026Page() {
                         >
                           {style.label}
                         </span>
+                        {entry.isFav && (
+                          <span className="absolute top-3 right-3 px-2 py-1 text-[10px] font-black uppercase bg-[#facc15] text-black border border-black">
+                            ★ FAVORIT
+                          </span>
+                        )}
                       </div>
                       <div className="p-5 space-y-1.5">
                         <div className="text-[10px] font-black uppercase text-zinc-400">

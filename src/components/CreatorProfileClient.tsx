@@ -20,6 +20,15 @@ import {
   fetchGuestbookEntries,
 } from '@/lib/guestbookStore';
 import { getSeasonPassState, getCurrentTier } from '@/lib/seasonPassStore';
+import { getLibraryState, formatPlaytime } from '@/lib/libraryStore';
+import {
+  DEFAULT_PROFILE_STATUS,
+  ProfileOnlineStatus,
+  ProfileStatusData,
+  STATUS_META,
+  fetchProfileStatus,
+  saveProfileStatus,
+} from '@/lib/profileStatusStore';
 import { Profile, Game } from '@/types/database';
 import {
   fetchCreatorFollowState,
@@ -69,11 +78,16 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [achStats, setAchStats] = useState({ level: 1, unlockedCount: 0, totalAchievements: 0, totalXp: 0 });
   const [passTier, setPassTier] = useState(1);
 
-  // Guestbook & 3D Tilt
+  // Guestbook, Status, Real Favorites & 3D Tilt
   const [guestbook, setGuestbook] = useState<GuestbookEntry[]>([]);
   const [gbAuthor, setGbAuthor] = useState('');
   const [gbMessage, setGbMessage] = useState('');
   const [gbSending, setGbSending] = useState(false);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatusData>(DEFAULT_PROFILE_STATUS);
+  const [statusDraftText, setStatusDraftText] = useState('');
+  const [statusSavedMsg, setStatusSavedMsg] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [playtimeMap, setPlaytimeMap] = useState<Record<string, number>>({});
   const [tilt, setTilt] = useState<Record<string, { x: number; y: number }>>({});
   const [loading, setLoading] = useState(true);
 
@@ -134,15 +148,21 @@ export default function CreatorProfileClient({ username }: { username: string })
         setViewerId(uid);
         setIsOwner(Boolean(uid && uid === typedProfile.id));
 
-        const [followState, friendRec, gbEntries] = await Promise.all([
+        const [followState, friendRec, gbEntries, pStatus] = await Promise.all([
           fetchCreatorFollowState(supabase, typedProfile.id, uid),
           getFriendshipBetween(supabase, uid, typedProfile.id),
           fetchGuestbookEntries(supabase, typedProfile.id),
+          fetchProfileStatus(supabase, typedProfile.id),
         ]);
         setIsFollowing(followState.isFollowing);
         setFollowerCount(followState.followerCount);
         setFriendship(friendRec);
         setGuestbook(gbEntries);
+        setProfileStatus(pStatus);
+        setStatusDraftText(pStatus.customText || '');
+        const lib = getLibraryState();
+        setFavoriteIds(lib.favoriteGameIds);
+        setPlaytimeMap(lib.playtimeSeconds);
         if (authData?.user) {
           setGbAuthor(
             authData.user.user_metadata?.display_name ||
@@ -223,6 +243,25 @@ export default function CreatorProfileClient({ username }: { username: string })
 
   const displayName = profile.display_name || profile.username;
   const accentColor = profile.theme_accent_color || '#66c0f4';
+  const statusMeta = STATUS_META[profileStatus.status] || STATUS_META.online;
+  const verifiedFavoriteGames = [...games].sort((a, b) => {
+    const aFav = favoriteIds.includes(a.id) ? 1 : 0;
+    const bFav = favoriteIds.includes(b.id) ? 1 : 0;
+    if (bFav !== aFav) return bFav - aFav;
+    return (playtimeMap[b.id] || 0) - (playtimeMap[a.id] || 0);
+  });
+
+  const handleSaveStatus = async (nextStatus?: ProfileOnlineStatus, nextText?: string) => {
+    if (!profile) return;
+    const sb = createClient();
+    const saved = await saveProfileStatus(sb, profile.id, {
+      status: nextStatus ?? profileStatus.status,
+      customText: nextText ?? statusDraftText,
+    });
+    setProfileStatus(saved);
+    setStatusSavedMsg(true);
+    setTimeout(() => setStatusSavedMsg(false), 2000);
+  };
   const levelRingColor =
     achStats.level >= 20
       ? '#facc15'
@@ -448,12 +487,14 @@ export default function CreatorProfileClient({ username }: { username: string })
             {games.length > 0 && (
               <div className="bg-black/35 border border-[#2a475e] overflow-hidden shadow-lg">
                 <div className="bg-gradient-to-r from-[#2a475e]/60 to-[#16202d] px-4 py-2 text-xs font-normal text-white flex items-center justify-between border-b border-[#2a475e]">
-                  <span>Lieblingsspiel-Showcase (3D)</span>
-                  <span className="text-[11px] text-[#8f98a0]">{Math.min(3, games.length)} Spiele</span>
+                  <span>Lieblingsspiel-Showcase (geprüft aus Bibliothek &amp; Spielzeit)</span>
+                  <span className="text-[11px] text-[#8f98a0]">{Math.min(3, verifiedFavoriteGames.length)} Spiele</span>
                 </div>
                 <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 [perspective:1000px]">
-                  {games.slice(0, 3).map((g) => {
+                  {verifiedFavoriteGames.slice(0, 3).map((g) => {
                     const t = tilt[g.id] || { x: 0, y: 0 };
+                    const isFav = favoriteIds.includes(g.id);
+                    const secs = playtimeMap[g.id] || 0;
                     return (
                       <Link
                         key={g.id}
@@ -471,7 +512,7 @@ export default function CreatorProfileClient({ username }: { username: string })
                         }}
                         className="group bg-[#16202d] border border-[#2a475e] hover:border-[#66c0f4] overflow-hidden flex flex-col"
                       >
-                        <div className="h-24 bg-[#0f1722] overflow-hidden">
+                        <div className="relative h-24 bg-[#0f1722] overflow-hidden">
                           {g.cover_url ? (
                             <img
                               src={g.cover_url}
@@ -481,12 +522,19 @@ export default function CreatorProfileClient({ username }: { username: string })
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-2xl">🎮</div>
                           )}
+                          {isFav && (
+                            <span className="absolute top-1.5 right-1.5 bg-[#facc15] text-black text-[9px] font-black px-1.5 py-0.5">
+                              ★ FAVORIT
+                            </span>
+                          )}
                         </div>
                         <div className="p-2.5">
                           <div className="text-xs font-bold text-white truncate group-hover:text-[#66c0f4]">
                             {g.title}
                           </div>
-                          <div className="text-[10px] text-[#8f98a0]">{g.genre || 'Indie'}</div>
+                          <div className="text-[10px] text-[#8f98a0]">
+                            {secs > 0 ? `⏱️ ${formatPlaytime(secs)}` : g.genre || 'Indie'}
+                          </div>
                         </div>
                       </Link>
                     );
@@ -655,12 +703,62 @@ export default function CreatorProfileClient({ username }: { username: string })
 
           {/* RIGHT CLASSIC STEAM SIDEBAR RAIL */}
           <aside className="bg-black/40 border border-[#2a475e] p-5 space-y-5 shadow-lg">
-            {/* Status */}
-            <div className="space-y-0.5">
-              <div className="text-xl text-[#57cbde] font-light">Derzeit Online</div>
-              <div className="text-[11px] text-[#8f98a0]">
-                Auf mich.io aktiv
+            {/* Live Steam Status & Owner Status Switcher */}
+            <div className="space-y-2.5">
+              <div className="space-y-0.5">
+                <div className="text-xl font-light flex items-center gap-2" style={{ color: statusMeta.color }}>
+                  <span className={`w-2.5 h-2.5 rounded-full ${statusMeta.dotClass}`} />
+                  <span>{statusMeta.steamText}</span>
+                </div>
+                {profileStatus.currentGameTitle && (
+                  <div className="text-xs font-bold text-[#a4d007]">
+                    🎮 Spielt gerade: {profileStatus.currentGameTitle}
+                  </div>
+                )}
+                {profileStatus.customText && (
+                  <div className="text-xs text-[#c7d5e0] italic">
+                    „{profileStatus.customText}“
+                  </div>
+                )}
               </div>
+
+              {isOwner && (
+                <div className="bg-[#0f1722] border border-[#2a475e] p-2.5 space-y-2">
+                  <div className="grid grid-cols-2 gap-1">
+                    {(['online', 'away', 'busy', 'invisible'] as ProfileOnlineStatus[]).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => handleSaveStatus(st)}
+                        className={`py-1 text-[10px] font-bold border cursor-pointer ${
+                          profileStatus.status === st
+                            ? 'bg-[#2a475e] text-white border-[#66c0f4]'
+                            : 'bg-black/30 text-[#8f98a0] border-transparent hover:text-white'
+                        }`}
+                      >
+                        {STATUS_META[st].label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-1">
+                    <input
+                      type="text"
+                      value={statusDraftText}
+                      onChange={(e) => setStatusDraftText(e.target.value)}
+                      placeholder="Eigener Status-Text..."
+                      maxLength={80}
+                      className="flex-1 min-w-0 px-2 py-1 bg-[#16202d] border border-[#2a475e] text-[11px] text-white outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSaveStatus(profileStatus.status, statusDraftText)}
+                      className="px-2 py-1 bg-[#5c7e10] hover:bg-[#75a114] text-white text-[10px] font-bold cursor-pointer"
+                    >
+                      {statusSavedMsg ? '✓' : 'OK'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Badges Mini-Strip */}
