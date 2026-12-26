@@ -30,6 +30,10 @@ import { pushPublicGameAnalytics, updatePublicLivePlayers } from '@/lib/publicAn
 import { hasCrtFilterUnlocked, getCoinsBalance } from '@/lib/coinsStore';
 import { getOwnedDlcIds } from '@/lib/dlcStore';
 import { getSubscribedWorkshopItemsForGame } from '@/lib/workshopStore';
+import {
+  getLocalTournamentsForGame,
+  submitTournamentScore,
+} from '@/lib/tournamentsStore';
 import { getLibraryState } from '@/lib/libraryStore';
 import {
   getPendingCurrencyOrders,
@@ -373,18 +377,45 @@ export default function WebGamePlayer({
     } catch {}
   };
 
+  const sendTournamentsToIframe = () => {
+    if (!iframeRef.current?.contentWindow) return;
+    try {
+      const list = getLocalTournamentsForGame(gameSlug || '');
+      iframeRef.current.contentWindow.postMessage(
+        {
+          type: 'MICH_TOURNAMENTS_STATUS',
+          gameSlug,
+          tournaments: list.map((t) => ({
+            id: t.id,
+            title: t.title,
+            rewardType: t.rewardType,
+            prizePoolCoins: t.prizePoolCoins,
+            rewardText: t.rewardText,
+            startsAt: t.startsAt,
+            endsAt: t.endsAt,
+          })),
+        },
+        '*'
+      );
+    } catch {}
+  };
+
   useEffect(() => {
     sendOwnershipToIframe();
     sendWorkshopToIframe();
+    sendTournamentsToIframe();
     const syncDlc = () => sendOwnershipToIframe();
     const syncWorkshop = () => sendWorkshopToIframe();
+    const syncCups = () => sendTournamentsToIframe();
     window.addEventListener('mich-dlc-updated', syncDlc);
     window.addEventListener('mich-library-updated', syncDlc);
     window.addEventListener('mich-workshop-updated', syncWorkshop);
+    window.addEventListener('mich-tournaments-updated', syncCups);
     return () => {
       window.removeEventListener('mich-dlc-updated', syncDlc);
       window.removeEventListener('mich-library-updated', syncDlc);
       window.removeEventListener('mich-workshop-updated', syncWorkshop);
+      window.removeEventListener('mich-tournaments-updated', syncCups);
     };
   }, [hasFullVersion, isDemoMode, gameSlug]);
 
@@ -407,6 +438,38 @@ export default function WebGamePlayer({
         sendWorkshopToIframe();
       } else if (e.data && e.data.type === 'MICH_CHECK_WORKSHOP') {
         sendWorkshopToIframe();
+      } else if (e.data && e.data.type === 'MICH_CHECK_TOURNAMENTS') {
+        sendTournamentsToIframe();
+      } else if (
+        e.data &&
+        e.data.type === 'MICH_SUBMIT_TOURNAMENT_SCORE' &&
+        e.data.tournamentId
+      ) {
+        const sb = createClient();
+        sb.auth.getUser().then(({ data }) => {
+          const u = data?.user;
+          const uid = u?.id || 'guest-ingame';
+          const uname =
+            u?.user_metadata?.display_name || u?.email?.split('@')[0] || 'Spieler';
+          submitTournamentScore(
+            sb,
+            String(e.data.tournamentId),
+            uid,
+            uname,
+            Number(e.data.score)
+          ).then((res) => {
+            iframeRef.current?.contentWindow?.postMessage(
+              {
+                type: 'MICH_TOURNAMENT_SCORE_SAVED',
+                tournamentId: String(e.data.tournamentId),
+                score: Number(e.data.score),
+                ok: res.ok,
+                isNewBest: res.isNewBest,
+              },
+              '*'
+            );
+          });
+        });
       } else if (e.data && (e.data.type === 'MICH_CHECK_OWNERSHIP' || e.data.type === 'MICH_CHECK_DLCS')) {
         sendOwnershipToIframe();
         sendWorkshopToIframe();
