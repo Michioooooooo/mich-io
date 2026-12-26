@@ -52,64 +52,7 @@ export const WORKSHOP_CATEGORY_META: Record<
   },
 };
 
-export const SEEDED_WORKSHOP_ITEMS: WorkshopItem[] = [
-  {
-    id: 'ws-seed-mineblock-sky',
-    title: 'Skyblock Floating Islands Map',
-    author: 'Tim',
-    category: 'map',
-    gameSlug: 'mineblock',
-    gameTitle: 'Mineblock',
-    description:
-      'Starte auf einer winzigen schwebenden Insel mit nur einer Truhe, einem Baum und versteckten Boss-Plattformen in den Wolken.',
-    version: 'v1.2.0',
-    subscribers: 184,
-    upvotes: 67,
-    createdAt: '2026-12-20T10:00:00.000Z',
-  },
-  {
-    id: 'ws-seed-mineblock-neon',
-    title: 'Neon Cyberpunk Texture Pack (16x)',
-    author: 'mich.io Workshop',
-    category: 'texturepack',
-    gameSlug: 'mineblock',
-    gameTitle: 'Mineblock',
-    description:
-      'Überarbeitete Blöcke mit leuchtenden Cyan-, Magenta- und Gold-Akzenten für einen komplett neuen Arcade-Look bei Nacht.',
-    version: 'v2.0.1',
-    subscribers: 129,
-    upvotes: 52,
-    createdAt: '2026-12-22T14:00:00.000Z',
-  },
-  {
-    id: 'ws-seed-doom-armor',
-    title: 'Emerald Doom Armor Skin',
-    author: 'DoomCraft',
-    category: 'skin',
-    gameSlug: 'mineblock',
-    gameTitle: 'Mineblock',
-    description:
-      'Dunkle Metall-Rüstung mit smaragdgrünen Riss-Effekten im Stil der aktuellen mich.io × Doomsday Cooperation.',
-    version: 'v1.0.0',
-    subscribers: 243,
-    upvotes: 98,
-    createdAt: '2026-12-25T11:30:00.000Z',
-  },
-  {
-    id: 'ws-seed-turbo-hud',
-    title: 'Pro FPS & Speedrun Timer Mod',
-    author: 'SpeedLab',
-    category: 'mod',
-    gameSlug: 'mineblock',
-    gameTitle: 'Mineblock',
-    description:
-      'Fügt ein kompaktes Live-FPS-Overlay, Split-Zeiten und eine optionale Tastendruck-Anzeige für Streamer & Speedrunner hinzu.',
-    version: 'v1.4.2',
-    subscribers: 96,
-    upvotes: 41,
-    createdAt: '2026-12-26T09:00:00.000Z',
-  },
-];
+export const SEEDED_WORKSHOP_ITEMS: WorkshopItem[] = [];
 
 const GLOBAL_KEY = 'mich_workshop_v1';
 const LOCAL_KEY = 'mich_workshop_local_v1';
@@ -122,9 +65,8 @@ export function getLocalWorkshopItems(): WorkshopItem[] {
     const raw = localStorage.getItem(LOCAL_KEY);
     if (!raw) return SEEDED_WORKSHOP_ITEMS;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return SEEDED_WORKSHOP_ITEMS;
-    const ids = new Set(parsed.map((i: WorkshopItem) => i.id));
-    return [...parsed, ...SEEDED_WORKSHOP_ITEMS.filter((s) => !ids.has(s.id))];
+    if (!Array.isArray(parsed) || parsed.length === 0) return [];
+    return parsed.filter((i: WorkshopItem) => !String(i?.id || '').startsWith('ws-seed-'));
   } catch {
     return SEEDED_WORKSHOP_ITEMS;
   }
@@ -286,9 +228,9 @@ export const WORKSHOP_SDK_SNIPPET = `<!-- mich.io Workshop SDK (einfach in deine
       console.log('🔧 Workshop aktiv:', window.MichWorkshop.items);
 
       // Beispiel: Skin / Mod aktivieren
-      if (window.MichWorkshop.has('ws-seed-doom-armor')) {
-        console.log('✅ Emerald Doom Armor Skin ist abonniert!');
-        // activateDoomArmorSkin();
+      if (window.MichWorkshop.has('DEINE_WORKSHOP_ID')) {
+        console.log('✅ Mod/Skin ist abonniert!');
+        // activateMod();
       }
 
       // Beispiel: Alle abonnierten Maps laden
