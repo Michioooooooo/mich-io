@@ -45,6 +45,7 @@ import { isPremiumUser } from '@/lib/premiumStore';
 const GENRE_LINKS = ['Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
 
 const MORE_PLAY_LINKS = [
+  { href: '/workshop', icon: '🔧', title: 'Workshop', desc: 'Mods, Maps, Skins & Textures' },
   { href: '/replay', icon: '📊', title: 'Replay 2026', desc: 'Dein Jahresrückblick' },
   { href: '/news', icon: '📰', title: 'News & Roadmap', desc: 'Updates & Live-Reaktionen' },
   { href: '/friends', icon: '🤝', title: 'Freunde & Geschenke', desc: 'Anfragen & Direkt-Gifts' },
