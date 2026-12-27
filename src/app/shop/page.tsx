@@ -54,6 +54,7 @@ import {
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import ShopEventCountdowns from '@/components/ShopEventCountdowns';
 import WinterfestVaultSection from '@/components/WinterfestVaultSection';
+import { isSilvesterEventActive } from '@/lib/silvesterEventStore';
 import {
   BANK_VIP_TIERS,
   getBankState,
@@ -498,12 +499,14 @@ export default function MichShopPage() {
   const secretDropItems = SHOP_ITEMS.filter((i) => i.limitedXmasOnly);
   const mysteryBoxPrice = xmasActive ? 50 : 100;
   const doomExpired = isDoomsdayEventExpired();
+  const silvesterActive = isSilvesterEventActive();
   const catalogItems = SHOP_ITEMS.filter(
     (i) =>
       !i.realMoneyOnly &&
       !i.limitedXmasOnly &&
       !i.isWinterfestVault &&
-      (!i.isDoomEvent || !doomExpired)
+      (!i.isDoomEvent || !doomExpired) &&
+      (!i.isSilvesterEvent || silvesterActive)
   );
   const featuredItems = [
     ...secretDropItems,
@@ -1250,6 +1253,11 @@ export default function MichShopPage() {
                                 {item.isMinecraftEvent && (
                                   <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-gradient-to-r from-[#55ff55] to-emerald-500 text-black border border-lime-200 shadow-[0_0_10px_rgba(85,255,85,0.6)]">
                                     MC
+                                  </span>
+                                )}
+                                {item.isSilvesterEvent && (
+                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 text-black border border-amber-200 shadow-[0_0_10px_rgba(251,191,36,0.6)]">
+                                    2027
                                   </span>
                                 )}
                                 {item.isIronManEvent && (

@@ -13,7 +13,7 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
 };
 
 export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells' | 'doom_synth';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks' | 'silvester_fireworks';
 
 export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime();
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
@@ -68,6 +68,7 @@ export interface ShopItem {
   isIronManEvent?: boolean;
   isMinecraftEvent?: boolean;
   isWinterfestVault?: boolean;
+  isSilvesterEvent?: boolean;
   requiredBankTier?: 'silver' | 'gold' | 'platinum' | 'black';
   rarity: TrophyRarity;
   frameClass?: string;
@@ -1041,6 +1042,64 @@ export const SHOP_ITEMS: ShopItem[] = [
     isWinterfestVault: true,
     rarity: 'gold',
     soundPackId: 'sleigh_bells',
+  },
+
+  // --- SILVESTER 2027 LIVE-EVENT (31.12.2026 15:00 – 01.01.2027 16:00) ---
+  {
+    id: 'frame-silvester-2027',
+    type: 'frame',
+    name: 'Feuerwerk-Gold Avatar-Rahmen',
+    description: 'Exklusiver Silvester-Rahmen in Gold, Magenta & Cyan — nur bis 01.01.2027 16:00 Uhr!',
+    icon: '🎆',
+    price: 350,
+    isSilvesterEvent: true,
+    rarity: 'platinum',
+    frameClass: 'ring-4 ring-amber-300 shadow-[0_0_34px_rgba(251,191,36,0.95),0_0_16px_rgba(232,121,249,0.85)] animate-pulse',
+  },
+  {
+    id: 'effect-silvester-fireworks',
+    type: 'profile_effect',
+    name: 'Silvester-Raketen Partikel',
+    description: 'Funkelndes Gold-, Pink- & Cyan-Feuerwerk über deinem Profil!',
+    icon: '🎇',
+    price: 320,
+    isSilvesterEvent: true,
+    rarity: 'platinum',
+    effectKind: 'silvester_fireworks',
+  },
+  {
+    id: 'glow-silvester-midnight',
+    type: 'name_glow',
+    name: 'Midnight-2027 Name-Glow',
+    description: 'Schillernder Gold-Fuchsia-Cyan Neujahrs-Verlauf für deinen Usernamen.',
+    icon: '✨',
+    price: 290,
+    isSilvesterEvent: true,
+    rarity: 'platinum',
+    glowClass: 'bg-gradient-to-r from-amber-200 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent font-black drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]',
+  },
+  {
+    id: 'title-silvester-2027',
+    type: 'title',
+    name: 'Neujahrs-Legende 2027',
+    description: 'Exklusiver Titel vom offiziellen mich.io Silvester Live-Event!',
+    icon: '🥂',
+    price: 260,
+    isSilvesterEvent: true,
+    rarity: 'platinum',
+    badgeColor: '#fbbf24',
+  },
+  {
+    id: 'theme-silvester-skyline',
+    type: 'game_theme',
+    name: 'Silvester-Skyline (Spiel-Theme)',
+    description: 'Festliches Mitternachts-Gold-Violett Theme für deine Spieleseiten!',
+    icon: '🌃',
+    price: 280,
+    isSilvesterEvent: true,
+    rarity: 'platinum',
+    previewBg: '#0f071f',
+    previewAccent: '#fbbf24',
   },
 ];
 

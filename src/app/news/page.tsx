@@ -51,6 +51,24 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'silvester-2027-live-event-announcement',
+    date: '31. Dez 2026 · 15:00 Uhr',
+    badge: '🎆 SILVESTER 2027 LIVE-EVENT',
+    badgeColor: 'bg-gradient-to-r from-amber-300 via-fuchsia-400 to-cyan-300 text-black border-amber-200',
+    title:
+      'SILVESTER LIVE-EVENT (31.12. 15:00 – 01.01.2027 16:00): +2.027 % Zinsen & 5 exklusive 2027-Items!',
+    summary:
+      'Kein Test, keine Vorschau — am 31.12.2026 um genau 15:00 Uhr startet das echte mich.io Silvester-Live-Event! Bis zum 01.01.2027 um 16:00 Uhr schießen die Zinsen in der MichCoins-Bank auf irre +2.027 % pro Woche und im Shop erscheinen 5 limitierte 2027-Items.',
+    highlights: [
+      '🏦 +2.027 % BANK-ZINSEN / WOCHE: Aktiv ab 31.12.2026, 15:00 Uhr bis 01.01.2027, 16:00 Uhr auf /bank!',
+      '🎆 5 limitierte 2027-Items im /shop: Feuerwerk-Gold Rahmen, Silvester-Raketen Partikel, Midnight-2027 Name-Glow, Neujahrs-Legende 2027 Titel & Silvester-Skyline Spiel-Theme.',
+      '⏳ Echter Live-Start ohne Vorschau: Alle 5 Items werden exakt ab 31.12.2026 15:00 Uhr freigeschaltet und verschwinden automatisch am 01.01.2027 um 16:00 Uhr (gekaufte Items bleiben dauerhaft!).',
+    ],
+    ctaLabel: '🎆 Countdown im Shop ansehen',
+    ctaHref: '/shop',
+    icon: 'redesign',
+  },
+  {
     id: 'minecraft-de-live-2026-12-27',
     date: '27. Dezember 2026 · 120-MIN-BOOST LIVE!',
     badge: '⛏️ MINECRAFT DE × MICH.IO · 3.000 % BOOST',

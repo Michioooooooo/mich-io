@@ -3,6 +3,10 @@
 import { addCoins, playCoinSound, spendCoins } from '@/lib/coinsStore';
 import { isPremiumUser } from '@/lib/premiumStore';
 import { syncStateToSupabaseAccount } from '@/lib/accountSync';
+import {
+  SILVESTER_BANK_WEEKLY_RATE,
+  isSilvesterEventActive,
+} from '@/lib/silvesterEventStore';
 
 export type BankTxType = 'deposit' | 'withdraw' | 'interest' | 'transfer_out' | 'transfer_in';
 
@@ -128,6 +132,7 @@ export function getBankVipTier(vaultBalance: number): {
 }
 
 export function getWeeklyInterestRate(nowMs: number = Date.now()): number {
+  if (isSilvesterEventActive(nowMs)) return SILVESTER_BANK_WEEKLY_RATE;
   if (isBankFlashPromoActive(nowMs)) return BANK_FLASH_WEEKLY_RATE;
   return isPremiumUser() ? BANK_PRO_WEEKLY_RATE : BANK_BASE_WEEKLY_RATE;
 }

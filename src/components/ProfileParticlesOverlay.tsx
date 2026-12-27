@@ -1,6 +1,6 @@
 'use client';
 
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks' | 'silvester_fireworks';
 
 interface ParticleSpec {
   id: number;
@@ -100,6 +100,20 @@ const EFFECT_PARTICLES: Record<ProfileEffectKind, ParticleSpec[]> = {
         : i % 3 === 1
         ? 'text-[#beee11]/95 drop-shadow-[0_0_10px_rgba(190,238,17,0.9)]'
         : 'text-emerald-400/95 drop-shadow-[0_0_10px_rgba(16,185,129,0.9)]',
+  })),
+  silvester_fireworks: Array.from({ length: 22 }, (_, i) => ({
+    id: i,
+    left: `${(i * 4.9 + 2) % 96}%`,
+    delay: `${(i * 0.25) % 3.2}s`,
+    duration: `${2.2 + (i % 4) * 0.55}s`,
+    size: 11 + (i % 3) * 4,
+    symbol: ['🎆', '✨', '🎇', '✦'][i % 4],
+    colorClass:
+      i % 3 === 0
+        ? 'text-amber-300/95 drop-shadow-[0_0_12px_rgba(251,191,36,0.95)]'
+        : i % 3 === 1
+        ? 'text-fuchsia-400/95 drop-shadow-[0_0_12px_rgba(232,121,249,0.95)]'
+        : 'text-cyan-300/95 drop-shadow-[0_0_12px_rgba(34,211,238,0.95)]',
   })),
 };
 
