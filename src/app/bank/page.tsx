@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
 import { getCoinsBalance } from '@/lib/coinsStore';
 import { isPremiumUser } from '@/lib/premiumStore';
+import MichBankVipCard from '@/components/MichBankVipCard';
 import {
   BANK_BASE_WEEKLY_RATE,
   BANK_PRO_WEEKLY_RATE,
@@ -27,6 +29,7 @@ export default function BankPage() {
   const [bank, setBank] = useState<BankState>(() => getBankState());
   const [wallet, setWallet] = useState(0);
   const [isPro, setIsPro] = useState(false);
+  const [holderName, setHolderName] = useState('mich.io Mitglied');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [amountInput, setAmountInput] = useState('1000');
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -43,6 +46,20 @@ export default function BankPage() {
       setIsPro(isPremiumUser());
     };
     sync();
+    try {
+      const sb = createClient();
+      sb.auth.getUser().then(({ data }) => {
+        const u = data?.user;
+        if (u) {
+          setHolderName(
+            u.user_metadata?.display_name ||
+              u.user_metadata?.username ||
+              u.email?.split('@')[0] ||
+              'mich.io Mitglied'
+          );
+        }
+      });
+    } catch {}
     window.addEventListener('mich-bank-updated', sync);
     window.addEventListener('mich-coins-updated', sync);
     window.addEventListener('mich-premium-updated', sync);
@@ -125,6 +142,13 @@ export default function BankPage() {
             <span>Zum Shop</span>
           </Link>
         </header>
+
+        {/* VIP Bank Card */}
+        <MichBankVipCard
+          vaultBalance={bank.vaultBalance}
+          holderName={holderName}
+          weeklyPct={weeklyPct}
+        />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

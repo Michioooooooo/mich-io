@@ -27,6 +27,97 @@ export const BANK_PRO_WEEKLY_RATE = 0.05; // 5% pro Woche mit PRO
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const STORAGE_KEY = 'mich_coins_bank_v1';
 
+export type BankVipTierId = 'bronze' | 'silver' | 'gold' | 'platinum' | 'black';
+
+export interface BankVipTier {
+  id: BankVipTierId;
+  name: string;
+  minVault: number;
+  bonusLabel: string;
+  cardGradient: string;
+  borderClass: string;
+  accentColor: string;
+  chipColor: string;
+}
+
+export const BANK_VIP_TIERS: BankVipTier[] = [
+  {
+    id: 'bronze',
+    name: 'Bronze Card',
+    minVault: 0,
+    bonusLabel: 'Basis-Tresor',
+    cardGradient: 'linear-gradient(135deg, #432818 0%, #7f4f24 48%, #2b1a10 100%)',
+    borderClass: 'border-[#b08968]/70',
+    accentColor: '#ddb892',
+    chipColor: '#ddb892',
+  },
+  {
+    id: 'silver',
+    name: 'Silber Card',
+    minVault: 5000,
+    bonusLabel: 'VIP-Stufe II',
+    cardGradient: 'linear-gradient(135deg, #2b3440 0%, #64748b 50%, #1e293b 100%)',
+    borderClass: 'border-slate-300/70',
+    accentColor: '#e2e8f0',
+    chipColor: '#cbd5e1',
+  },
+  {
+    id: 'gold',
+    name: 'Gold Card',
+    minVault: 25000,
+    bonusLabel: 'VIP-Stufe III',
+    cardGradient: 'linear-gradient(135deg, #5c3d08 0%, #d4af37 52%, #3d2805 100%)',
+    borderClass: 'border-amber-300/80',
+    accentColor: '#fde68a',
+    chipColor: '#fbbf24',
+  },
+  {
+    id: 'platinum',
+    name: 'Platin Card',
+    minVault: 75000,
+    bonusLabel: 'VIP-Stufe IV',
+    cardGradient: 'linear-gradient(135deg, #0f293a 0%, #3b7da6 45%, #16202d 100%)',
+    borderClass: 'border-[#66c0f4]/80',
+    accentColor: '#bae6fd',
+    chipColor: '#66c0f4',
+  },
+  {
+    id: 'black',
+    name: 'Black Card',
+    minVault: 200000,
+    bonusLabel: 'Obsidian Elite',
+    cardGradient: 'linear-gradient(135deg, #050507 0%, #1c1f26 50%, #090b10 100%)',
+    borderClass: 'border-[#beee11]/70',
+    accentColor: '#beee11',
+    chipColor: '#fbbf24',
+  },
+];
+
+export function getBankVipTier(vaultBalance: number): {
+  current: BankVipTier;
+  next: BankVipTier | null;
+  progressPct: number;
+  remaining: number;
+} {
+  let idx = 0;
+  for (let i = 0; i < BANK_VIP_TIERS.length; i++) {
+    if (vaultBalance >= BANK_VIP_TIERS[i].minVault) idx = i;
+  }
+  const current = BANK_VIP_TIERS[idx];
+  const next = BANK_VIP_TIERS[idx + 1] || null;
+  if (!next) {
+    return { current, next: null, progressPct: 100, remaining: 0 };
+  }
+  const span = Math.max(1, next.minVault - current.minVault);
+  const done = Math.max(0, vaultBalance - current.minVault);
+  return {
+    current,
+    next,
+    progressPct: Math.min(100, Math.round((done / span) * 100)),
+    remaining: Math.max(0, next.minVault - vaultBalance),
+  };
+}
+
 export function getWeeklyInterestRate(): number {
   return isPremiumUser() ? BANK_PRO_WEEKLY_RATE : BANK_BASE_WEEKLY_RATE;
 }
