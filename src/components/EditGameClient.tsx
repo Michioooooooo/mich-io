@@ -75,10 +75,14 @@ import {
 import { getOwnedItemIds } from '@/lib/coinsStore';
 import {
   MAINT_BANNER_TEMPLATES,
+  MAINT_PHASES,
   MAINT_REASON_TAGS,
   MaintenanceBannerTemplate,
+  MaintenancePhase,
   MaintenanceReasonTag,
+  fetchGameMaintLiveMeta,
   getGameMaintenanceWindow,
+  saveGameMaintLiveMeta,
   saveGameMaintenanceWindow,
 } from '@/lib/maintenanceScheduleStore';
 import {
@@ -328,6 +332,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [schedTemplate, setSchedTemplate] = useState<MaintenanceBannerTemplate>('hazard');
   const [schedReasonTag, setSchedReasonTag] = useState<MaintenanceReasonTag>('update');
   const [schedWarnMins, setSchedWarnMins] = useState<number>(30);
+  const [maintPhase, setMaintPhase] = useState<MaintenancePhase>(2);
   const [schedSavedMsg, setSchedSavedMsg] = useState<string | null>(null);
   const [endDevlogText, setEndDevlogText] = useState('');
   const [endingWithDevlog, setEndingWithDevlog] = useState(false);
@@ -367,6 +372,11 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         if (win.reasonTag) setSchedReasonTag(win.reasonTag);
         if (win.warnMinutesBefore) setSchedWarnMins(win.warnMinutesBefore);
       }
+      fetchGameMaintLiveMeta(supabase, game.id).then((m) => {
+        setMaintPhase(m.phase);
+        setSchedTemplate(m.template);
+        setSchedReasonTag(m.reasonTag);
+      });
       fetchGameDevBuildConfig(game.id).then((cfg) => {
         if (cfg) {
           setDevZipEnabled(cfg.enabled);
@@ -3399,10 +3409,111 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                   <button
                     type="button"
                     onClick={() => setDowntimeReason('Dringender Bugfix-Patch zur Behebung von Grafik- und Performancefehlern.')}
-                    className="text-[10px] bg-white/5 hover:bg-white/10 text-zinc-300 px-2.5 py-1 rounded-lg border border-white/10 transition-colors"
+                    className="text-[10px] bg-white/5 hover:bg-white/10 text-zinc-300 px-2.5 py-1 rounded-lg border border-white/10 transition-colors cursor-pointer"
                   >
                     🐛 Dringender Bugfix
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setDowntimeReason('Vorbereitung für das nächste Turnier / den nächsten Cup. Gleich startet die Lobby!')}
+                    className="text-[10px] bg-white/5 hover:bg-white/10 text-zinc-300 px-2.5 py-1 rounded-lg border border-white/10 transition-colors cursor-pointer"
+                  >
+                    🏆 Cup-Vorbereitung
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDowntimeReason('Wichtiges Sicherheits-Update wird eingespielt. Eure Spielstände bleiben sicher!')}
+                    className="text-[10px] bg-white/5 hover:bg-white/10 text-zinc-300 px-2.5 py-1 rounded-lg border border-white/10 transition-colors cursor-pointer"
+                  >
+                    🛡️ Sicherheits-Fix
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDowntimeReason('Performance-Boost & kürzere Ladezeiten werden gerade aktiviert!')}
+                    className="text-[10px] bg-white/5 hover:bg-white/10 text-zinc-300 px-2.5 py-1 rounded-lg border border-white/10 transition-colors cursor-pointer"
+                  >
+                    ⚡ Performance-Boost
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Wartungs-Phase (1/4 - 4/4) & Banner-Optik */}
+              <div className="bg-[#0f1722] border border-[#2a475e] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-black uppercase text-[#66c0f4]">
+                    📊 Live-Wartungsphase (auf /games/{game.slug} sichtbar)
+                  </span>
+                  <span className="font-mono text-xs font-black text-[#beee11]">
+                    {MAINT_PHASES[maintPhase].pct}% · Phase {maintPhase}/4
+                  </span>
+                </div>
+                <div className="h-2 bg-black/50 border border-[#2a475e] overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: `${MAINT_PHASES[maintPhase].pct}%`,
+                      background: 'linear-gradient(90deg, #66c0f4 0%, #a4d007 100%)',
+                    }}
+                  />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {([1, 2, 3, 4] as MaintenancePhase[]).map((ph) => {
+                    const active = maintPhase === ph;
+                    return (
+                      <button
+                        key={ph}
+                        type="button"
+                        onClick={() => {
+                          setMaintPhase(ph);
+                          saveGameMaintLiveMeta(supabase, game.id, {
+                            phase: ph,
+                            template: schedTemplate,
+                            reasonTag: schedReasonTag,
+                          });
+                        }}
+                        className={`p-2 text-left text-[11px] font-bold border cursor-pointer ${
+                          active
+                            ? 'bg-[#2a475e] border-[#66c0f4] text-white'
+                            : 'bg-[#16202d] border-[#2a475e] text-[#8f98a0] hover:text-white'
+                        }`}
+                      >
+                        <div className="text-[9px] font-mono opacity-80">{ph}/4 · {MAINT_PHASES[ph].pct}%</div>
+                        <div className="truncate">{MAINT_PHASES[ph].label}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <select
+                    value={schedTemplate}
+                    onChange={(e) => {
+                      const nextTpl = e.target.value as MaintenanceBannerTemplate;
+                      setSchedTemplate(nextTpl);
+                      saveGameMaintLiveMeta(supabase, game.id, { template: nextTpl });
+                    }}
+                    className="w-full px-3 py-1.5 text-xs"
+                  >
+                    {(Object.keys(MAINT_BANNER_TEMPLATES) as MaintenanceBannerTemplate[]).map((k) => (
+                      <option key={k} value={k}>
+                        Design: {MAINT_BANNER_TEMPLATES[k].label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={schedReasonTag}
+                    onChange={(e) => {
+                      const nextTag = e.target.value as MaintenanceReasonTag;
+                      setSchedReasonTag(nextTag);
+                      saveGameMaintLiveMeta(supabase, game.id, { reasonTag: nextTag });
+                    }}
+                    className="w-full px-3 py-1.5 text-xs"
+                  >
+                    {(Object.keys(MAINT_REASON_TAGS) as MaintenanceReasonTag[]).map((k) => (
+                      <option key={k} value={k}>
+                        Tag: {MAINT_REASON_TAGS[k].icon} {MAINT_REASON_TAGS[k].label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -3411,12 +3522,33 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                   <Clock className="w-3.5 h-3.5 text-amber-400" />
                   <span>Voraussichtliches Ende der Downtime (optional · Auto-Ende)</span>
                 </label>
-                <input
-                  type="datetime-local"
-                  value={downtimeEstimatedEnd}
-                  onChange={(e) => setDowntimeEstimatedEnd(e.target.value)}
-                  className="w-full sm:w-72 bg-[#11111a] border border-[#2d2d3f] rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="datetime-local"
+                    value={downtimeEstimatedEnd}
+                    onChange={(e) => setDowntimeEstimatedEnd(e.target.value)}
+                    className="w-full sm:w-72 bg-[#11111a] border border-[#2d2d3f] rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                  {[
+                    ['+15 Min', 15],
+                    ['+30 Min', 30],
+                    ['+1 Std', 60],
+                    ['+2 Std', 120],
+                  ].map(([label, mins]) => (
+                    <button
+                      key={String(label)}
+                      type="button"
+                      onClick={() =>
+                        setDowntimeEstimatedEnd(
+                          toDatetimeLocalValue(new Date(Date.now() + Number(mins) * 60000).toISOString())
+                        )
+                      }
+                      className="px-2.5 py-2 bg-[#16202d] border border-[#2a475e] hover:border-[#66c0f4] text-[11px] font-bold text-[#66c0f4] cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* 1-Klick: Wartung beenden + Update-Devlog */}

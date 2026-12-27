@@ -171,3 +171,112 @@ export function evaluateGameMaintenance(
     reasonTag,
   };
 }
+
+export type MaintenancePhase = 1 | 2 | 3 | 4;
+
+export interface GameMaintLiveMeta {
+  phase: MaintenancePhase;
+  template: MaintenanceBannerTemplate;
+  reasonTag: MaintenanceReasonTag;
+  updatedAt?: string;
+}
+
+export const MAINT_PHASES: Record<
+  MaintenancePhase,
+  { step: number; label: string; pct: number }
+> = {
+  1: { step: 1, label: 'Backup läuft', pct: 25 },
+  2: { step: 2, label: 'Update wird eingespielt', pct: 50 },
+  3: { step: 3, label: 'Tests laufen', pct: 75 },
+  4: { step: 4, label: 'Gleich wieder online!', pct: 95 },
+};
+
+const MAINT_META_LOCAL_PREFIX = 'mich_game_maint_meta_v1_';
+const MAINT_META_GLOBAL_KEY = 'game_maint_meta_v1';
+
+export const DEFAULT_MAINT_LIVE_META: GameMaintLiveMeta = {
+  phase: 2,
+  template: 'hazard',
+  reasonTag: 'update',
+};
+
+export function getLocalGameMaintMeta(gameId: string): GameMaintLiveMeta {
+  if (typeof window === 'undefined' || !gameId) return DEFAULT_MAINT_LIVE_META;
+  try {
+    const raw = localStorage.getItem(MAINT_META_LOCAL_PREFIX + gameId);
+    if (!raw) return DEFAULT_MAINT_LIVE_META;
+    const p = JSON.parse(raw) as Partial<GameMaintLiveMeta>;
+    return {
+      phase: p.phase && MAINT_PHASES[p.phase] ? p.phase : 2,
+      template: p.template && MAINT_BANNER_TEMPLATES[p.template] ? p.template : 'hazard',
+      reasonTag: p.reasonTag && MAINT_REASON_TAGS[p.reasonTag] ? p.reasonTag : 'update',
+      updatedAt: p.updatedAt,
+    };
+  } catch {
+    return DEFAULT_MAINT_LIVE_META;
+  }
+}
+
+export async function fetchGameMaintLiveMeta(
+  supabase: any,
+  gameId: string
+): Promise<GameMaintLiveMeta> {
+  const local = getLocalGameMaintMeta(gameId);
+  if (!gameId) return local;
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', MAINT_META_GLOBAL_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === 'object') {
+      const map = data.value as Record<string, GameMaintLiveMeta>;
+      if (map[gameId]) {
+        const merged = { ...DEFAULT_MAINT_LIVE_META, ...map[gameId] };
+        try {
+          localStorage.setItem(MAINT_META_LOCAL_PREFIX + gameId, JSON.stringify(merged));
+        } catch {}
+        return merged;
+      }
+    }
+  } catch {}
+  return local;
+}
+
+export async function saveGameMaintLiveMeta(
+  supabase: any,
+  gameId: string,
+  next: Partial<GameMaintLiveMeta>
+): Promise<GameMaintLiveMeta> {
+  const cur = getLocalGameMaintMeta(gameId);
+  const updated: GameMaintLiveMeta = {
+    ...cur,
+    ...next,
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(MAINT_META_LOCAL_PREFIX + gameId, JSON.stringify(updated));
+    window.dispatchEvent(new CustomEvent('mich-game-maint-updated', { detail: { gameId } }));
+  } catch {}
+  try {
+    const { data } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', MAINT_META_GLOBAL_KEY)
+      .maybeSingle();
+    const map: Record<string, GameMaintLiveMeta> =
+      data?.value && typeof data.value === 'object'
+        ? { ...(data.value as Record<string, GameMaintLiveMeta>) }
+        : {};
+    map[gameId] = updated;
+    await supabase.from('platform_settings').upsert(
+      {
+        key: MAINT_META_GLOBAL_KEY,
+        value: map,
+        updated_at: updated.updatedAt,
+      },
+      { onConflict: 'key' }
+    );
+  } catch {}
+  return updated;
+}

@@ -124,10 +124,14 @@ import {
 } from '@/lib/freeWeekendStore';
 import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
 import {
+  DEFAULT_MAINT_LIVE_META,
+  GameMaintLiveMeta,
   MAINT_BANNER_TEMPLATES,
+  MAINT_PHASES,
   MAINT_REASON_TAGS,
   evaluateGameMaintenance,
   EvaluatedMaintenance,
+  fetchGameMaintLiveMeta,
 } from '@/lib/maintenanceScheduleStore';
 import {
   fetchGameDevBuildConfig,
@@ -224,6 +228,7 @@ export default function GameHubClient({
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [dlcs, setDlcs] = useState<GameDlc[]>([]);
   const [currencyPacks, setCurrencyPacks] = useState<CurrencyPack[]>([]);
+  const [maintLiveMeta, setMaintLiveMeta] = useState<GameMaintLiveMeta>(DEFAULT_MAINT_LIVE_META);
   const [currencyNotice, setCurrencyNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pageLayout, setPageLayout] = useState<GamePageLayoutConfig>(DEFAULT_GAME_PAGE_LAYOUT);
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
@@ -399,6 +404,7 @@ export default function GameHubClient({
       if (cfg) setDevBuildConfig(cfg);
     });
     fetchFreeWeekend(createClient(), game.id).then((fw) => setFreeWeekendConfig(fw));
+    fetchGameMaintLiveMeta(supabase, game.id).then(setMaintLiveMeta);
     const onFwUpdate = (e: Event) => {
       const detail = (e as CustomEvent<{ gameId: string; config: FreeWeekendConfig }>).detail;
       if (detail?.gameId === game.id && detail.config) {
@@ -834,19 +840,23 @@ export default function GameHubClient({
       )}
 
       {/* 1. DOWNTIME / MAINTENANCE BANNER (if active) */}
-      {maintEval.isDowntimeActive && (
-        <div className="rounded-3xl border-2 border-amber-500/50 bg-[#191612]/95 p-6 sm:p-8 backdrop-blur-md shadow-2xl space-y-4">
+      {maintEval.isDowntimeActive && (() => {
+        const tpl = MAINT_BANNER_TEMPLATES[maintLiveMeta.template] || MAINT_BANNER_TEMPLATES.hazard;
+        const tag = MAINT_REASON_TAGS[maintLiveMeta.reasonTag] || MAINT_REASON_TAGS.update;
+        const phase = MAINT_PHASES[maintLiveMeta.phase] || MAINT_PHASES[2];
+        return (
+        <div className={`p-6 sm:p-8 backdrop-blur-md shadow-2xl space-y-4 ${tpl.containerClass}`}>
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 shadow-lg shadow-amber-500/15">
+            <div className="w-12 h-12 bg-black/40 border border-white/20 flex items-center justify-center text-white shrink-0 shadow-lg">
               <Wrench className="w-6 h-6 animate-pulse" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="bg-amber-400 text-black text-[10px] font-black uppercase px-2.5 py-0.5 rounded shadow">
-                  WARTUNGSMODUS / DOWNTIME
+                <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 ${tpl.badgeClass}`}>
+                  {tag.icon} {tag.label} · WARTUNG
                 </span>
                 {isOwner && (
-                  <span className="bg-white/10 text-amber-200 text-[10px] font-bold px-2.5 py-0.5 rounded border border-white/15">
+                  <span className="bg-white/10 text-amber-200 text-[10px] font-bold px-2.5 py-0.5 border border-white/15">
                     Admin-Vorschau (Du bist der Ersteller)
                   </span>
                 )}
@@ -857,7 +867,26 @@ export default function GameHubClient({
             </div>
           </div>
 
-          <div className="bg-black/50 border border-white/10 rounded-2xl p-4 sm:p-5 text-sm text-zinc-200">
+          {/* Live Maintenance Progress Bar */}
+          <div className="bg-black/40 border border-white/10 p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className={tpl.textClass}>
+                Phase {phase.step}/4: {phase.label}
+              </span>
+              <span className="font-mono text-[#beee11]">{phase.pct}%</span>
+            </div>
+            <div className="h-2.5 bg-black/60 border border-white/15 overflow-hidden">
+              <div
+                className="h-full transition-all duration-500"
+                style={{
+                  width: `${phase.pct}%`,
+                  background: 'linear-gradient(90deg, #66c0f4 0%, #a4d007 100%)',
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="bg-black/50 border border-white/10 p-4 sm:p-5 text-sm text-zinc-200">
             <span className="block text-xs font-bold text-amber-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" />
               Wartungsgrund:
@@ -894,7 +923,8 @@ export default function GameHubClient({
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* Demo Only + Full Version Coming Soon Banner */}
       {isDemoOnlyComingSoon && !isOwner && (
