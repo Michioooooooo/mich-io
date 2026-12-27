@@ -52,6 +52,7 @@ import {
   purchaseBundleWithCoins,
 } from '@/lib/bundlesStore';
 import SupportCreatorBar from '@/components/SupportCreatorBar';
+import ShopEventCountdowns from '@/components/ShopEventCountdowns';
 import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import {
   Snowflake,
@@ -782,6 +783,9 @@ export default function MichShopPage() {
         <main className="space-y-8 min-w-0">
           {/* Creator Support Bar */}
           <SupportCreatorBar />
+
+          {/* Live Event Countdowns (DOOM & IRON) */}
+          <ShopEventCountdowns />
 
           {/* Optional Active Sale Event Banner */}
           {(xmasActive || saleEvent.enabled) && (
