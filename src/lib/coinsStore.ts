@@ -13,7 +13,7 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
 };
 
 export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells' | 'doom_synth';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc';
 
 export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime();
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
@@ -55,6 +55,7 @@ export interface ShopItem {
   realMoneyOnly?: boolean;
   limitedXmasOnly?: boolean;
   isDoomEvent?: boolean;
+  isIronManEvent?: boolean;
   rarity: TrophyRarity;
   frameClass?: string;
   badgeColor?: string;
@@ -630,6 +631,64 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'platinum',
     previewBg: '#06110c',
     previewAccent: '#10b981',
+  },
+
+  // --- IRON MAN × MICH.IO (STARK LABS) EVENT DROP ---
+  {
+    id: 'frame-iron-arc-reactor',
+    type: 'frame',
+    name: 'Arc-Reactor Avatar-Rahmen',
+    description: 'Pulsierender Cyan-Gold-Rot Reaktor-Rahmen direkt aus den Stark Labs!',
+    icon: '⬡',
+    price: 380,
+    isIronManEvent: true,
+    rarity: 'platinum',
+    frameClass: 'ring-4 ring-cyan-300 shadow-[0_0_32px_rgba(34,211,238,0.95),0_0_16px_rgba(239,68,68,0.85)] animate-pulse',
+  },
+  {
+    id: 'effect-iron-jarvis-hud',
+    type: 'profile_effect',
+    name: 'J.A.R.V.I.S. HUD-Partikel',
+    description: 'Animierte Arc-Hexagone, rote Repulsor-Funken & Gold-Energie auf deinem Profil.',
+    icon: '🔴',
+    price: 340,
+    isIronManEvent: true,
+    rarity: 'platinum',
+    effectKind: 'iron_man_arc',
+  },
+  {
+    id: 'glow-iron-repulsor',
+    type: 'name_glow',
+    name: 'Repulsor Name-Glow',
+    description: 'Leuchtender Rot-Gold-Cyan Farbverlauf für deinen Profilnamen!',
+    icon: '⚡',
+    price: 310,
+    isIronManEvent: true,
+    rarity: 'platinum',
+    glowClass: 'bg-gradient-to-r from-red-500 via-amber-300 to-cyan-300 bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]',
+  },
+  {
+    id: 'title-mark-85',
+    type: 'title',
+    name: 'Stark Certified (Mark 85)',
+    description: 'Exklusiver Event-Titel zum Iron Man × mich.io Crossover!',
+    icon: '🦾',
+    price: 290,
+    isIronManEvent: true,
+    rarity: 'platinum',
+    badgeColor: '#ef4444',
+  },
+  {
+    id: 'theme-stark-labs',
+    type: 'game_theme',
+    name: 'Stark Labs (Spiel-Theme)',
+    description: 'Dunkles Rot-Gold-Cyan High-Tech Theme für deine Spieleseiten im Editor!',
+    icon: '🔥',
+    price: 280,
+    isIronManEvent: true,
+    rarity: 'platinum',
+    previewBg: '#160707',
+    previewAccent: '#ef4444',
   },
 ];
 

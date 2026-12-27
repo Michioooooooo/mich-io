@@ -51,6 +51,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'iron-man-stark-live-2026-12-27',
+    date: '27. Dezember 2026 · LIVE!',
+    badge: '🦾 IRON MAN × MICH.IO · LIVE EVENT',
+    badgeColor: 'bg-gradient-to-r from-red-600 to-amber-400 text-black border-amber-200',
+    title:
+      'IRON MAN × MICH.IO IST LIVE! DOOM + STARK = 600 % Creator-Anteil, 5 IRON-Items & +500 XP!',
+    summary:
+      'Stark Labs hat angedockt! Weil das Doomsday-Event noch läuft, explodiert der Creator-Code-Anteil ab sofort auf irre 600 %! Dazu warten 5 exklusive IRON-Shop-Items mit rot-goldenen Arc-Reactor-Effekten und eine neue +500 XP Spezial-Quest im Season 1 Pass.',
+    highlights: [
+      '🔥 600 % CREATOR-ANTEIL (27.12. – 31.12.2026): Doomsday + Iron Man Doppel-Boost — jeder Kauf mit deinem Creator-Code schüttet jetzt satte 600 % aus!',
+      '🛒 5 exklusive IRON-Items im /shop: Arc-Reactor Avatar-Rahmen, J.A.R.V.I.S. HUD-Partikel, Repulsor Name-Glow, Stark Certified (Mark 85) Titel & das Stark Labs Spiel-Theme!',
+      '⚡ +500 XP Spezial-Quest im /pass: „Stark-Protocol aktivieren (IRON)“ bringt dir sofort +500 Season-XP!',
+      '💚 Alle Doomsday-Items mit grünem DOOM-Tag bleiben parallel weiter im Shop verfügbar!',
+    ],
+    ctaLabel: '🦾 Jetzt IRON Event-Shop öffnen',
+    ctaHref: '/shop',
+    icon: 'redesign',
+  },
+  {
     id: 'avengers-doomsday-live-2026-12-25',
     date: '25. Dezember 2026 · LIVE!',
     badge: '💚 DOOMSDAY × MICH.IO · LIVE EVENT',
@@ -486,18 +505,29 @@ export default function NewsPage() {
           </div>
         </header>
 
-        {/* PINNED HERO FEATURE POST (with intense Doomsday Rift FX!) */}
+        {/* PINNED HERO FEATURE POST (with intense Iron Man / Doomsday FX!) */}
         {heroPost && (() => {
+          const isIron = heroPost.id.includes('iron-man');
           const isDoom = heroPost.id.includes('doomsday');
           return (
           <article
             className={`relative overflow-hidden ${
-              isDoom
+              isIron
+                ? 'bg-gradient-to-br from-[#2b0808] via-[#171219] to-[#081d26] border border-red-500 shadow-[0_0_55px_rgba(239,68,68,0.55),0_0_24px_rgba(251,191,36,0.35)]'
+                : isDoom
                 ? 'bg-gradient-to-br from-[#041f14] via-[#091918] to-[#1a1705] border-[3px] border-emerald-400 shadow-[0_0_55px_rgba(16,185,129,0.55),0_0_24px_rgba(250,204,21,0.35)]'
                 : 'bg-gradient-to-br from-[#191229] via-[#10101c] to-[#0a1820] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#facc15]'
             }`}
           >
-            {isDoom && (
+            {isIron && (
+              <>
+                <ProfileParticlesOverlay effectKind="iron_man_arc" />
+                <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-red-600/30 blur-3xl animate-pulse" />
+                <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-cyan-400/25 blur-3xl animate-pulse" />
+                <div className="relative z-10 h-1.5 w-full bg-gradient-to-r from-red-500 via-amber-400 to-cyan-300 animate-pulse" />
+              </>
+            )}
+            {isDoom && !isIron && (
               <>
                 <ProfileParticlesOverlay effectKind="doomsday_rift" />
                 <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/30 blur-3xl animate-pulse" />
@@ -510,16 +540,22 @@ export default function NewsPage() {
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 border-2 text-[10px] font-black uppercase tracking-widest ${
-                        isDoom
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 border text-[10px] font-black uppercase tracking-widest ${
+                        isIron
+                          ? 'bg-gradient-to-r from-red-600 to-amber-400 text-black border-amber-200 animate-pulse'
+                          : isDoom
                           ? 'bg-emerald-500 text-black border-[#facc15] animate-pulse'
                           : 'bg-red-600 text-white border-[#facc15]'
                       }`}
                     >
-                      {isDoom ? '⚡ DOOMSDAY PORTAL LIVE' : '● TOP-STORY'}
+                      {isIron
+                        ? '⬡ STARK LABS LIVE · 600%'
+                        : isDoom
+                        ? '⚡ DOOMSDAY PORTAL LIVE'
+                        : '● TOP-STORY'}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 border-2 ${heroPost.badgeColor}`}
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-3 py-1 border ${heroPost.badgeColor}`}
                     >
                       {heroPost.badge}
                     </span>
@@ -530,7 +566,9 @@ export default function NewsPage() {
 
                   <h2
                     className={`text-2xl sm:text-4xl font-black leading-tight tracking-tight ${
-                      isDoom
+                      isIron
+                        ? 'text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-amber-200 to-cyan-300'
+                        : isDoom
                         ? 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-200 via-white to-amber-300 drop-shadow-[0_0_18px_rgba(16,185,129,0.5)]'
                         : 'text-white'
                     }`}

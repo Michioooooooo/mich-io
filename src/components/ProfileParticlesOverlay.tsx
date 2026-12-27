@@ -1,6 +1,6 @@
 'use client';
 
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc';
 
 interface ParticleSpec {
   id: number;
@@ -72,6 +72,20 @@ const EFFECT_PARTICLES: Record<ProfileEffectKind, ParticleSpec[]> = {
       i % 2 === 0
         ? 'text-emerald-400/95 drop-shadow-[0_0_12px_rgba(16,185,129,0.95)]'
         : 'text-amber-300/90 drop-shadow-[0_0_10px_rgba(250,204,21,0.9)]',
+  })),
+  iron_man_arc: Array.from({ length: 20 }, (_, i) => ({
+    id: i,
+    left: `${(i * 5.3 + 2) % 96}%`,
+    delay: `${(i * 0.28) % 3.2}s`,
+    duration: `${2.2 + (i % 4) * 0.6}s`,
+    size: 11 + (i % 3) * 4,
+    symbol: ['⬡', '✦', '⚡', '◈'][i % 4],
+    colorClass:
+      i % 3 === 0
+        ? 'text-cyan-300/95 drop-shadow-[0_0_12px_rgba(34,211,238,0.95)]'
+        : i % 3 === 1
+        ? 'text-amber-400/95 drop-shadow-[0_0_12px_rgba(251,191,36,0.95)]'
+        : 'text-red-500/95 drop-shadow-[0_0_12px_rgba(239,68,68,0.95)]',
   })),
 };
 
