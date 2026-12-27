@@ -15,10 +15,12 @@ import {
   PublicBankCardRecord,
   calculateAccruedInterest,
   claimBankInterest,
+  claimIncomingTransfers,
   depositToBank,
   fetchAllPublicBankCards,
   getBankState,
   isBankFlashPromoActive,
+  sendInstantTransfer,
   syncPublicBankCard,
   withdrawFromBank,
 } from '@/lib/bankStore';
@@ -27,6 +29,7 @@ import {
   ArrowUpRight,
   Coins,
   Landmark,
+  Send,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -41,6 +44,10 @@ export default function BankPage() {
   const [publicCards, setPublicCards] = useState<PublicBankCardRecord[]>([]);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [amountInput, setAmountInput] = useState('1000');
+  const [transferTo, setTransferTo] = useState('');
+  const [transferAmount, setTransferAmount] = useState('250');
+  const [transferNote, setTransferNote] = useState('');
+  const [sendingTransfer, setSendingTransfer] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const notify = (type: 'ok' | 'err', text: string) => {
@@ -71,6 +78,16 @@ export default function BankPage() {
           setHolderName(disp);
           syncPublicBankCard(sb, u.id, disp, getBankState().vaultBalance).then(() => {
             fetchAllPublicBankCards(sb).then(setPublicCards);
+          });
+          claimIncomingTransfers(sb, disp).then((res) => {
+            if (res.claimedCount > 0) {
+              setBank(res.state);
+              setWallet(getCoinsBalance());
+              notify(
+                'ok',
+                `📥 +${res.totalCoins.toLocaleString('de-DE')} 🪙 aus ${res.claimedCount} Überweisung(en) erhalten!`
+              );
+            }
           });
         }
       });
@@ -124,6 +141,34 @@ export default function BankPage() {
       refreshPublicCard(res.state.vaultBalance);
       notify('ok', `💸 ${Number(amountInput).toLocaleString('de-DE')} 🪙 ausgezahlt!`);
     } else notify('err', res.error || 'Auszahlung fehlgeschlagen.');
+  };
+
+  const handleSendTransfer = async () => {
+    setSendingTransfer(true);
+    try {
+      const sb = createClient();
+      const res = await sendInstantTransfer(sb, {
+        fromUsername: holderUsername || holderName || 'mich.io User',
+        fromProfileId: holderId || undefined,
+        toUsername: transferTo,
+        amount: Number(transferAmount),
+        note: transferNote,
+      });
+      setBank(res.state);
+      setWallet(getCoinsBalance());
+      if (res.ok && res.transfer) {
+        setTransferTo('');
+        setTransferNote('');
+        notify(
+          'ok',
+          `💸 ${res.transfer.amount.toLocaleString('de-DE')} 🪙 an @${res.transfer.toUsername} überwiesen!`
+        );
+      } else {
+        notify('err', res.error || 'Überweisung fehlgeschlagen.');
+      }
+    } finally {
+      setSendingTransfer(false);
+    }
   };
 
   const handleClaimInterest = () => {
@@ -339,6 +384,96 @@ export default function BankPage() {
           </section>
         </div>
 
+        {/* Instant Transfer (Sofort-Überweisung) */}
+        <section className="bg-[#16202d] border border-[#2a475e] p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-black uppercase text-white flex items-center gap-2">
+                <Send className="w-4 h-4 text-[#66c0f4]" />
+                <span>💸 Sofort-Überweisung an @Username</span>
+              </h2>
+              <p className="text-xs text-[#8f98a0] mt-0.5">
+                Schicke MichCoins direkt aus deinem Wallet an einen anderen Spieler – wird ihm
+                automatisch beim nächsten /bank-Besuch gutgeschrieben!
+              </p>
+            </div>
+            <span className="text-[10px] font-bold uppercase text-[#beee11] bg-[#0f1722] border border-[#2a475e] px-2.5 py-1">
+              Gebühr: 0 %
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-[#8f98a0] mb-1">
+                Empfänger (@Username)
+              </label>
+              <input
+                type="text"
+                value={transferTo}
+                onChange={(e) => setTransferTo(e.target.value)}
+                placeholder="@Name"
+                className="w-full px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-[#8f98a0] mb-1">
+                Betrag (Wallet)
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={transferAmount}
+                onChange={(e) => setTransferAmount(e.target.value)}
+                className="w-full px-3 py-2 text-sm font-mono font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-[#8f98a0] mb-1">
+                Nachricht (optional)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={transferNote}
+                onChange={(e) => setTransferNote(e.target.value)}
+                placeholder="z. B. Danke für den Skin!"
+                className="w-full px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          {publicCards.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase text-[#8f98a0] mr-1">
+                Schnellauswahl:
+              </span>
+              {publicCards
+                .filter((p) => p.profileId !== holderId)
+                .slice(0, 8)
+                .map((p) => (
+                  <button
+                    key={p.profileId}
+                    type="button"
+                    onClick={() => setTransferTo(`@${p.username}`)}
+                    className="px-2 py-0.5 bg-[#0f1722] border border-[#2a475e] hover:border-[#66c0f4] text-[11px] font-bold text-[#66c0f4] cursor-pointer"
+                  >
+                    @{p.username}
+                  </button>
+                ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={sendingTransfer}
+            onClick={handleSendTransfer}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#5c7e10] disabled:opacity-40 text-white text-xs font-black uppercase cursor-pointer"
+          >
+            <Send className="w-4 h-4" />
+            <span>{sendingTransfer ? 'Überweise...' : 'Jetzt überweisen'}</span>
+          </button>
+        </section>
+
         {/* Public VIP Card Holders Leaderboard */}
         <section className="bg-[#16202d] border border-[#2a475e] p-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -409,7 +544,15 @@ export default function BankPage() {
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-white truncate">
-                      {tx.type === 'deposit' ? '⬇️ ' : tx.type === 'withdraw' ? '⬆️ ' : '✨ '}
+                      {tx.type === 'deposit'
+                        ? '⬇️ '
+                        : tx.type === 'withdraw'
+                        ? '⬆️ '
+                        : tx.type === 'transfer_out'
+                        ? '📤 '
+                        : tx.type === 'transfer_in'
+                        ? '📥 '
+                        : '✨ '}
                       {tx.note}
                     </div>
                     <div className="text-[10px] text-[#8f98a0]">
@@ -419,10 +562,12 @@ export default function BankPage() {
                   </div>
                   <div
                     className={`font-mono font-black shrink-0 ${
-                      tx.type === 'withdraw' ? 'text-rose-300' : 'text-[#beee11]'
+                      tx.type === 'withdraw' || tx.type === 'transfer_out'
+                        ? 'text-rose-300'
+                        : 'text-[#beee11]'
                     }`}
                   >
-                    {tx.type === 'withdraw' ? '-' : '+'}
+                    {tx.type === 'withdraw' || tx.type === 'transfer_out' ? '-' : '+'}
                     {tx.amount.toLocaleString('de-DE')} 🪙
                   </div>
                 </div>

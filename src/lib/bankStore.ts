@@ -4,7 +4,7 @@ import { addCoins, playCoinSound, spendCoins } from '@/lib/coinsStore';
 import { isPremiumUser } from '@/lib/premiumStore';
 import { syncStateToSupabaseAccount } from '@/lib/accountSync';
 
-export type BankTxType = 'deposit' | 'withdraw' | 'interest';
+export type BankTxType = 'deposit' | 'withdraw' | 'interest' | 'transfer_out' | 'transfer_in';
 
 export interface BankTx {
   id: string;
@@ -364,4 +364,155 @@ export async function syncPublicBankCard(
     );
   } catch {}
   return record;
+}
+
+export interface BankTransferRecord {
+  id: string;
+  fromUsername: string;
+  fromProfileId?: string;
+  toUsername: string;
+  amount: number;
+  note: string;
+  createdAt: string;
+  claimed: boolean;
+}
+
+const TRANSFERS_SETTINGS_KEY = 'bank_transfers_v1';
+
+async function fetchAllTransfers(supabase: any): Promise<BankTransferRecord[]> {
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', TRANSFERS_SETTINGS_KEY)
+      .maybeSingle();
+    if (!error && Array.isArray(data?.value)) {
+      return data.value as BankTransferRecord[];
+    }
+  } catch {}
+  return [];
+}
+
+async function saveAllTransfers(supabase: any, list: BankTransferRecord[]): Promise<boolean> {
+  try {
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: TRANSFERS_SETTINGS_KEY,
+        value: list.slice(0, 200),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function sendInstantTransfer(
+  supabase: any,
+  input: {
+    fromUsername: string;
+    fromProfileId?: string;
+    toUsername: string;
+    amount: number;
+    note?: string;
+  }
+): Promise<{ ok: boolean; error?: string; state: BankState; transfer?: BankTransferRecord }> {
+  const state = getBankState();
+  const cleanTo = input.toUsername.replace(/^@+/, '').trim();
+  const cleanFrom = input.fromUsername.replace(/^@+/, '').trim() || 'mich.io User';
+  const amount = Math.floor(Number(input.amount));
+
+  if (!cleanTo) {
+    return { ok: false, error: 'Bitte einen Empfänger (@Username) angeben.', state };
+  }
+  if (cleanTo.toLowerCase() === cleanFrom.toLowerCase()) {
+    return { ok: false, error: 'Du kannst dir nicht selbst überweisen.', state };
+  }
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { ok: false, error: 'Bitte einen gültigen Betrag eingeben.', state };
+  }
+  const ok = spendCoins(amount);
+  if (!ok) {
+    return { ok: false, error: 'Nicht genug MichCoins im Wallet.', state };
+  }
+
+  playCoinSound();
+  const nowIso = new Date().toISOString();
+  const note = (input.note || '').trim().slice(0, 80);
+  const transfer: BankTransferRecord = {
+    id: `tr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    fromUsername: cleanFrom,
+    fromProfileId: input.fromProfileId,
+    toUsername: cleanTo,
+    amount,
+    note,
+    createdAt: nowIso,
+    claimed: false,
+  };
+
+  const nextState: BankState = {
+    ...state,
+    transactions: [
+      {
+        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type: 'transfer_out',
+        amount,
+        balanceAfter: state.vaultBalance,
+        createdAt: nowIso,
+        note: `Überweisung an @${cleanTo}${note ? ` — „${note}“` : ''}`,
+      },
+      ...state.transactions,
+    ].slice(0, 40),
+  };
+  saveBankState(nextState);
+
+  const list = await fetchAllTransfers(supabase);
+  await saveAllTransfers(supabase, [transfer, ...list]);
+
+  return { ok: true, state: nextState, transfer };
+}
+
+export async function claimIncomingTransfers(
+  supabase: any,
+  myUsername: string
+): Promise<{ claimedCount: number; totalCoins: number; items: BankTransferRecord[]; state: BankState }> {
+  const state = getBankState();
+  const me = myUsername.replace(/^@+/, '').trim().toLowerCase();
+  if (!me) return { claimedCount: 0, totalCoins: 0, items: [], state };
+
+  const list = await fetchAllTransfers(supabase);
+  const incoming = list.filter(
+    (t) => !t.claimed && t.toUsername.toLowerCase() === me && t.amount > 0
+  );
+  if (incoming.length === 0) {
+    return { claimedCount: 0, totalCoins: 0, items: [], state };
+  }
+
+  const incomingIds = new Set(incoming.map((t) => t.id));
+  const updatedList = list.map((t) => (incomingIds.has(t.id) ? { ...t, claimed: true } : t));
+  await saveAllTransfers(supabase, updatedList);
+
+  const totalCoins = incoming.reduce((sum, t) => sum + t.amount, 0);
+  addCoins(totalCoins);
+  playCoinSound();
+
+  const nowIso = new Date().toISOString();
+  const newTxs: BankTx[] = incoming.map((t) => ({
+    id: `tx_in_${t.id}`,
+    type: 'transfer_in',
+    amount: t.amount,
+    balanceAfter: state.vaultBalance,
+    createdAt: nowIso,
+    note: `Überweisung von @${t.fromUsername}${t.note ? ` — „${t.note}“` : ''}`,
+  }));
+
+  const nextState: BankState = {
+    ...state,
+    transactions: [...newTxs, ...state.transactions].slice(0, 40),
+  };
+  saveBankState(nextState);
+
+  return { claimedCount: incoming.length, totalCoins, items: incoming, state: nextState };
 }
