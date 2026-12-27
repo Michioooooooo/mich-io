@@ -467,7 +467,7 @@ export default function MichShopPage() {
     (i) =>
       !i.realMoneyOnly &&
       !i.limitedXmasOnly &&
-      (!i.isDoomEvent || !doomExpired || ownedIds.includes(i.id))
+      (!i.isDoomEvent || !doomExpired)
   );
   const featuredItems = [
     ...secretDropItems,

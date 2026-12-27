@@ -36,47 +36,55 @@ export default function ShopEventCountdowns() {
   const iron =
     nowMs === null ? null : formatRemaining(IRON_MAN_PROMO_END_ISO, nowMs);
 
+  const showDoom = doom !== null && !doom.expired;
+  const showIron = iron === null || !iron.expired;
+  if (!showDoom && !showIron) return null;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className={`grid grid-cols-1 gap-3 ${showDoom && showIron ? 'md:grid-cols-2' : ''}`}>
       {/* DOOMSDAY COUNTDOWN */}
-      <div className="bg-gradient-to-r from-[#061f14] via-[#122026] to-[#16202d] border border-emerald-400/70 px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-emerald-500 text-black">
-              DOOM
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 truncate">
-              Doomsday-Items verschwinden in
-            </span>
+      {showDoom && (
+        <div className="bg-gradient-to-r from-[#061f14] via-[#122026] to-[#16202d] border border-emerald-400/70 px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-emerald-500 text-black">
+                DOOM
+              </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 truncate">
+                Doomsday-Items verschwinden in
+              </span>
+            </div>
+            <div className="text-[10px] text-[#8f98a0] mt-0.5">
+              27.12.2026 · 15:00 Uhr (Gekaufte Items bleiben erhalten!)
+            </div>
           </div>
-          <div className="text-[10px] text-[#8f98a0] mt-0.5">
-            27.12.2026 · 15:00 Uhr (Gekaufte Items bleiben erhalten!)
+          <div className="font-mono text-base sm:text-xl font-black text-emerald-300 shrink-0 tabular-nums">
+            {doom.text}
           </div>
         </div>
-        <div className="font-mono text-base sm:text-xl font-black text-emerald-300 shrink-0 tabular-nums">
-          {doom === null ? '--:--:--' : doom.expired ? 'BEENDET' : doom.text}
-        </div>
-      </div>
+      )}
 
       {/* IRON MAN COUNTDOWN */}
-      <div className="bg-gradient-to-r from-[#2b0909] via-[#1f161b] to-[#16202d] border border-red-500/75 px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-gradient-to-r from-red-600 to-amber-400 text-black">
-              IRON
-            </span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 truncate">
-              600 % Boost &amp; IRON-Drop enden in
-            </span>
+      {showIron && (
+        <div className="bg-gradient-to-r from-[#2b0909] via-[#1f161b] to-[#16202d] border border-red-500/75 px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-gradient-to-r from-red-600 to-amber-400 text-black">
+                IRON
+              </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 truncate">
+                600 % Boost &amp; IRON-Drop enden in
+              </span>
+            </div>
+            <div className="text-[10px] text-[#8f98a0] mt-0.5">
+              31.12.2026 · 23:59 Uhr (Creator-Code Anteil: 600 %)
+            </div>
           </div>
-          <div className="text-[10px] text-[#8f98a0] mt-0.5">
-            31.12.2026 · 23:59 Uhr (Creator-Code Anteil: 600 %)
+          <div className="font-mono text-base sm:text-xl font-black text-cyan-300 shrink-0 tabular-nums">
+            {iron === null ? '--:--:--' : iron.text}
           </div>
         </div>
-        <div className="font-mono text-base sm:text-xl font-black text-cyan-300 shrink-0 tabular-nums">
-          {iron === null ? '--:--:--' : iron.expired ? 'BEENDET' : iron.text}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
