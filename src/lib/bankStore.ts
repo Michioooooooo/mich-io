@@ -22,10 +22,19 @@ export interface BankState {
   transactions: BankTx[];
 }
 
-export const BANK_BASE_WEEKLY_RATE = 0.67; // 67% Willkommens-Zinssatz pro Woche
-export const BANK_PRO_WEEKLY_RATE = 0.67; // 67% Willkommens-Zinssatz pro Woche (auch für PRO)
+export const BANK_BASE_WEEKLY_RATE = 0.03; // 3% pro Woche (Standard)
+export const BANK_PRO_WEEKLY_RATE = 0.05; // 5% pro Woche mit PRO (Standard)
+export const BANK_FLASH_WEEKLY_RATE = 3.0; // 300% pro Woche (60-Minuten-Flash!)
+export const BANK_FLASH_START_ISO = '2026-12-27T19:04:00+01:00';
+export const BANK_FLASH_END_ISO = '2026-12-27T20:04:00+01:00';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const STORAGE_KEY = 'mich_coins_bank_v1';
+
+export function isBankFlashPromoActive(nowMs: number = Date.now()): boolean {
+  const start = new Date(BANK_FLASH_START_ISO).getTime();
+  const end = new Date(BANK_FLASH_END_ISO).getTime();
+  return nowMs >= start && nowMs <= end;
+}
 
 export type BankVipTierId = 'bronze' | 'silver' | 'gold' | 'platinum' | 'black';
 
@@ -118,7 +127,8 @@ export function getBankVipTier(vaultBalance: number): {
   };
 }
 
-export function getWeeklyInterestRate(): number {
+export function getWeeklyInterestRate(nowMs: number = Date.now()): number {
+  if (isBankFlashPromoActive(nowMs)) return BANK_FLASH_WEEKLY_RATE;
   return isPremiumUser() ? BANK_PRO_WEEKLY_RATE : BANK_BASE_WEEKLY_RATE;
 }
 
@@ -161,7 +171,7 @@ export function calculateAccruedInterest(
   state: BankState,
   nowMs: number = Date.now()
 ): { exact: number; claimable: number; rate: number; elapsedMs: number } {
-  const rate = getWeeklyInterestRate();
+  const rate = getWeeklyInterestRate(nowMs);
   if (state.vaultBalance <= 0) {
     return { exact: 0, claimable: 0, rate, elapsedMs: 0 };
   }

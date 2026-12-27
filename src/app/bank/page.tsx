@@ -8,12 +8,14 @@ import { isPremiumUser } from '@/lib/premiumStore';
 import MichBankVipCard from '@/components/MichBankVipCard';
 import {
   BANK_BASE_WEEKLY_RATE,
+  BANK_FLASH_END_ISO,
   BANK_PRO_WEEKLY_RATE,
   BankState,
   calculateAccruedInterest,
   claimBankInterest,
   depositToBank,
   getBankState,
+  isBankFlashPromoActive,
   withdrawFromBank,
 } from '@/lib/bankStore';
 import {
@@ -75,6 +77,11 @@ export default function BankPage() {
   const accrued = calculateAccruedInterest(bank, nowMs);
   const weeklyPct = Math.round(accrued.rate * 100);
   const projectedWeekly = Math.floor(bank.vaultBalance * accrued.rate);
+  const flashActive = isBankFlashPromoActive(nowMs);
+  const flashRemainingMs = Math.max(0, new Date(BANK_FLASH_END_ISO).getTime() - nowMs);
+  const flashMins = Math.floor(flashRemainingMs / 60000);
+  const flashSecs = Math.floor((flashRemainingMs % 60000) / 1000);
+  const flashTimerText = `${String(flashMins).padStart(2, '0')}:${String(flashSecs).padStart(2, '0')}`;
 
   const handleDeposit = () => {
     const res = depositToBank(Number(amountInput));
@@ -142,6 +149,23 @@ export default function BankPage() {
             <span>Zum Shop</span>
           </Link>
         </header>
+
+        {/* 60-Minute 300% Flash Promo Banner */}
+        {flashActive && (
+          <div className="bg-gradient-to-r from-[#2e400a] via-[#1f3425] to-[#16202d] border border-[#beee11] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+            <div className="space-y-0.5">
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#beee11]">
+                ⚡ 60-MINUTEN-FLASH · NUR BIS 20:04 UHR
+              </div>
+              <div className="text-sm sm:text-base font-black text-white">
+                +300 % Zinsen / Woche aktiv! Danach automatisch wieder +3 % (PRO: +5 %).
+              </div>
+            </div>
+            <div className="font-mono text-2xl font-black text-[#beee11] tabular-nums">
+              {flashTimerText}
+            </div>
+          </div>
+        )}
 
         {/* VIP Bank Card */}
         <MichBankVipCard

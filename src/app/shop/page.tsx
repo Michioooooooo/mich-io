@@ -768,7 +768,7 @@ export default function MichShopPage() {
               Schnellzugriff
             </div>
             <Link href="/bank" className="block px-2.5 py-1 text-[#beee11] hover:text-white font-bold">
-              🏦 MichCoins-Bank (+67 %)
+              🏦 MichCoins-Bank (+300 % Flash)
             </Link>
             <Link href="/library" className="block px-2.5 py-1 text-[#66c0f4] hover:text-white">
               📚 Spiele-Bibliothek

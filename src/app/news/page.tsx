@@ -52,20 +52,20 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const NEWS_POSTS: NewsPost[] = [
   {
     id: 'michcoins-bank-zinsen-2026-12-27',
-    date: '27. Dezember 2026 · NEU!',
-    badge: '🏦 MICHCOINS-BANK · +67 % WILLKOMMENS-ZINSEN',
+    date: '27. Dezember 2026 · FLASH LIVE!',
+    badge: '⚡ MICHCOINS-BANK · +300 % FLASH (60 MIN)',
     badgeColor: 'bg-[#5c7e10] text-[#beee11] border-[#a4d007]',
     title:
-      'NEU: Die MichCoins-Bank ist offen! +67 % Willkommens-Zinsen pro Woche + VIP-Bankkarte!',
+      '60-MINUTEN-FLASH: +300 % Zinsen pro Woche in der MichCoins-Bank (nur bis 20:04 Uhr)!',
     summary:
-      'Zum Launch der neuen MichCoins-Bank auf /bank gibt es ab sofort irre +67 % Willkommens-Zinsen pro Woche! Parke dein Guthaben im Tresor, schalte die 3D-VIP-Bankkarte (Bronze bis Black Card) frei und sieh deinen Coins live beim Wachsen zu.',
+      'Zum Launch der MichCoins-Bank gibt es für genau 60 Minuten irre +300 % Zinsen pro Woche! Danach fällt der Satz automatisch zurück auf +3 % (+5 % mit PRO).',
     highlights: [
-      '🔥 +67 % WILLKOMMENS-ZINSEN / WOCHE: Für alle Spieler (inkl. PRO) zum Start des neuen Bank-Features — wächst jede Sekunde live mit!',
+      '⚡ +300 % FLASH-ZINSEN / WOCHE (19:04 – 20:04 Uhr): Sofort einzahlen und den 60-Minuten-Boost mitnehmen!',
       '🏦 Eigener MichCoins-Tresor (/bank): Mit 1 Klick beliebig viele Coins einzahlen oder jederzeit zurück ins Wallet auszahlen.',
       '💳 3D-VIP-Bankkarten: Bronze → Silber → Gold → Platin → Black Card (Obsidian Elite) je nach Tresor-Guthaben.',
       '✨ Echter Zinseszins & Kontoauszug: Abgeholte Zinsen landen direkt im Tresor und verzinsen sich sofort weiter.',
     ],
-    ctaLabel: '🏦 Jetzt +67 % Zinsen sichern',
+    ctaLabel: '⚡ Jetzt +300 % Flash sichern',
     ctaHref: '/bank',
     icon: 'redesign',
   },
