@@ -61,8 +61,8 @@ const NEWS_POSTS: NewsPost[] = [
       'Kein Test, keine Vorschau — am 31.12.2026 um genau 15:00 Uhr startet das echte mich.io Silvester-Live-Event! Bis zum 01.01.2027 um 16:00 Uhr schießen die Zinsen in der MichCoins-Bank auf irre +2.027 % pro Woche und im Shop erscheinen 5 limitierte 2027-Items.',
     highlights: [
       '🏦 +2.027 % BANK-ZINSEN / WOCHE: Aktiv ab 31.12.2026, 15:00 Uhr bis 01.01.2027, 16:00 Uhr auf /bank!',
-      '🎆 5 limitierte 2027-Items im /shop: Feuerwerk-Gold Rahmen, Silvester-Raketen Partikel, Midnight-2027 Name-Glow, Neujahrs-Legende 2027 Titel & Silvester-Skyline Spiel-Theme.',
-      '⏳ Echter Live-Start ohne Vorschau: Alle 5 Items werden exakt ab 31.12.2026 15:00 Uhr freigeschaltet und verschwinden automatisch am 01.01.2027 um 16:00 Uhr (gekaufte Items bleiben dauerhaft!).',
+      '🎆 5 limitierte 2027-Items AB SOFORT im /shop (bis 01.01.2027, 16:00 Uhr): Feuerwerk-Gold Rahmen, Silvester-Raketen Partikel, Midnight-2027 Name-Glow, Neujahrs-Legende 2027 Titel & Silvester-Skyline Spiel-Theme.',
+      '⏳ Live-Event-Start: Das Event und die +2.027 % Zinsen starten exakt am 31.12.2026 um 15:00 Uhr und laufen bis 01.01.2027, 16:00 Uhr (gekaufte Items bleiben dauerhaft!).',
     ],
     ctaLabel: '🎆 Countdown im Shop ansehen',
     ctaHref: '/shop',

@@ -10,6 +10,11 @@ export function isSilvesterEventActive(nowMs: number = Date.now()): boolean {
   return nowMs >= start && nowMs <= end;
 }
 
+export function isSilvesterShopActive(nowMs: number = Date.now()): boolean {
+  const end = new Date(SILVESTER_END_ISO).getTime();
+  return nowMs <= end;
+}
+
 export function isSilvesterUpcoming(nowMs: number = Date.now()): boolean {
   const start = new Date(SILVESTER_START_ISO).getTime();
   return nowMs < start;

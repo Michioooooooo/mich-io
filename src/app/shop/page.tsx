@@ -54,7 +54,7 @@ import {
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import ShopEventCountdowns from '@/components/ShopEventCountdowns';
 import WinterfestVaultSection from '@/components/WinterfestVaultSection';
-import { isSilvesterEventActive } from '@/lib/silvesterEventStore';
+import { isSilvesterShopActive } from '@/lib/silvesterEventStore';
 import {
   BANK_VIP_TIERS,
   getBankState,
@@ -499,14 +499,14 @@ export default function MichShopPage() {
   const secretDropItems = SHOP_ITEMS.filter((i) => i.limitedXmasOnly);
   const mysteryBoxPrice = xmasActive ? 50 : 100;
   const doomExpired = isDoomsdayEventExpired();
-  const silvesterActive = isSilvesterEventActive();
+  const silvesterShopActive = isSilvesterShopActive();
   const catalogItems = SHOP_ITEMS.filter(
     (i) =>
       !i.realMoneyOnly &&
       !i.limitedXmasOnly &&
       !i.isWinterfestVault &&
       (!i.isDoomEvent || !doomExpired) &&
-      (!i.isSilvesterEvent || silvesterActive)
+      (!i.isSilvesterEvent || silvesterShopActive)
   );
   const featuredItems = [
     ...secretDropItems,
