@@ -53,19 +53,19 @@ const NEWS_POSTS: NewsPost[] = [
   {
     id: 'michcoins-bank-zinsen-2026-12-27',
     date: '27. Dezember 2026 · NEU!',
-    badge: '🏦 MICHCOINS-BANK · ZINSEN LIVE',
+    badge: '🏦 MICHCOINS-BANK · +67 % WILLKOMMENS-ZINSEN',
     badgeColor: 'bg-[#5c7e10] text-[#beee11] border-[#a4d007]',
     title:
-      'NEU: Die MichCoins-Bank ist offen! +3 % (oder +5 % PRO) Zinsen pro Woche + Tresor & Kontoauszug!',
+      'NEU: Die MichCoins-Bank ist offen! +67 % Willkommens-Zinsen pro Woche + VIP-Bankkarte!',
     summary:
-      'Deine MichCoins müssen nicht mehr nur rumliegen: Ab sofort kannst du dein Guthaben auf /bank sicher im Tresor parken, live beim Wachsen zusehen und dir echte Zinsen mit Zinseszins abholen!',
+      'Zum Launch der neuen MichCoins-Bank auf /bank gibt es ab sofort irre +67 % Willkommens-Zinsen pro Woche! Parke dein Guthaben im Tresor, schalte die 3D-VIP-Bankkarte (Bronze bis Black Card) frei und sieh deinen Coins live beim Wachsen zu.',
     highlights: [
+      '🔥 +67 % WILLKOMMENS-ZINSEN / WOCHE: Für alle Spieler (inkl. PRO) zum Start des neuen Bank-Features — wächst jede Sekunde live mit!',
       '🏦 Eigener MichCoins-Tresor (/bank): Mit 1 Klick beliebig viele Coins einzahlen oder jederzeit zurück ins Wallet auszahlen.',
-      '📈 Live-Zinsen pro Sekunde: +3 % pro Woche für alle Spieler — und satte +5 % pro Woche mit PRO!',
-      '✨ Echter Zinseszins: Abgeholte Zinsen landen direkt im Tresor und verzinsen sich sofort weiter.',
-      '📜 Bank-Kontoauszug: Alle Einzahlungen, Auszahlungen und Zinsgutschriften übersichtlich gespeichert.',
+      '💳 3D-VIP-Bankkarten: Bronze → Silber → Gold → Platin → Black Card (Obsidian Elite) je nach Tresor-Guthaben.',
+      '✨ Echter Zinseszins & Kontoauszug: Abgeholte Zinsen landen direkt im Tresor und verzinsen sich sofort weiter.',
     ],
-    ctaLabel: '🏦 Jetzt zur MichCoins-Bank',
+    ctaLabel: '🏦 Jetzt +67 % Zinsen sichern',
     ctaHref: '/bank',
     icon: 'redesign',
   },

@@ -22,8 +22,8 @@ export interface BankState {
   transactions: BankTx[];
 }
 
-export const BANK_BASE_WEEKLY_RATE = 0.03; // 3% pro Woche
-export const BANK_PRO_WEEKLY_RATE = 0.05; // 5% pro Woche mit PRO
+export const BANK_BASE_WEEKLY_RATE = 0.67; // 67% Willkommens-Zinssatz pro Woche
+export const BANK_PRO_WEEKLY_RATE = 0.67; // 67% Willkommens-Zinssatz pro Woche (auch für PRO)
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const STORAGE_KEY = 'mich_coins_bank_v1';
 
