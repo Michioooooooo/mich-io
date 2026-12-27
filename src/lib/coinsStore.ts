@@ -19,6 +19,16 @@ export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime(
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
 export const XMAS_DISCOUNT_PERCENT = 50;
 
+export const WINTERFEST_VAULT_START_ISO = '2026-12-27T23:30:00+01:00';
+export const WINTERFEST_VAULT_END_ISO = '2026-12-28T00:30:00+01:00';
+
+export function isWinterfestVaultActive(nowMs: number = Date.now()): boolean {
+  return (
+    nowMs >= new Date(WINTERFEST_VAULT_START_ISO).getTime() &&
+    nowMs <= new Date(WINTERFEST_VAULT_END_ISO).getTime()
+  );
+}
+
 export function isXmasSaleActive(_nowMs: number = Date.now()): boolean {
   return false;
 }
@@ -57,6 +67,7 @@ export interface ShopItem {
   isDoomEvent?: boolean;
   isIronManEvent?: boolean;
   isMinecraftEvent?: boolean;
+  isWinterfestVault?: boolean;
   requiredBankTier?: 'silver' | 'gold' | 'platinum' | 'black';
   rarity: TrophyRarity;
   frameClass?: string;
@@ -895,6 +906,141 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'platinum',
     previewBg: '#0b1a0d',
     previewAccent: '#55ff55',
+  },
+
+  // --- WINTERFEST-TRESOR (60-MINUTEN-COMEBACK · 27.12.2026 23:30–00:30) ---
+  {
+    id: 'frame-frost-crystal',
+    type: 'frame',
+    name: 'Eis-Kristall-Rahmen',
+    description: 'Funkelnder Frost-Rahmen mit polarblauem Leuchten.',
+    icon: '❄️',
+    price: 240,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-sky-300 shadow-[0_0_22px_rgba(125,211,252,0.9)]',
+  },
+  {
+    id: 'frame-santa',
+    type: 'frame',
+    name: 'Nikolaus-Festglanz',
+    description: 'Limitierter Weihnachts-Rahmen in festlichem Rot & Gold.',
+    icon: '🎅',
+    price: 180,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-red-400 shadow-[0_0_24px_rgba(248,113,113,0.9)]',
+  },
+  {
+    id: 'frame-snowman',
+    type: 'frame',
+    name: 'Schneemann-Frost-Rahmen',
+    description: 'Frostiger Winter-Rahmen mit funkelndem Schneeflocken-Schimmer.',
+    icon: '⛄',
+    price: 220,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    frameClass: 'ring-2 ring-sky-300 shadow-[0_0_24px_rgba(125,211,252,0.9)]',
+  },
+  {
+    id: 'title-advent',
+    type: 'title',
+    name: '1. Advent Pionier',
+    description: 'Limitierter Weihnachts-Titel zum 1. Advent.',
+    icon: '🕯️',
+    price: 120,
+    isWinterfestVault: true,
+    rarity: 'silver',
+    badgeColor: '#fbbf24',
+  },
+  {
+    id: 'title-winter-king',
+    type: 'title',
+    name: 'Frost-Meister',
+    description: 'Eiskalter Ehrentitel für Winter-Veteranen.',
+    icon: '❄️',
+    price: 160,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    badgeColor: '#7dd3fc',
+  },
+  {
+    id: 'glow-xmas',
+    type: 'name_glow',
+    name: 'Weihnachts-Stern Name',
+    description: 'Festlicher Weihnachts-Glow für deinen Benutzernamen.',
+    icon: '🎄',
+    price: 250,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    glowClass: 'bg-gradient-to-r from-red-300 via-amber-200 to-emerald-300 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'glow-ice',
+    type: 'name_glow',
+    name: 'Polar-Eis Name',
+    description: 'Kristallblauer Eis-Farbverlauf für deinen Namen.',
+    icon: '❄️',
+    price: 220,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    glowClass: 'bg-gradient-to-r from-sky-200 via-cyan-300 to-blue-400 bg-clip-text text-transparent font-black',
+  },
+  {
+    id: 'theme-arctic',
+    type: 'game_theme',
+    name: 'Polar-Eiswelt (Spiel-Theme)',
+    description: 'Schaltet das eisblaue Polar-Hintergrund-Theme für deine Spieleseiten im Editor frei!',
+    icon: '🏔️',
+    price: 250,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    previewBg: '#061426',
+    previewAccent: '#38bdf8',
+  },
+  {
+    id: 'sound-jingle',
+    type: 'sound_pack',
+    name: 'Weihnachts-Glöckchen',
+    description: 'Festlicher Winter-Glockenklang passend zur Adventszeit.',
+    icon: '🔔',
+    price: 160,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    soundPackId: 'jingle',
+  },
+  {
+    id: 'frame-xmas-reindeer-gold',
+    type: 'frame',
+    name: 'Goldener Rentier-Rahmen',
+    description: 'Animierter Rot-Gold-Platin Rahmen exklusiv aus dem Winterfest-Tresor!',
+    icon: '🦌',
+    price: 300,
+    isWinterfestVault: true,
+    rarity: 'platinum',
+    frameClass: 'ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.95),0_0_16px_rgba(220,38,38,0.85)] animate-pulse',
+  },
+  {
+    id: 'effect-xmas-gold',
+    type: 'profile_effect',
+    name: 'Heiligabend-Partikel',
+    description: 'Goldene Sterne, Schneeflocken & Tannen glitzern über dein Profil.',
+    icon: '🎄',
+    price: 280,
+    isWinterfestVault: true,
+    rarity: 'platinum',
+    effectKind: 'xmas_gold',
+  },
+  {
+    id: 'sound-sleigh-bells',
+    type: 'sound_pack',
+    name: 'Glöckchen-Sound-Pack',
+    description: 'Festliche Schlitten-Glocken bei jeder Coin-Belohnung & jedem Klick.',
+    icon: '🎅',
+    price: 200,
+    isWinterfestVault: true,
+    rarity: 'gold',
+    soundPackId: 'sleigh_bells',
   },
 ];
 

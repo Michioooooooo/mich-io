@@ -53,6 +53,7 @@ import {
 } from '@/lib/bundlesStore';
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import ShopEventCountdowns from '@/components/ShopEventCountdowns';
+import WinterfestVaultSection from '@/components/WinterfestVaultSection';
 import {
   BANK_VIP_TIERS,
   getBankState,
@@ -501,6 +502,7 @@ export default function MichShopPage() {
     (i) =>
       !i.realMoneyOnly &&
       !i.limitedXmasOnly &&
+      !i.isWinterfestVault &&
       (!i.isDoomEvent || !doomExpired)
   );
   const featuredItems = [
@@ -823,6 +825,9 @@ export default function MichShopPage() {
 
           {/* Live Event Countdowns (DOOM & IRON) */}
           <ShopEventCountdowns />
+
+          {/* 60-Minute Winterfest Comeback Vault */}
+          <WinterfestVaultSection onChanged={refreshState} />
 
           {/* Optional Active Sale Event Banner */}
           {(xmasActive || saleEvent.enabled) && (
