@@ -13,6 +13,7 @@ import { getGameReleaseAt, getCountdownParts, getGameDemoOnlyComingSoon } from '
 import { isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 import { euroToMichCoins } from '@/lib/gamePurchasesStore';
 import { getLocalFreeWeekend, isFreeWeekendActive } from '@/lib/freeWeekendStore';
+import { formatBuildRelativeTime, isBuildFresh } from '@/lib/buildUpdateStore';
 
 interface GameCardProps {
   game: Game;
@@ -75,6 +76,12 @@ export default function GameCard({ game }: GameCardProps) {
   const platforms = Array.from(new Set(game.files?.map((f) => f.platform) || []));
   const hasWebPlay = game.files?.some((f) => f.is_web_playable);
   const hasDemoBuild = game.files?.some((f) => isFileMarkedDemo(f, game.id));
+  const latestBuildFile = [...(game.files || [])].sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  )[0];
+  const lastUpdatedIso = latestBuildFile?.created_at || game.updated_at || game.created_at;
+  const recentlyUpdated = isBuildFresh(lastUpdatedIso, 72);
+  const updatedLabel = formatBuildRelativeTime(lastUpdatedIso);
 
   const basePrice = Number(game.min_price) || 0;
   const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
@@ -136,6 +143,11 @@ export default function GameCard({ game }: GameCardProps) {
           {hasDemoBuild && (
             <span className="bg-emerald-500/90 text-black text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow">
               🎮 Demo
+            </span>
+          )}
+          {recentlyUpdated && (
+            <span className="bg-[#5c7e10] text-[#beee11] border border-[#a4d007]/80 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 shadow">
+              ↻ Aktualisiert
             </span>
           )}
           {game.is_verified && (
@@ -227,6 +239,20 @@ export default function GameCard({ game }: GameCardProps) {
           <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
             {game.tagline || game.description || 'Keine Beschreibung vorhanden.'}
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+            <span
+              className={
+                recentlyUpdated ? 'text-[#beee11]' : 'text-[#8f98a0]'
+              }
+            >
+              ↻ Aktualisiert: {updatedLabel}
+            </span>
+            {latestBuildFile?.version && (
+              <span className="text-[#66c0f4] font-mono">
+                · v{latestBuildFile.version.replace(/^v/i, '')}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
