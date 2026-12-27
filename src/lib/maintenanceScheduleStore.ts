@@ -1,9 +1,62 @@
 'use client';
 
+export type MaintenanceBannerTemplate = 'steam' | 'hazard' | 'neon' | 'season' | 'minimal';
+export type MaintenanceReasonTag = 'update' | 'bugfix' | 'server' | 'cup' | 'security';
+
+export const MAINT_BANNER_TEMPLATES: Record<
+  MaintenanceBannerTemplate,
+  { label: string; containerClass: string; badgeClass: string; textClass: string }
+> = {
+  steam: {
+    label: 'Steam Classic',
+    containerClass: 'bg-gradient-to-r from-[#16202d] via-[#1b2838] to-[#2a475e] border border-[#66c0f4]/70',
+    badgeClass: 'bg-[#66c0f4] text-[#0e141b]',
+    textClass: 'text-[#dbe4ed]',
+  },
+  hazard: {
+    label: 'Hazard Gelb',
+    containerClass: 'bg-amber-950/60 border border-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.2)]',
+    badgeClass: 'bg-amber-400 text-black',
+    textClass: 'text-amber-100',
+  },
+  neon: {
+    label: 'Neon Cyan',
+    containerClass: 'bg-gradient-to-r from-[#061822] via-[#0c2130] to-[#1a0d2e] border border-cyan-400/80 shadow-[0_0_24px_rgba(34,211,238,0.25)]',
+    badgeClass: 'bg-cyan-400 text-black',
+    textClass: 'text-cyan-100',
+  },
+  season: {
+    label: 'Season Glow',
+    containerClass: 'bg-gradient-to-r from-[#231029] via-[#16202d] to-[#0f2920] border border-purple-400/75 shadow-[0_0_24px_rgba(192,132,252,0.22)]',
+    badgeClass: 'bg-gradient-to-r from-purple-400 to-emerald-400 text-black',
+    textClass: 'text-purple-100',
+  },
+  minimal: {
+    label: 'Minimal',
+    containerClass: 'bg-[#101822] border border-[#2a475e]',
+    badgeClass: 'bg-[#2a475e] text-white',
+    textClass: 'text-[#c7d5e0]',
+  },
+};
+
+export const MAINT_REASON_TAGS: Record<
+  MaintenanceReasonTag,
+  { label: string; icon: string }
+> = {
+  update: { label: 'Neues Update', icon: '🚀' },
+  bugfix: { label: 'Bugfix', icon: '🐛' },
+  server: { label: 'Server-Neustart', icon: '🖥️' },
+  cup: { label: 'Cup-Vorbereitung', icon: '🏆' },
+  security: { label: 'Sicherheit', icon: '🛡️' },
+};
+
 export interface GameMaintenanceWindow {
   startIso: string;
   endIso: string;
   reason: string;
+  bannerTemplate?: MaintenanceBannerTemplate;
+  reasonTag?: MaintenanceReasonTag;
+  warnMinutesBefore?: number;
 }
 
 const MAINT_WINDOW_PREFIX = 'mich_game_maint_window_v1_';
@@ -43,6 +96,8 @@ export interface EvaluatedMaintenance {
   isScheduledWindow: boolean;
   warningBeforeStart: boolean;
   minutesUntilStart: number;
+  bannerTemplate: MaintenanceBannerTemplate;
+  reasonTag: MaintenanceReasonTag;
 }
 
 export function evaluateGameMaintenance(
@@ -53,6 +108,9 @@ export function evaluateGameMaintenance(
 ): EvaluatedMaintenance {
   const now = Date.now();
   const win = getGameMaintenanceWindow(gameId);
+  const bannerTemplate: MaintenanceBannerTemplate = win?.bannerTemplate || 'hazard';
+  const reasonTag: MaintenanceReasonTag = win?.reasonTag || 'update';
+  const warnMins = Math.max(5, Math.min(180, Number(win?.warnMinutesBefore) || 30));
 
   if (win) {
     const startMs = new Date(win.startIso).getTime();
@@ -66,9 +124,11 @@ export function evaluateGameMaintenance(
           isScheduledWindow: true,
           warningBeforeStart: false,
           minutesUntilStart: 0,
+          bannerTemplate,
+          reasonTag,
         };
       }
-      if (now < startMs && startMs - now <= 15 * 60 * 1000) {
+      if (now < startMs && startMs - now <= warnMins * 60 * 1000) {
         return {
           isDowntimeActive: manualDowntime,
           reason: win.reason || manualReason || null,
@@ -76,6 +136,8 @@ export function evaluateGameMaintenance(
           isScheduledWindow: false,
           warningBeforeStart: true,
           minutesUntilStart: Math.max(1, Math.ceil((startMs - now) / 60000)),
+          bannerTemplate,
+          reasonTag,
         };
       }
     }
@@ -92,6 +154,8 @@ export function evaluateGameMaintenance(
         isScheduledWindow: false,
         warningBeforeStart: false,
         minutesUntilStart: 0,
+        bannerTemplate,
+        reasonTag,
       };
     }
   }
@@ -103,5 +167,7 @@ export function evaluateGameMaintenance(
     isScheduledWindow: false,
     warningBeforeStart: false,
     minutesUntilStart: 0,
+    bannerTemplate,
+    reasonTag,
   };
 }

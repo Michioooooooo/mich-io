@@ -123,7 +123,12 @@ import {
   formatFreeWeekendRemaining,
 } from '@/lib/freeWeekendStore';
 import { DevCoupon, redeemGameCoupon } from '@/lib/devCouponsStore';
-import { evaluateGameMaintenance, EvaluatedMaintenance } from '@/lib/maintenanceScheduleStore';
+import {
+  MAINT_BANNER_TEMPLATES,
+  MAINT_REASON_TAGS,
+  evaluateGameMaintenance,
+  EvaluatedMaintenance,
+} from '@/lib/maintenanceScheduleStore';
 import {
   fetchGameDevBuildConfig,
   isDevBuildUnlocked,
@@ -233,6 +238,8 @@ export default function GameHubClient({
     isScheduledWindow: false,
     warningBeforeStart: false,
     minutesUntilStart: 0,
+    bannerTemplate: 'hazard',
+    reasonTag: 'update',
   }));
 
   useEffect(() => {
@@ -791,16 +798,23 @@ export default function GameHubClient({
         </div>
       )}
 
-      {/* 15-Min Advance Scheduled Maintenance Warning */}
-      {maintEval.warningBeforeStart && !maintEval.isDowntimeActive && (
-        <div className="rounded-2xl border border-amber-400/45 bg-amber-500/15 px-5 py-3.5 text-xs sm:text-sm font-bold text-amber-200 flex items-center gap-3">
-          <Clock className="w-5 h-5 text-amber-300 shrink-0 animate-pulse" />
-          <span>
-            ⚠️ Geplante Wartung startet in <strong>{maintEval.minutesUntilStart} Min</strong>
-            {maintEval.reason ? ` (${maintEval.reason})` : ''} — bitte speichere deinen Fortschritt!
-          </span>
-        </div>
-      )}
+      {/* Advance Scheduled Maintenance Warning with Template & Reason Tag */}
+      {maintEval.warningBeforeStart && !maintEval.isDowntimeActive && (() => {
+        const tpl = MAINT_BANNER_TEMPLATES[maintEval.bannerTemplate] || MAINT_BANNER_TEMPLATES.hazard;
+        const tag = MAINT_REASON_TAGS[maintEval.reasonTag] || MAINT_REASON_TAGS.update;
+        return (
+          <div className={`px-5 py-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center gap-3 ${tpl.containerClass} ${tpl.textClass}`}>
+            <Clock className="w-5 h-5 shrink-0 animate-pulse" />
+            <span className={`text-[10px] font-black uppercase px-2 py-0.5 ${tpl.badgeClass}`}>
+              {tag.icon} {tag.label}
+            </span>
+            <span>
+              ⚠️ Geplante Wartung startet in <strong>{maintEval.minutesUntilStart} Min</strong>
+              {maintEval.reason ? ` (${maintEval.reason})` : ''} — bitte speichere deinen Fortschritt!
+            </span>
+          </div>
+        );
+      })()}
 
       {/* 1. FREE WEEKEND LIVE BANNER */}
       {freeWeekendActive && !hasPurchased && (

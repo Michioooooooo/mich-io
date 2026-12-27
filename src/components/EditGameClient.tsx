@@ -74,6 +74,10 @@ import {
 } from '@/lib/discountStore';
 import { getOwnedItemIds } from '@/lib/coinsStore';
 import {
+  MAINT_BANNER_TEMPLATES,
+  MAINT_REASON_TAGS,
+  MaintenanceBannerTemplate,
+  MaintenanceReasonTag,
   getGameMaintenanceWindow,
   saveGameMaintenanceWindow,
 } from '@/lib/maintenanceScheduleStore';
@@ -321,6 +325,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const [schedStart, setSchedStart] = useState('');
   const [schedEnd, setSchedEnd] = useState('');
   const [schedReason, setSchedReason] = useState('');
+  const [schedTemplate, setSchedTemplate] = useState<MaintenanceBannerTemplate>('hazard');
+  const [schedReasonTag, setSchedReasonTag] = useState<MaintenanceReasonTag>('update');
+  const [schedWarnMins, setSchedWarnMins] = useState<number>(30);
   const [schedSavedMsg, setSchedSavedMsg] = useState<string | null>(null);
   const [endDevlogText, setEndDevlogText] = useState('');
   const [endingWithDevlog, setEndingWithDevlog] = useState(false);
@@ -356,6 +363,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
         setSchedStart(toDatetimeLocalValue(win.startIso));
         setSchedEnd(toDatetimeLocalValue(win.endIso));
         setSchedReason(win.reason || '');
+        if (win.bannerTemplate) setSchedTemplate(win.bannerTemplate);
+        if (win.reasonTag) setSchedReasonTag(win.reasonTag);
+        if (win.warnMinutesBefore) setSchedWarnMins(win.warnMinutesBefore);
       }
       fetchGameDevBuildConfig(game.id).then((cfg) => {
         if (cfg) {
@@ -3510,6 +3520,62 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 />
               </div>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-zinc-400">Grund-Tag</label>
+                <select
+                  value={schedReasonTag}
+                  onChange={(e) => setSchedReasonTag(e.target.value as MaintenanceReasonTag)}
+                  className="w-full bg-[#11111a] border border-white/15 px-3 py-2 text-xs text-white"
+                >
+                  {(Object.keys(MAINT_REASON_TAGS) as MaintenanceReasonTag[]).map((k) => (
+                    <option key={k} value={k}>
+                      {MAINT_REASON_TAGS[k].icon} {MAINT_REASON_TAGS[k].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-zinc-400">Banner-Vorlage</label>
+                <select
+                  value={schedTemplate}
+                  onChange={(e) => setSchedTemplate(e.target.value as MaintenanceBannerTemplate)}
+                  className="w-full bg-[#11111a] border border-white/15 px-3 py-2 text-xs text-white"
+                >
+                  {(Object.keys(MAINT_BANNER_TEMPLATES) as MaintenanceBannerTemplate[]).map((k) => (
+                    <option key={k} value={k}>
+                      {MAINT_BANNER_TEMPLATES[k].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-zinc-400">Vorwarn-Banner</label>
+                <select
+                  value={schedWarnMins}
+                  onChange={(e) => setSchedWarnMins(Number(e.target.value))}
+                  className="w-full bg-[#11111a] border border-white/15 px-3 py-2 text-xs text-white"
+                >
+                  <option value={15}>15 Min. vorher</option>
+                  <option value={30}>30 Min. vorher</option>
+                  <option value={60}>60 Min. vorher</option>
+                </select>
+              </div>
+            </div>
+            {/* Live Banner Preview */}
+            <div
+              className={`px-4 py-2.5 text-xs font-bold flex flex-wrap items-center gap-2 ${MAINT_BANNER_TEMPLATES[schedTemplate].containerClass} ${MAINT_BANNER_TEMPLATES[schedTemplate].textClass}`}
+            >
+              <span
+                className={`text-[10px] font-black uppercase px-2 py-0.5 ${MAINT_BANNER_TEMPLATES[schedTemplate].badgeClass}`}
+              >
+                {MAINT_REASON_TAGS[schedReasonTag].icon} {MAINT_REASON_TAGS[schedReasonTag].label}
+              </span>
+              <span>
+                Vorschau: Geplante Wartung startet in <strong>{schedWarnMins} Min</strong>
+                {schedReason ? ` (${schedReason})` : ''} — bitte Fortschritt speichern!
+              </span>
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
@@ -3519,6 +3585,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                     startIso: new Date(schedStart).toISOString(),
                     endIso: new Date(schedEnd).toISOString(),
                     reason: schedReason.trim() || 'Geplante Wartung',
+                    bannerTemplate: schedTemplate,
+                    reasonTag: schedReasonTag,
+                    warnMinutesBefore: schedWarnMins,
                   });
                   setSchedSavedMsg('📅 Wartungsfenster gespeichert (Auto-Start & Auto-Ende aktiv)!');
                   setTimeout(() => setSchedSavedMsg(null), 3000);
