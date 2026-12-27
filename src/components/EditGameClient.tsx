@@ -100,6 +100,7 @@ import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import GamePageLayoutEditor from '@/components/GamePageLayoutEditor';
 import GameCurrencyEditor from '@/components/GameCurrencyEditor';
 import GamePatchNotesEditor from '@/components/GamePatchNotesEditor';
+import GameVipDiscountEditor from '@/components/GameVipDiscountEditor';
 import { recordBuildUpdate } from '@/lib/buildUpdateStore';
 import {
   getGameReleaseAt,
@@ -2897,6 +2898,8 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                     </span>
                   </div>
                 )}
+
+                <GameVipDiscountEditor supabase={supabase} gameId={game.id} />
               </div>
 
               {/* Demo gratis, Vollversion per Stripe */}

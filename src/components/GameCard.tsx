@@ -23,6 +23,10 @@ import { getLocalGameDlcs } from '@/lib/dlcStore';
 import { getLocalWorkshopItems } from '@/lib/workshopStore';
 import { getLocalCurrencyPacks } from '@/lib/inGameCurrencyStore';
 import { getLocalTournamentsForGame } from '@/lib/tournamentsStore';
+import {
+  DEFAULT_VIP_DISCOUNT,
+  getLocalGameVipDiscount,
+} from '@/lib/vipCardDiscountStore';
 
 interface GameCardProps {
   game: Game;
@@ -46,6 +50,7 @@ export default function GameCard({ game }: GameCardProps) {
     coins: 0,
     cups: 0,
     patches: 0,
+    vipDiscount: DEFAULT_VIP_DISCOUNT,
   });
 
   useEffect(() => {
@@ -90,6 +95,7 @@ export default function GameCard({ game }: GameCardProps) {
         coins: getLocalCurrencyPacks(game.id).length,
         cups: getLocalTournamentsForGame(game.slug).length,
         patches: pNotes.length,
+        vipDiscount: getLocalGameVipDiscount(game.id),
       });
     } catch {}
 
@@ -309,7 +315,8 @@ export default function GameCard({ game }: GameCardProps) {
             featureFlags.coins > 0 ||
             featureFlags.cups > 0 ||
             featureFlags.patches > 0 ||
-            hasDemoBuild) && (
+            hasDemoBuild ||
+            (game.pricing_type === 'paid' && featureFlags.vipDiscount.enabled)) && (
             <div className="mt-2 flex flex-wrap items-center gap-1">
               {featureFlags.dlcs > 0 && (
                 <span
@@ -357,6 +364,14 @@ export default function GameCard({ game }: GameCardProps) {
                   className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-emerald-400/50 text-emerald-300"
                 >
                   🎮 Demo
+                </span>
+              )}
+              {game.pricing_type === 'paid' && featureFlags.vipDiscount.enabled && (
+                <span
+                  title={`Extra -${featureFlags.vipDiscount.discountPercent}% mit ${featureFlags.vipDiscount.minTier} Card`}
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-amber-400/60 text-amber-300"
+                >
+                  💳 -{featureFlags.vipDiscount.discountPercent}% {featureFlags.vipDiscount.minTier}+
                 </span>
               )}
             </div>

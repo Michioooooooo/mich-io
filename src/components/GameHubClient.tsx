@@ -39,6 +39,13 @@ import {
   formatBuildRelativeTime,
   isBuildFresh,
 } from '@/lib/buildUpdateStore';
+import { getBankState } from '@/lib/bankStore';
+import {
+  DEFAULT_VIP_DISCOUNT,
+  GameVipDiscountRule,
+  evaluateVipCardDiscount,
+  fetchGameVipDiscount,
+} from '@/lib/vipCardDiscountStore';
 import {
   DEFAULT_GAME_PAGE_LAYOUT,
   GamePageLayoutConfig,
@@ -236,6 +243,8 @@ export default function GameHubClient({
   const [currencyPacks, setCurrencyPacks] = useState<CurrencyPack[]>([]);
   const [maintLiveMeta, setMaintLiveMeta] = useState<GameMaintLiveMeta>(DEFAULT_MAINT_LIVE_META);
   const [buildUpdate, setBuildUpdate] = useState<GameBuildUpdateRecord | null>(null);
+  const [vipDiscountRule, setVipDiscountRule] = useState<GameVipDiscountRule>(DEFAULT_VIP_DISCOUNT);
+  const [viewerVaultBalance, setViewerVaultBalance] = useState(0);
   const [currencyNotice, setCurrencyNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pageLayout, setPageLayout] = useState<GamePageLayoutConfig>(DEFAULT_GAME_PAGE_LAYOUT);
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
@@ -413,6 +422,8 @@ export default function GameHubClient({
     fetchFreeWeekend(createClient(), game.id).then((fw) => setFreeWeekendConfig(fw));
     fetchGameMaintLiveMeta(supabase, game.id).then(setMaintLiveMeta);
     fetchGameBuildUpdate(supabase, game.id).then(setBuildUpdate);
+    fetchGameVipDiscount(supabase, game.id).then(setVipDiscountRule);
+    setViewerVaultBalance(getBankState().vaultBalance);
     const onFwUpdate = (e: Event) => {
       const detail = (e as CustomEvent<{ gameId: string; config: FreeWeekendConfig }>).detail;
       if (detail?.gameId === game.id && detail.config) {
@@ -475,10 +486,15 @@ export default function GameHubClient({
   const discountedEur = hasDiscount
     ? calculateDiscountedPrice(basePriceEur, discountPercent)
     : basePriceEur;
-  const finalPriceBeforeCoupon =
+  const vipDiscountEval = evaluateVipCardDiscount(vipDiscountRule, viewerVaultBalance);
+  const priceAfterPro =
     game.pricing_type === 'paid' && viewerIsPro
       ? Math.max(0.5, Number((discountedEur * 0.9).toFixed(2)))
       : discountedEur;
+  const finalPriceBeforeCoupon =
+    game.pricing_type === 'paid' && vipDiscountEval.eligible
+      ? Math.max(0.5, calculateDiscountedPrice(priceAfterPro, vipDiscountEval.discountPercent))
+      : priceAfterPro;
   const finalPriceEur = appliedCoupon
     ? appliedCoupon.discountPercent >= 100
       ? 0
