@@ -45,6 +45,22 @@ export function getLocalGameBuildUpdate(gameId: string): GameBuildUpdateRecord |
   }
 }
 
+export async function fetchAllBuildUpdatesMap(
+  supabase: any
+): Promise<Record<string, GameBuildUpdateRecord>> {
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', GLOBAL_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === 'object') {
+      return data.value as Record<string, GameBuildUpdateRecord>;
+    }
+  } catch {}
+  return {};
+}
+
 export async function fetchGameBuildUpdate(
   supabase: any,
   gameId: string

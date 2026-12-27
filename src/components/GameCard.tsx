@@ -13,7 +13,12 @@ import { getGameReleaseAt, getCountdownParts, getGameDemoOnlyComingSoon } from '
 import { isFileMarkedDemo } from '@/lib/demoUpgradeStore';
 import { euroToMichCoins } from '@/lib/gamePurchasesStore';
 import { getLocalFreeWeekend, isFreeWeekendActive } from '@/lib/freeWeekendStore';
-import { formatBuildRelativeTime, isBuildFresh } from '@/lib/buildUpdateStore';
+import {
+  formatBuildRelativeTime,
+  getLocalGameBuildUpdate,
+  isBuildFresh,
+} from '@/lib/buildUpdateStore';
+import { getLocalPatchNotes } from '@/lib/patchNotesStore';
 
 interface GameCardProps {
   game: Game;
@@ -29,6 +34,8 @@ export default function GameCard({ game }: GameCardProps) {
   const [nowMs, setNowMs] = useState<number>(Date.now());
   const [viewerIsPro, setViewerIsPro] = useState(false);
   const [isFreeWeekend, setIsFreeWeekend] = useState(false);
+  const [extraUpdatedAt, setExtraUpdatedAt] = useState<string | null>(null);
+  const [extraVersion, setExtraVersion] = useState<string | null>(null);
 
   useEffect(() => {
     const checkBoost = () => {
@@ -51,6 +58,18 @@ export default function GameCard({ game }: GameCardProps) {
       if (localStatus) setDevStatus(localStatus);
       const betaCfg = getGameBetaConfig(game.id, game.is_beta_locked, game.beta_keys);
       setIsBetaLocked(betaCfg.isBetaLocked);
+      const bUp = getLocalGameBuildUpdate(game.id);
+      const pNote = getLocalPatchNotes(game.id)[0];
+      const cands = [bUp?.updatedAt, pNote?.published_at].filter(Boolean) as string[];
+      if (cands.length > 0) {
+        cands.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+        setExtraUpdatedAt(cands[0]);
+      }
+      if (bUp?.version && /[a-z0-9]/i.test(bUp.version)) {
+        setExtraVersion(bUp.version);
+      } else if (pNote?.version && /[a-z0-9]/i.test(pNote.version)) {
+        setExtraVersion(pNote.version);
+      }
     } catch {}
 
     window.addEventListener('mich-coins-updated', checkBoost);
@@ -79,9 +98,18 @@ export default function GameCard({ game }: GameCardProps) {
   const latestBuildFile = [...(game.files || [])].sort(
     (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
   )[0];
-  const lastUpdatedIso = latestBuildFile?.created_at || game.updated_at || game.created_at;
+  const updateCandidates = [
+    game.updated_at,
+    latestBuildFile?.created_at,
+    extraUpdatedAt,
+    game.created_at,
+  ].filter(Boolean) as string[];
+  updateCandidates.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+  const lastUpdatedIso = updateCandidates[0] || game.created_at;
   const recentlyUpdated = isBuildFresh(lastUpdatedIso, 72);
   const updatedLabel = formatBuildRelativeTime(lastUpdatedIso);
+  const rawVer = (extraVersion || latestBuildFile?.version || '').trim().replace(/^v/i, '');
+  const cleanVersion = /[a-z0-9]/i.test(rawVer) ? rawVer : '';
 
   const basePrice = Number(game.min_price) || 0;
   const hasDiscount = game.pricing_type === 'paid' && discountPercent > 0;
@@ -247,9 +275,9 @@ export default function GameCard({ game }: GameCardProps) {
             >
               ↻ Aktualisiert: {updatedLabel}
             </span>
-            {latestBuildFile?.version && (
+            {cleanVersion && (
               <span className="text-[#66c0f4] font-mono">
-                · v{latestBuildFile.version.replace(/^v/i, '')}
+                · v{cleanVersion}
               </span>
             )}
           </div>
