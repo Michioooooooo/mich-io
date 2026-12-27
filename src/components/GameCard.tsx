@@ -19,6 +19,10 @@ import {
   isBuildFresh,
 } from '@/lib/buildUpdateStore';
 import { getLocalPatchNotes } from '@/lib/patchNotesStore';
+import { getLocalGameDlcs } from '@/lib/dlcStore';
+import { getLocalWorkshopItems } from '@/lib/workshopStore';
+import { getLocalCurrencyPacks } from '@/lib/inGameCurrencyStore';
+import { getLocalTournamentsForGame } from '@/lib/tournamentsStore';
 
 interface GameCardProps {
   game: Game;
@@ -36,6 +40,13 @@ export default function GameCard({ game }: GameCardProps) {
   const [isFreeWeekend, setIsFreeWeekend] = useState(false);
   const [extraUpdatedAt, setExtraUpdatedAt] = useState<string | null>(null);
   const [extraVersion, setExtraVersion] = useState<string | null>(null);
+  const [featureFlags, setFeatureFlags] = useState({
+    dlcs: 0,
+    mods: 0,
+    coins: 0,
+    cups: 0,
+    patches: 0,
+  });
 
   useEffect(() => {
     const checkBoost = () => {
@@ -59,7 +70,8 @@ export default function GameCard({ game }: GameCardProps) {
       const betaCfg = getGameBetaConfig(game.id, game.is_beta_locked, game.beta_keys);
       setIsBetaLocked(betaCfg.isBetaLocked);
       const bUp = getLocalGameBuildUpdate(game.id);
-      const pNote = getLocalPatchNotes(game.id)[0];
+      const pNotes = getLocalPatchNotes(game.id);
+      const pNote = pNotes[0];
       const cands = [bUp?.updatedAt, pNote?.published_at].filter(Boolean) as string[];
       if (cands.length > 0) {
         cands.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
@@ -70,6 +82,15 @@ export default function GameCard({ game }: GameCardProps) {
       } else if (pNote?.version && /[a-z0-9]/i.test(pNote.version)) {
         setExtraVersion(pNote.version);
       }
+      setFeatureFlags({
+        dlcs: getLocalGameDlcs(game.id).length,
+        mods: getLocalWorkshopItems().filter(
+          (w) => w.gameSlug.toLowerCase() === game.slug.toLowerCase()
+        ).length,
+        coins: getLocalCurrencyPacks(game.id).length,
+        cups: getLocalTournamentsForGame(game.slug).length,
+        patches: pNotes.length,
+      });
     } catch {}
 
     window.addEventListener('mich-coins-updated', checkBoost);
@@ -281,6 +302,65 @@ export default function GameCard({ game }: GameCardProps) {
               </span>
             )}
           </div>
+
+          {/* Real Feature Mini-Icons */}
+          {(featureFlags.dlcs > 0 ||
+            featureFlags.mods > 0 ||
+            featureFlags.coins > 0 ||
+            featureFlags.cups > 0 ||
+            featureFlags.patches > 0 ||
+            hasDemoBuild) && (
+            <div className="mt-2 flex flex-wrap items-center gap-1">
+              {featureFlags.dlcs > 0 && (
+                <span
+                  title={`${featureFlags.dlcs} DLC(s)`}
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-[#a4d007]/50 text-[#beee11]"
+                >
+                  🧩 DLC {featureFlags.dlcs}
+                </span>
+              )}
+              {featureFlags.mods > 0 && (
+                <span
+                  title={`${featureFlags.mods} Workshop-Objekt(e)`}
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-[#66c0f4]/50 text-[#66c0f4]"
+                >
+                  🔧 Mods {featureFlags.mods}
+                </span>
+              )}
+              {featureFlags.coins > 0 && (
+                <span
+                  title={`${featureFlags.coins} In-Game-Währungspaket(e)`}
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-amber-400/50 text-amber-300"
+                >
+                  🪙 Coins
+                </span>
+              )}
+              {featureFlags.cups > 0 && (
+                <span
+                  title={`${featureFlags.cups} Turnier(e) / Cup(s)`}
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-purple-400/50 text-purple-300"
+                >
+                  🏆 Cup
+                </span>
+              )}
+              {featureFlags.patches > 0 && (
+                <span
+                  title={`${featureFlags.patches} Patch-Note(s)`}
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-[#2a475e] text-[#c7d5e0]"
+                >
+                  ⚡ Patch
+                </span>
+              )}
+              {hasDemoBuild && (
+                <span
+                  title="Kostenlose Demo verfügbar"
+                  className="text-[9px] font-bold px-1.5 py-0.5 bg-[#0f1722] border border-emerald-400/50 text-emerald-300"
+                >
+                  🎮 Demo
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
