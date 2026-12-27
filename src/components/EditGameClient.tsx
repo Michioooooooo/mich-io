@@ -100,6 +100,7 @@ import GameWebsiteBuilderPanel from '@/components/GameWebsiteBuilderPanel';
 import GamePageLayoutEditor from '@/components/GamePageLayoutEditor';
 import GameCurrencyEditor from '@/components/GameCurrencyEditor';
 import GamePatchNotesEditor from '@/components/GamePatchNotesEditor';
+import { recordBuildUpdate } from '@/lib/buildUpdateStore';
 import {
   getGameReleaseAt,
   saveGameReleaseAt,
@@ -756,6 +757,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
       }
 
       setExistingFiles((prev) => [...prev, { ...(newFileRecord as GameFile), is_demo: isDemoBuild }]);
+      recordBuildUpdate(supabase, game.id, {
+        version: buildVersion || '1.0.0',
+        fileName: finalNameWithDemo,
+        platform: buildPlatform,
+        fileSize: finalFileSize,
+      }).catch(() => {});
       setShowAddBuild(false);
       setBuildFile(null);
       setExternalBuildUrl('');

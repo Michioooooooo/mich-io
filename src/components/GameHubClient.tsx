@@ -34,6 +34,12 @@ import DevlogSection from '@/components/DevlogSection';
 import GameCustomWidgetsView from '@/components/GameCustomWidgetsView';
 import GamePatchNotesTimeline from '@/components/GamePatchNotesTimeline';
 import {
+  GameBuildUpdateRecord,
+  fetchGameBuildUpdate,
+  formatBuildRelativeTime,
+  isBuildFresh,
+} from '@/lib/buildUpdateStore';
+import {
   DEFAULT_GAME_PAGE_LAYOUT,
   GamePageLayoutConfig,
   GamePageSectionId,
@@ -229,6 +235,7 @@ export default function GameHubClient({
   const [dlcs, setDlcs] = useState<GameDlc[]>([]);
   const [currencyPacks, setCurrencyPacks] = useState<CurrencyPack[]>([]);
   const [maintLiveMeta, setMaintLiveMeta] = useState<GameMaintLiveMeta>(DEFAULT_MAINT_LIVE_META);
+  const [buildUpdate, setBuildUpdate] = useState<GameBuildUpdateRecord | null>(null);
   const [currencyNotice, setCurrencyNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pageLayout, setPageLayout] = useState<GamePageLayoutConfig>(DEFAULT_GAME_PAGE_LAYOUT);
   const [ownedDlcIds, setOwnedDlcIds] = useState<string[]>([]);
@@ -405,6 +412,7 @@ export default function GameHubClient({
     });
     fetchFreeWeekend(createClient(), game.id).then((fw) => setFreeWeekendConfig(fw));
     fetchGameMaintLiveMeta(supabase, game.id).then(setMaintLiveMeta);
+    fetchGameBuildUpdate(supabase, game.id).then(setBuildUpdate);
     const onFwUpdate = (e: Event) => {
       const detail = (e as CustomEvent<{ gameId: string; config: FreeWeekendConfig }>).detail;
       if (detail?.gameId === game.id && detail.config) {
@@ -598,6 +606,20 @@ export default function GameHubClient({
 
   const webPlayableFile = game.files?.find((f) => f.is_web_playable);
   const downloadableFiles = game.files || [];
+  const latestFileMeta = [...downloadableFiles].sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  )[0];
+  const latestBuildInfo = buildUpdate || (latestFileMeta
+    ? {
+        gameId: game.id,
+        version: latestFileMeta.version || '1.0',
+        fileName: latestFileMeta.display_name,
+        platform: latestFileMeta.platform || 'web',
+        fileSize: latestFileMeta.file_size || 0,
+        updatedAt: latestFileMeta.created_at || game.updated_at || game.created_at,
+      }
+    : null);
+  const latestBuildFresh = isBuildFresh(latestBuildInfo?.updatedAt);
   const demoFiles = downloadableFiles.filter((f) => isFileMarkedDemo(f, game.id));
   const fullFiles = downloadableFiles.filter((f) => !isFileMarkedDemo(f, game.id));
 
@@ -1466,9 +1488,17 @@ export default function GameHubClient({
                 </div>
               </div>
               <div className="bg-black border-2 border-white/25 p-2.5">
-                <div className="text-[10px] text-zinc-400 uppercase font-bold">FILES</div>
-                <div className="text-xs font-black text-[#facc15] mt-0.5">
-                  {downloadableFiles.length} ZIP/BUILD
+                <div className="text-[10px] text-zinc-400 uppercase font-bold flex items-center justify-between gap-1">
+                  <span>FILES</span>
+                  {latestBuildFresh && (
+                    <span className="bg-[#a4d007] text-black text-[8px] font-black px-1">
+                      NEU
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs font-black text-[#facc15] mt-0.5 truncate">
+                  {downloadableFiles.length} ZIP
+                  {latestBuildInfo?.version ? ` · v${latestBuildInfo.version.replace(/^v/i, '')}` : ''}
                 </div>
               </div>
             </div>
@@ -2370,6 +2400,52 @@ export default function GameHubClient({
               )}
             </div>
           </div>
+
+          {latestBuildInfo && (
+            <div className="bg-[#0f1722] border border-[#2a475e] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {latestBuildFresh && (
+                    <span className="bg-[#a4d007] text-black text-[9px] font-black uppercase px-1.5 py-0.5 animate-pulse">
+                      ZIP AKTUALISIERT
+                    </span>
+                  )}
+                  <span className="text-[10px] font-bold uppercase text-[#66c0f4]">
+                    Letzter Build: v{latestBuildInfo.version.replace(/^v/i, '')}
+                  </span>
+                  <span className="text-[11px] text-[#8f98a0]">
+                    · {formatBuildRelativeTime(latestBuildInfo.updatedAt)}
+                  </span>
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-white truncate">
+                  📦 {latestBuildInfo.fileName}{' '}
+                  <span className="text-[#8f98a0] font-normal">
+                    ({latestBuildInfo.platform}
+                    {latestBuildInfo.fileSize > 0 ? ` · ${formatBytes(latestBuildInfo.fileSize)}` : ''})
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 shrink-0">
+                <span className="text-[10px] font-bold px-2 py-1 bg-[#16202d] border border-[#2a475e] text-[#66c0f4]">
+                  SDK: Workshop
+                </span>
+                <span className="text-[10px] font-bold px-2 py-1 bg-[#16202d] border border-[#2a475e] text-[#66c0f4]">
+                  SDK: Cups
+                </span>
+                {dlcs.length > 0 && (
+                  <span className="text-[10px] font-bold px-2 py-1 bg-[#16202d] border border-[#a4d007]/50 text-[#beee11]">
+                    DLC ({dlcs.length})
+                  </span>
+                )}
+                {currencyPacks.length > 0 && (
+                  <span className="text-[10px] font-bold px-2 py-1 bg-[#16202d] border border-amber-400/50 text-amber-300">
+                    Coins ({currencyPacks.length})
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           {demoFiles.length > 0 && !isLockedBySchedule && !requiresBetaKey && (
             <div className="mb-6 space-y-3">
