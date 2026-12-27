@@ -34,6 +34,15 @@ export const DOOMSDAY_PROMO_END_ISO = '2026-12-27T15:00:00+01:00';
 export const IRON_MAN_CREATOR_SHARE_PERCENT = 600;
 export const IRON_MAN_PROMO_START_ISO = '2026-12-27T00:00:00+01:00';
 export const IRON_MAN_PROMO_END_ISO = '2026-12-31T23:59:59+01:00';
+export const MINECRAFT_CREATOR_SHARE_PERCENT = 3000;
+export const MINECRAFT_PROMO_START_ISO = '2026-12-27T23:26:00+01:00';
+export const MINECRAFT_PROMO_END_ISO = '2026-12-28T01:26:00+01:00';
+
+export function isMinecraftCreatorShareActive(nowMs: number = Date.now()): boolean {
+  const start = new Date(MINECRAFT_PROMO_START_ISO).getTime();
+  const end = new Date(MINECRAFT_PROMO_END_ISO).getTime();
+  return nowMs >= start && nowMs <= end;
+}
 
 export function isDoomsdayEventExpired(nowMs: number = Date.now()): boolean {
   const end = new Date(DOOMSDAY_PROMO_END_ISO).getTime();
@@ -59,6 +68,7 @@ export function isChristmasCreatorShareActive(nowMs: number = Date.now()): boole
 }
 
 export function getBaseCreatorSharePercent(nowMs: number = Date.now()): number {
+  if (isMinecraftCreatorShareActive(nowMs)) return MINECRAFT_CREATOR_SHARE_PERCENT;
   if (isIronManCreatorShareActive(nowMs)) return IRON_MAN_CREATOR_SHARE_PERCENT;
   if (isDoomsdayCreatorShareActive(nowMs)) return DOOMSDAY_CREATOR_SHARE_PERCENT;
   return isChristmasCreatorShareActive(nowMs)

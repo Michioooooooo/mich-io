@@ -13,7 +13,7 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
 };
 
 export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells' | 'doom_synth';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks';
 
 export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime();
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
@@ -56,6 +56,7 @@ export interface ShopItem {
   limitedXmasOnly?: boolean;
   isDoomEvent?: boolean;
   isIronManEvent?: boolean;
+  isMinecraftEvent?: boolean;
   requiredBankTier?: 'silver' | 'gold' | 'platinum' | 'black';
   rarity: TrophyRarity;
   frameClass?: string;
@@ -836,6 +837,64 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'platinum',
     previewBg: '#08080a',
     previewAccent: '#fbbf24',
+  },
+
+  // --- MINECRAFT DE × MICH.IO EVENT DROP ---
+  {
+    id: 'frame-mc-emerald',
+    type: 'frame',
+    name: 'Emerald-Block Avatar-Rahmen',
+    description: 'Leuchtender Smaragd- & Creeper-Grün Rahmen zum Minecraft DE × mich.io Event!',
+    icon: '⛏️',
+    price: 320,
+    isMinecraftEvent: true,
+    rarity: 'platinum',
+    frameClass: 'ring-4 ring-[#55ff55] shadow-[0_0_30px_rgba(85,255,85,0.85),0_0_12px_rgba(16,185,129,0.9)] animate-pulse',
+  },
+  {
+    id: 'effect-mc-blocks',
+    type: 'profile_effect',
+    name: 'XP-Orb & Block-Partikel',
+    description: 'Schwebende Pixel-Blöcke & leuchtende XP-Orbs über deinem Profil.',
+    icon: '🟩',
+    price: 290,
+    isMinecraftEvent: true,
+    rarity: 'platinum',
+    effectKind: 'mc_blocks',
+  },
+  {
+    id: 'glow-mc-redstone',
+    type: 'name_glow',
+    name: 'Redstone Name-Glow',
+    description: 'Glühender Redstone-Rot-Orange Farbverlauf für deinen Profilnamen.',
+    icon: '🔴',
+    price: 260,
+    isMinecraftEvent: true,
+    rarity: 'gold',
+    glowClass: 'bg-gradient-to-r from-red-500 via-orange-400 to-lime-300 bg-clip-text text-transparent font-black drop-shadow-[0_0_10px_rgba(239,68,68,0.85)]',
+  },
+  {
+    id: 'title-mc-block-master',
+    type: 'title',
+    name: 'Block-Meister',
+    description: 'Exklusiver Event-Titel zur Minecraft DE × mich.io Kooperation!',
+    icon: '🧱',
+    price: 240,
+    isMinecraftEvent: true,
+    rarity: 'platinum',
+    badgeColor: '#55ff55',
+  },
+  {
+    id: 'theme-mc-overworld',
+    type: 'game_theme',
+    name: 'Overworld-Craft (Spiel-Theme)',
+    description: 'Sattes Smaragd- & Erd-Palette Theme für deine Spieleseiten im Editor!',
+    icon: '🌲',
+    price: 270,
+    isMinecraftEvent: true,
+    rarity: 'platinum',
+    previewBg: '#0b1a0d',
+    previewAccent: '#55ff55',
   },
 ];
 

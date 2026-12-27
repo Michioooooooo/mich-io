@@ -81,6 +81,13 @@ export const DAILY_SEASON_QUESTS: SeasonQuest[] = [
     xp: 500,
     icon: '🦾',
   },
+  {
+    id: 'quest-minecraft',
+    label: 'Craft-Protocol aktivieren (MC)',
+    desc: 'Spezial-Quest zur Minecraft DE × mich.io Kooperation — +500 XP sofort!',
+    xp: 500,
+    icon: '⛏️',
+  },
 ];
 
 const STORAGE_KEY = 'mich_season_pass_s1_v1';

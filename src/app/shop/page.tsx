@@ -902,6 +902,11 @@ export default function MichShopPage() {
                               🦾 IRON
                             </span>
                           )}
+                          {feat.isMinecraftEvent && (
+                            <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-gradient-to-r from-[#55ff55] to-[#2e7d32] text-black border border-lime-200 shadow-[0_0_12px_rgba(85,255,85,0.65)]">
+                              ⛏️ MC
+                            </span>
+                          )}
                           <span
                             style={{ color: rarity.color }}
                             className="text-[10px] font-bold uppercase px-2 py-0.5 bg-[#2a475e]/70 text-white"
@@ -1223,6 +1228,8 @@ export default function MichShopPage() {
                         className={`bg-[#16202d] border hover:border-[#66c0f4] flex flex-col justify-between transition-all shadow-md ${
                           isEquipped
                             ? 'border-[#a4d007]'
+                            : item.isMinecraftEvent
+                            ? 'border-[#55ff55]/80 shadow-[0_0_20px_rgba(85,255,85,0.28)]'
                             : item.isIronManEvent
                             ? 'border-red-500/80 shadow-[0_0_20px_rgba(239,68,68,0.28)]'
                             : item.isDoomEvent
@@ -1235,6 +1242,11 @@ export default function MichShopPage() {
                           <div className="p-3.5 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 flex-wrap">
+                                {item.isMinecraftEvent && (
+                                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-gradient-to-r from-[#55ff55] to-emerald-500 text-black border border-lime-200 shadow-[0_0_10px_rgba(85,255,85,0.6)]">
+                                    MC
+                                  </span>
+                                )}
                                 {item.isIronManEvent && (
                                   <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-gradient-to-r from-red-600 to-amber-400 text-black border border-amber-200 shadow-[0_0_10px_rgba(239,68,68,0.6)]">
                                     IRON

@@ -51,6 +51,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'minecraft-de-live-2026-12-27',
+    date: '27. Dezember 2026 · 120-MIN-BOOST LIVE!',
+    badge: '⛏️ MINECRAFT DE × MICH.IO · 3.000 % BOOST',
+    badgeColor: 'bg-gradient-to-r from-[#55ff55] to-emerald-500 text-black border-lime-200',
+    title:
+      'MINECRAFT DE × MICH.IO IST LIVE! 3.000 % Creator-Anteil (120 Min.), 5 MC-Items & +500 XP!',
+    summary:
+      'Die Blöcke fallen auf mich.io! Zur Minecraft DE × mich.io Kooperation schießt der Creator-Code-Anteil für genau 120 Minuten auf unfassbare 3.000 %! Dazu warten 5 exklusive MC-Shop-Items und eine neue +500 XP Event-Quest im Season 1 Pass.',
+    highlights: [
+      '🔥 3.000 % CREATOR-ANTEIL (120 MINUTEN · bis 01:26 Uhr): Jeder Kauf mit deinem Creator-Code schüttet jetzt absurde 3.000 % aus!',
+      '⛏️ 5 exklusive MC-Items im /shop: Emerald-Block Avatar-Rahmen, XP-Orb & Block-Partikel, Redstone Name-Glow, Block-Meister Titel & das Overworld-Craft Spiel-Theme!',
+      '🏅 +500 XP Spezial-Quest im /pass: „Craft-Protocol aktivieren (MC)“ bringt dir sofort +500 Season-XP!',
+      '🎮 Perfekt kombinierbar mit MineBlock, /workshop Mods & dem neuen 500-MB Webgame-Upload!',
+    ],
+    ctaLabel: '⛏️ Jetzt MC Event-Shop öffnen',
+    ctaHref: '/shop',
+    icon: 'redesign',
+  },
+  {
     id: 'michcoins-bank-zinsen-2026-12-27',
     date: '27. Dezember 2026 · FLASH LIVE!',
     badge: '⚡ MICHCOINS-BANK · +300 % FLASH (60 MIN)',
@@ -524,21 +543,32 @@ export default function NewsPage() {
           </div>
         </header>
 
-        {/* PINNED HERO FEATURE POST (with intense Iron Man / Doomsday FX!) */}
+        {/* PINNED HERO FEATURE POST (with intense Minecraft / Iron Man / Doomsday FX!) */}
         {heroPost && (() => {
+          const isMc = heroPost.id.includes('minecraft');
           const isIron = heroPost.id.includes('iron-man');
           const isDoom = heroPost.id.includes('doomsday');
           return (
           <article
             className={`relative overflow-hidden ${
-              isIron
+              isMc
+                ? 'bg-gradient-to-br from-[#06240a] via-[#0d1f16] to-[#1a2208] border border-[#55ff55] shadow-[0_0_55px_rgba(85,255,85,0.5),0_0_24px_rgba(190,238,17,0.3)]'
+                : isIron
                 ? 'bg-gradient-to-br from-[#2b0808] via-[#171219] to-[#081d26] border border-red-500 shadow-[0_0_55px_rgba(239,68,68,0.55),0_0_24px_rgba(251,191,36,0.35)]'
                 : isDoom
                 ? 'bg-gradient-to-br from-[#041f14] via-[#091918] to-[#1a1705] border-[3px] border-emerald-400 shadow-[0_0_55px_rgba(16,185,129,0.55),0_0_24px_rgba(250,204,21,0.35)]'
                 : 'bg-gradient-to-br from-[#191229] via-[#10101c] to-[#0a1820] border-[3px] border-[#facc15] shadow-[10px_10px_0_0_#facc15]'
             }`}
           >
-            {isIron && (
+            {isMc && (
+              <>
+                <ProfileParticlesOverlay effectKind="mc_blocks" />
+                <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#55ff55]/25 blur-3xl animate-pulse" />
+                <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/25 blur-3xl animate-pulse" />
+                <div className="relative z-10 h-1.5 w-full bg-gradient-to-r from-[#55ff55] via-[#beee11] to-emerald-400 animate-pulse" />
+              </>
+            )}
+            {isIron && !isMc && (
               <>
                 <ProfileParticlesOverlay effectKind="iron_man_arc" />
                 <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-red-600/30 blur-3xl animate-pulse" />
