@@ -1,6 +1,6 @@
 export const SINGLE_UPLOAD_MAX_BYTES = 45 * 1024 * 1024; // 45 MB (sicher unter Supabase 50 MB Limit)
 export const CHUNK_SIZE_BYTES = 35 * 1024 * 1024; // 35 MB pro Teil-Datei
-export const MAX_BUILD_UPLOAD_BYTES = 250 * 1024 * 1024; // Bis 250 MB direkt über Supabase Storage
+export const MAX_BUILD_UPLOAD_BYTES = 500 * 1024 * 1024; // Bis 500 MB direkt über Supabase Storage
 
 export interface ChunkedBuildManifest {
   type: 'mich_chunked_zip';
@@ -81,7 +81,7 @@ export async function uploadBuildFileSmart(
 ): Promise<string> {
   if (file.size > MAX_BUILD_UPLOAD_BYTES) {
     throw new Error(
-      `Die Datei ist mit ${(file.size / (1024 * 1024)).toFixed(1)} MB größer als das Limit von 250 MB. Nutze dafür bitte einen externen Download-Link.`
+      `Die Datei ist mit ${(file.size / (1024 * 1024)).toFixed(1)} MB größer als das Limit von 500 MB. Nutze dafür bitte einen externen Download-Link.`
     );
   }
 
