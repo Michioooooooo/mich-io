@@ -23,6 +23,7 @@ import {
   unlockSeasonPass,
 } from '@/lib/seasonPassStore';
 import { getCoinsBalance } from '@/lib/coinsStore';
+import { isDoomsdayEventExpired } from '@/lib/creatorCodeStore';
 import {
   Crown,
   Lock,
@@ -306,7 +307,12 @@ export default function SeasonPassPage() {
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {DAILY_SEASON_QUESTS.map((q) => {
+            {DAILY_SEASON_QUESTS.filter(
+              (q) =>
+                !q.id.includes('doomsday') ||
+                !isDoomsdayEventExpired() ||
+                state.completedQuests.includes(q.id)
+            ).map((q) => {
               const done = state.completedQuests.includes(q.id);
               const isDoomQuest = q.id.includes('doomsday');
               return (

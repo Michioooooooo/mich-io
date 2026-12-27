@@ -30,10 +30,15 @@ export const CHRISTMAS_PROMO_START_ISO = '2026-12-21T00:00:00+01:00';
 export const CHRISTMAS_PROMO_END_ISO = '2026-12-24T23:59:59+01:00';
 export const DOOMSDAY_CREATOR_SHARE_PERCENT = 300;
 export const DOOMSDAY_PROMO_START_ISO = '2026-12-25T00:00:00+01:00';
-export const DOOMSDAY_PROMO_END_ISO = '2026-12-28T23:59:59+01:00';
+export const DOOMSDAY_PROMO_END_ISO = '2026-12-27T15:00:00+01:00';
 export const IRON_MAN_CREATOR_SHARE_PERCENT = 600;
 export const IRON_MAN_PROMO_START_ISO = '2026-12-27T00:00:00+01:00';
 export const IRON_MAN_PROMO_END_ISO = '2026-12-31T23:59:59+01:00';
+
+export function isDoomsdayEventExpired(nowMs: number = Date.now()): boolean {
+  const end = new Date(DOOMSDAY_PROMO_END_ISO).getTime();
+  return nowMs > end;
+}
 
 export function isIronManCreatorShareActive(nowMs: number = Date.now()): boolean {
   const start = new Date(IRON_MAN_PROMO_START_ISO).getTime();

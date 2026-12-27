@@ -41,7 +41,10 @@ import { COIN_PACKS, CoinPack } from '@/lib/coinPacks';
 import { isPremiumUser } from '@/lib/premiumStore';
 import { STRIPE_PAYMENT_LINKS } from '@/lib/stripePaymentLinks';
 import { getWinterEventState } from '@/lib/winterEventStore';
-import { recordCreatorPurchaseSupport } from '@/lib/creatorCodeStore';
+import {
+  isDoomsdayEventExpired,
+  recordCreatorPurchaseSupport,
+} from '@/lib/creatorCodeStore';
 import {
   GameBundle,
   fetchAllBundles,
@@ -458,7 +461,13 @@ export default function MichShopPage() {
 
   const secretDropItems = SHOP_ITEMS.filter((i) => i.limitedXmasOnly);
   const mysteryBoxPrice = xmasActive ? 50 : 100;
-  const catalogItems = SHOP_ITEMS.filter((i) => !i.realMoneyOnly && !i.limitedXmasOnly);
+  const doomExpired = isDoomsdayEventExpired();
+  const catalogItems = SHOP_ITEMS.filter(
+    (i) =>
+      !i.realMoneyOnly &&
+      !i.limitedXmasOnly &&
+      (!i.isDoomEvent || !doomExpired || ownedIds.includes(i.id))
+  );
   const featuredItems = [
     ...secretDropItems,
     ...catalogItems.filter((i) =>
