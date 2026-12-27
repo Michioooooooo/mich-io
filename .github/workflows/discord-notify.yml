@@ -1,0 +1,60 @@
+name: Discord Commit Notify
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send commit embed to Discord
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPO_NAME: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_COUNT: ${{ toJSON(github.event.commits) }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL secret is not set — skipping notification."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          webhook = os.environ["WEBHOOK_URL"]
+          sha_short = os.environ["COMMIT_SHA"][:7]
+          msg = (os.environ.get("COMMIT_MSG") or "Code-Änderung").strip()
+          title = msg.splitlines()[0][:200]
+          details = "\n".join(msg.splitlines()[1:]).strip()
+          commits = json.loads(os.environ.get("COMMIT_COUNT") or "[]")
+          count = len(commits) if isinstance(commits, list) and len(commits) > 0 else 1
+
+          embed = {
+              "title": f"🛠️ mich.io Update: {title}",
+              "url": os.environ["COMMIT_URL"],
+              "color": 0x66C0F4,
+              "description": details[:1500] if details else "Neuer Push auf `main` wurde veröffentlicht.",
+              "fields": [
+                  {"name": "Branch", "value": f"`{os.environ['BRANCH']}`", "inline": True},
+                  {"name": "Commit", "value": f"`{sha_short}` ({count} Commit(s))", "inline": True},
+                  {"name": "Von", "value": os.environ["ACTOR"], "inline": True},
+              ],
+              "footer": {"text": os.environ["REPO_NAME"]},
+          }
+
+          payload = json.dumps({"username": "mich.io Dev-Bot", "embeds": [embed]}).encode("utf-8")
+          req = urllib.request.Request(
+              webhook,
+              data=payload,
+              headers={"Content-Type": "application/json", "User-Agent": "mich-io-github-action"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print("Discord HTTP status:", resp.status)
+          PY
