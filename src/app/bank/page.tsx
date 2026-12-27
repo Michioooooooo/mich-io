@@ -1,0 +1,308 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { getCoinsBalance } from '@/lib/coinsStore';
+import { isPremiumUser } from '@/lib/premiumStore';
+import {
+  BANK_BASE_WEEKLY_RATE,
+  BANK_PRO_WEEKLY_RATE,
+  BankState,
+  calculateAccruedInterest,
+  claimBankInterest,
+  depositToBank,
+  getBankState,
+  withdrawFromBank,
+} from '@/lib/bankStore';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Coins,
+  Landmark,
+  Sparkles,
+  TrendingUp,
+} from 'lucide-react';
+
+export default function BankPage() {
+  const [bank, setBank] = useState<BankState>(() => getBankState());
+  const [wallet, setWallet] = useState(0);
+  const [isPro, setIsPro] = useState(false);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [amountInput, setAmountInput] = useState('1000');
+  const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const notify = (type: 'ok' | 'err', text: string) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  useEffect(() => {
+    const sync = () => {
+      setBank(getBankState());
+      setWallet(getCoinsBalance());
+      setIsPro(isPremiumUser());
+    };
+    sync();
+    window.addEventListener('mich-bank-updated', sync);
+    window.addEventListener('mich-coins-updated', sync);
+    window.addEventListener('mich-premium-updated', sync);
+    const tick = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => {
+      window.removeEventListener('mich-bank-updated', sync);
+      window.removeEventListener('mich-coins-updated', sync);
+      window.removeEventListener('mich-premium-updated', sync);
+      window.clearInterval(tick);
+    };
+  }, []);
+
+  const accrued = calculateAccruedInterest(bank, nowMs);
+  const weeklyPct = Math.round(accrued.rate * 100);
+  const projectedWeekly = Math.floor(bank.vaultBalance * accrued.rate);
+
+  const handleDeposit = () => {
+    const res = depositToBank(Number(amountInput));
+    setBank(res.state);
+    setWallet(getCoinsBalance());
+    if (res.ok) notify('ok', `🏦 ${Number(amountInput).toLocaleString('de-DE')} 🪙 eingezahlt!`);
+    else notify('err', res.error || 'Einzahlung fehlgeschlagen.');
+  };
+
+  const handleWithdraw = () => {
+    const res = withdrawFromBank(Number(amountInput));
+    setBank(res.state);
+    setWallet(getCoinsBalance());
+    if (res.ok) notify('ok', `💸 ${Number(amountInput).toLocaleString('de-DE')} 🪙 ausgezahlt!`);
+    else notify('err', res.error || 'Auszahlung fehlgeschlagen.');
+  };
+
+  const handleClaimInterest = () => {
+    const res = claimBankInterest();
+    setBank(res.state);
+    if (res.ok) {
+      notify('ok', `✨ +${res.earned.toLocaleString('de-DE')} 🪙 Zinsen in den Tresor gutgeschrieben!`);
+    } else {
+      notify('err', res.error || 'Noch keine Zinsen verfügbar.');
+    }
+  };
+
+  return (
+    <div className="min-h-screen text-[#c7d5e0] py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {toast && (
+          <div
+            className={`fixed bottom-5 right-5 z-50 px-4 py-3 border text-sm font-bold shadow-2xl ${
+              toast.type === 'ok'
+                ? 'bg-[#16202d] text-[#beee11] border-[#a4d007]'
+                : 'bg-[#16202d] text-rose-300 border-rose-400'
+            }`}
+          >
+            {toast.text}
+          </div>
+        )}
+
+        {/* Header */}
+        <header className="bg-gradient-to-r from-[#16202d] via-[#1b2838] to-[#2a475e] border border-[#2a475e] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#66c0f4]">
+              <Landmark className="w-4 h-4" />
+              <span>mich.io Sparkonto &amp; Tresor</span>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-black text-white">
+              MichCoins-Bank &amp; Zinsen
+            </h1>
+            <p className="text-sm text-[#c7d5e0]/85 max-w-2xl">
+              Parke deine MichCoins sicher im Tresor und kassiere automatisch{' '}
+              <strong className="text-[#beee11]">+{weeklyPct} % Zinsen pro Woche</strong> (Basis:{' '}
+              {Math.round(BANK_BASE_WEEKLY_RATE * 100)} %, PRO:{' '}
+              {Math.round(BANK_PRO_WEEKLY_RATE * 100)} %).
+            </p>
+          </div>
+          <Link
+            href="/shop"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#2a475e] text-white text-xs font-bold uppercase shrink-0"
+          >
+            <Coins className="w-4 h-4" />
+            <span>Zum Shop</span>
+          </Link>
+        </header>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-[#16202d] border border-[#2a475e] p-4 space-y-1">
+            <div className="text-[10px] font-bold uppercase text-[#8f98a0]">Tresor-Guthaben</div>
+            <div className="font-mono text-2xl font-black text-[#beee11] tabular-nums">
+              {bank.vaultBalance.toLocaleString('de-DE')} 🪙
+            </div>
+          </div>
+          <div className="bg-[#16202d] border border-[#2a475e] p-4 space-y-1">
+            <div className="text-[10px] font-bold uppercase text-[#8f98a0]">Wallet verfügbar</div>
+            <div className="font-mono text-2xl font-black text-white tabular-nums">
+              {wallet.toLocaleString('de-DE')} 🪙
+            </div>
+          </div>
+          <div className="bg-[#16202d] border border-[#2a475e] p-4 space-y-1">
+            <div className="text-[10px] font-bold uppercase text-[#8f98a0]">Zinssatz / Woche</div>
+            <div className="font-mono text-2xl font-black text-[#66c0f4] flex items-center gap-1.5">
+              <TrendingUp className="w-5 h-5" />
+              <span>+{weeklyPct} %</span>
+            </div>
+            <div className="text-[10px] text-[#8f98a0]">
+              {isPro ? 'PRO-Bonus aktiv!' : `PRO bringt +${Math.round(BANK_PRO_WEEKLY_RATE * 100)} %`}
+            </div>
+          </div>
+          <div className="bg-[#16202d] border border-[#a4d007]/50 p-4 space-y-1">
+            <div className="text-[10px] font-bold uppercase text-[#beee11]">Laufende Zinsen</div>
+            <div className="font-mono text-2xl font-black text-[#beee11] tabular-nums">
+              +{accrued.exact.toFixed(4)}
+            </div>
+            <div className="text-[10px] text-[#8f98a0]">
+              Pro Woche: +{projectedWeekly.toLocaleString('de-DE')} 🪙
+            </div>
+          </div>
+        </div>
+
+        {/* Actions Panel */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <section className="lg:col-span-2 bg-[#16202d] border border-[#2a475e] p-6 space-y-4">
+            <h2 className="text-base font-black uppercase text-white">Ein- &amp; Auszahlung</h2>
+            <div className="space-y-2">
+              <label className="block text-[10px] font-bold uppercase text-[#8f98a0]">
+                Betrag in MichCoins
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={amountInput}
+                onChange={(e) => setAmountInput(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-lg font-mono font-bold"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[100, 1000, 10000, 50000].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setAmountInput(String(v))}
+                    className="px-2.5 py-1 bg-[#101822] border border-[#2a475e] text-[11px] font-bold text-[#c7d5e0] hover:border-[#66c0f4] cursor-pointer"
+                  >
+                    {v.toLocaleString('de-DE')}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setAmountInput(String(wallet))}
+                  className="px-2.5 py-1 bg-[#101822] border border-[#2a475e] text-[11px] font-bold text-[#66c0f4] cursor-pointer"
+                >
+                  MAX Wallet
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAmountInput(String(bank.vaultBalance))}
+                  className="px-2.5 py-1 bg-[#101822] border border-[#2a475e] text-[11px] font-bold text-[#beee11] cursor-pointer"
+                >
+                  MAX Tresor
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handleDeposit}
+                className="inline-flex items-center justify-center gap-2 py-3 bg-[#5c7e10] text-white text-xs font-black uppercase cursor-pointer"
+              >
+                <ArrowDownLeft className="w-4 h-4" />
+                <span>In Tresor einzahlen</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleWithdraw}
+                className="inline-flex items-center justify-center gap-2 py-3 bg-[#2a475e] text-white text-xs font-black uppercase cursor-pointer"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+                <span>Ins Wallet auszahlen</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Interest Claim Box */}
+          <section className="bg-[#16202d] border border-[#a4d007]/50 p-6 flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="text-xs font-black uppercase text-[#beee11] flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4" />
+                <span>Zins-Auszahlung</span>
+              </div>
+              <p className="text-xs text-[#c7d5e0]/85 leading-relaxed">
+                Deine Zinsen wachsen jede Sekunde live mit. Sobald mindestens{' '}
+                <strong className="text-white">1 🪙</strong> angefallen ist, kannst du sie direkt
+                gutschreiben lassen (Zinseszins!).
+              </p>
+              <div className="bg-[#0f1722] border border-[#2a475e] p-3 text-xs space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-[#8f98a0]">Abholbar jetzt:</span>
+                  <strong className="font-mono text-[#beee11]">
+                    +{accrued.claimable.toLocaleString('de-DE')} 🪙
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#8f98a0]">Gesamt verdient:</span>
+                  <strong className="font-mono text-white">
+                    +{bank.totalInterestEarned.toLocaleString('de-DE')} 🪙
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={accrued.claimable < 1}
+              onClick={handleClaimInterest}
+              className="w-full py-3 bg-[#5c7e10] disabled:opacity-40 text-white text-xs font-black uppercase cursor-pointer"
+            >
+              Zinsen abholen (+{accrued.claimable.toLocaleString('de-DE')} 🪙)
+            </button>
+          </section>
+        </div>
+
+        {/* Transaction Log (Kontoauszug) */}
+        <section className="bg-[#16202d] border border-[#2a475e] p-6 space-y-3">
+          <h2 className="text-base font-black uppercase text-white">
+            📜 Bank-Kontoauszug ({bank.transactions.length})
+          </h2>
+          {bank.transactions.length === 0 ? (
+            <div className="text-xs text-[#8f98a0] py-6 text-center bg-[#0f1722] border border-[#2a475e]">
+              Noch keine Buchungen — zahle deine ersten MichCoins in den Tresor ein!
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {bank.transactions.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-[#0f1722] border border-[#2a475e] text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-white truncate">
+                      {tx.type === 'deposit' ? '⬇️ ' : tx.type === 'withdraw' ? '⬆️ ' : '✨ '}
+                      {tx.note}
+                    </div>
+                    <div className="text-[10px] text-[#8f98a0]">
+                      {new Date(tx.createdAt).toLocaleString('de-DE')} · Stand danach:{' '}
+                      {tx.balanceAfter.toLocaleString('de-DE')} 🪙
+                    </div>
+                  </div>
+                  <div
+                    className={`font-mono font-black shrink-0 ${
+                      tx.type === 'withdraw' ? 'text-rose-300' : 'text-[#beee11]'
+                    }`}
+                  >
+                    {tx.type === 'withdraw' ? '-' : '+'}
+                    {tx.amount.toLocaleString('de-DE')} 🪙
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

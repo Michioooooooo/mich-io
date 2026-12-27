@@ -51,6 +51,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'michcoins-bank-zinsen-2026-12-27',
+    date: '27. Dezember 2026 · NEU!',
+    badge: '🏦 MICHCOINS-BANK · ZINSEN LIVE',
+    badgeColor: 'bg-[#5c7e10] text-[#beee11] border-[#a4d007]',
+    title:
+      'NEU: Die MichCoins-Bank ist offen! +3 % (oder +5 % PRO) Zinsen pro Woche + Tresor & Kontoauszug!',
+    summary:
+      'Deine MichCoins müssen nicht mehr nur rumliegen: Ab sofort kannst du dein Guthaben auf /bank sicher im Tresor parken, live beim Wachsen zusehen und dir echte Zinsen mit Zinseszins abholen!',
+    highlights: [
+      '🏦 Eigener MichCoins-Tresor (/bank): Mit 1 Klick beliebig viele Coins einzahlen oder jederzeit zurück ins Wallet auszahlen.',
+      '📈 Live-Zinsen pro Sekunde: +3 % pro Woche für alle Spieler — und satte +5 % pro Woche mit PRO!',
+      '✨ Echter Zinseszins: Abgeholte Zinsen landen direkt im Tresor und verzinsen sich sofort weiter.',
+      '📜 Bank-Kontoauszug: Alle Einzahlungen, Auszahlungen und Zinsgutschriften übersichtlich gespeichert.',
+    ],
+    ctaLabel: '🏦 Jetzt zur MichCoins-Bank',
+    ctaHref: '/bank',
+    icon: 'redesign',
+  },
+  {
     id: 'iron-man-stark-live-2026-12-27',
     date: '27. Dezember 2026 · LIVE!',
     badge: '🦾 IRON MAN × MICH.IO · LIVE EVENT',
