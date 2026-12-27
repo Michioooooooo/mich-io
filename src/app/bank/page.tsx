@@ -10,12 +10,16 @@ import {
   BANK_BASE_WEEKLY_RATE,
   BANK_FLASH_END_ISO,
   BANK_PRO_WEEKLY_RATE,
+  BANK_VIP_TIERS,
   BankState,
+  PublicBankCardRecord,
   calculateAccruedInterest,
   claimBankInterest,
   depositToBank,
+  fetchAllPublicBankCards,
   getBankState,
   isBankFlashPromoActive,
+  syncPublicBankCard,
   withdrawFromBank,
 } from '@/lib/bankStore';
 import {
@@ -32,6 +36,9 @@ export default function BankPage() {
   const [wallet, setWallet] = useState(0);
   const [isPro, setIsPro] = useState(false);
   const [holderName, setHolderName] = useState('mich.io Mitglied');
+  const [holderId, setHolderId] = useState<string | null>(null);
+  const [holderUsername, setHolderUsername] = useState<string | null>(null);
+  const [publicCards, setPublicCards] = useState<PublicBankCardRecord[]>([]);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [amountInput, setAmountInput] = useState('1000');
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -50,15 +57,21 @@ export default function BankPage() {
     sync();
     try {
       const sb = createClient();
+      fetchAllPublicBankCards(sb).then(setPublicCards);
       sb.auth.getUser().then(({ data }) => {
         const u = data?.user;
         if (u) {
-          setHolderName(
+          const disp =
             u.user_metadata?.display_name ||
-              u.user_metadata?.username ||
-              u.email?.split('@')[0] ||
-              'mich.io Mitglied'
-          );
+            u.user_metadata?.username ||
+            u.email?.split('@')[0] ||
+            'mich.io Mitglied';
+          setHolderId(u.id);
+          setHolderUsername(disp);
+          setHolderName(disp);
+          syncPublicBankCard(sb, u.id, disp, getBankState().vaultBalance).then(() => {
+            fetchAllPublicBankCards(sb).then(setPublicCards);
+          });
         }
       });
     } catch {}
@@ -83,26 +96,41 @@ export default function BankPage() {
   const flashSecs = Math.floor((flashRemainingMs % 60000) / 1000);
   const flashTimerText = `${String(flashMins).padStart(2, '0')}:${String(flashSecs).padStart(2, '0')}`;
 
+  const refreshPublicCard = (vaultBalance: number) => {
+    if (!holderId || !holderUsername) return;
+    try {
+      const sb = createClient();
+      syncPublicBankCard(sb, holderId, holderUsername, vaultBalance).then(() => {
+        fetchAllPublicBankCards(sb).then(setPublicCards);
+      });
+    } catch {}
+  };
+
   const handleDeposit = () => {
     const res = depositToBank(Number(amountInput));
     setBank(res.state);
     setWallet(getCoinsBalance());
-    if (res.ok) notify('ok', `🏦 ${Number(amountInput).toLocaleString('de-DE')} 🪙 eingezahlt!`);
-    else notify('err', res.error || 'Einzahlung fehlgeschlagen.');
+    if (res.ok) {
+      refreshPublicCard(res.state.vaultBalance);
+      notify('ok', `🏦 ${Number(amountInput).toLocaleString('de-DE')} 🪙 eingezahlt!`);
+    } else notify('err', res.error || 'Einzahlung fehlgeschlagen.');
   };
 
   const handleWithdraw = () => {
     const res = withdrawFromBank(Number(amountInput));
     setBank(res.state);
     setWallet(getCoinsBalance());
-    if (res.ok) notify('ok', `💸 ${Number(amountInput).toLocaleString('de-DE')} 🪙 ausgezahlt!`);
-    else notify('err', res.error || 'Auszahlung fehlgeschlagen.');
+    if (res.ok) {
+      refreshPublicCard(res.state.vaultBalance);
+      notify('ok', `💸 ${Number(amountInput).toLocaleString('de-DE')} 🪙 ausgezahlt!`);
+    } else notify('err', res.error || 'Auszahlung fehlgeschlagen.');
   };
 
   const handleClaimInterest = () => {
     const res = claimBankInterest();
     setBank(res.state);
     if (res.ok) {
+      refreshPublicCard(res.state.vaultBalance);
       notify('ok', `✨ +${res.earned.toLocaleString('de-DE')} 🪙 Zinsen in den Tresor gutgeschrieben!`);
     } else {
       notify('err', res.error || 'Noch keine Zinsen verfügbar.');
@@ -310,6 +338,58 @@ export default function BankPage() {
             </button>
           </section>
         </div>
+
+        {/* Public VIP Card Holders Leaderboard */}
+        <section className="bg-[#16202d] border border-[#2a475e] p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-black uppercase text-white">
+              💳 Wer hat welche Bankkarte? ({publicCards.length})
+            </h2>
+            <span className="text-[10px] font-bold uppercase text-[#66c0f4]">
+              Live · Global synchronisiert
+            </span>
+          </div>
+          {publicCards.length === 0 ? (
+            <div className="text-xs text-[#8f98a0] py-6 text-center bg-[#0f1722] border border-[#2a475e]">
+              Noch keine Karten sichtbar — melde dich an und besuche /bank, um deine Karte zu zeigen!
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {publicCards.map((rec, idx) => {
+                const tier =
+                  BANK_VIP_TIERS.find((t) => t.id === rec.tierId) || BANK_VIP_TIERS[0];
+                return (
+                  <Link
+                    key={rec.profileId}
+                    href={`/creator/${encodeURIComponent(rec.username.toLowerCase())}`}
+                    className={`p-3 border ${tier.borderClass} flex items-center justify-between gap-3 hover:brightness-110 transition-all`}
+                    style={{ background: tier.cardGradient }}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-mono font-bold text-white/70">
+                          #{idx + 1}
+                        </span>
+                        <span className="text-sm font-black text-white truncate">
+                          @{rec.username}
+                        </span>
+                      </div>
+                      <div
+                        className="text-[10px] font-bold uppercase tracking-wider mt-0.5"
+                        style={{ color: tier.accentColor }}
+                      >
+                        {tier.name}
+                      </div>
+                    </div>
+                    <span className="font-mono text-xs font-black text-white/90 shrink-0">
+                      {rec.vaultBalance.toLocaleString('de-DE')} 🪙
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* Transaction Log (Kontoauszug) */}
         <section className="bg-[#16202d] border border-[#2a475e] p-6 space-y-3">

@@ -287,3 +287,81 @@ export function claimBankInterest(): { ok: boolean; earned: number; error?: stri
   saveBankState(next);
   return { ok: true, earned: claimable, state: next };
 }
+
+export interface PublicBankCardRecord {
+  profileId: string;
+  username: string;
+  tierId: BankVipTierId;
+  tierName: string;
+  vaultBalance: number;
+  updatedAt: string;
+}
+
+const PUBLIC_CARDS_SETTINGS_KEY = 'bank_public_cards_v1';
+
+export async function fetchAllPublicBankCards(
+  supabase: any
+): Promise<PublicBankCardRecord[]> {
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', PUBLIC_CARDS_SETTINGS_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === 'object') {
+      const map = data.value as Record<string, PublicBankCardRecord>;
+      return Object.values(map)
+        .filter((r) => r && r.profileId && r.username)
+        .sort((a, b) => (b.vaultBalance || 0) - (a.vaultBalance || 0));
+    }
+  } catch {}
+  return [];
+}
+
+export async function fetchPublicBankCardByProfile(
+  supabase: any,
+  profileId: string
+): Promise<PublicBankCardRecord | null> {
+  if (!profileId) return null;
+  const all = await fetchAllPublicBankCards(supabase);
+  return all.find((r) => r.profileId === profileId) || null;
+}
+
+export async function syncPublicBankCard(
+  supabase: any,
+  profileId: string,
+  username: string,
+  vaultBalance: number
+): Promise<PublicBankCardRecord | null> {
+  if (!profileId || !username) return null;
+  const { current } = getBankVipTier(vaultBalance);
+  const record: PublicBankCardRecord = {
+    profileId,
+    username,
+    tierId: current.id,
+    tierName: current.name,
+    vaultBalance: Math.max(0, Math.floor(vaultBalance)),
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    const { data } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', PUBLIC_CARDS_SETTINGS_KEY)
+      .maybeSingle();
+    const map: Record<string, PublicBankCardRecord> =
+      data?.value && typeof data.value === 'object'
+        ? { ...(data.value as Record<string, PublicBankCardRecord>) }
+        : {};
+    map[profileId] = record;
+    await supabase.from('platform_settings').upsert(
+      {
+        key: PUBLIC_CARDS_SETTINGS_KEY,
+        value: map,
+        updated_at: record.updatedAt,
+      },
+      { onConflict: 'key' }
+    );
+  } catch {}
+  return record;
+}

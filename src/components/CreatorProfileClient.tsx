@@ -22,6 +22,11 @@ import {
 import { getSeasonPassState, getCurrentTier } from '@/lib/seasonPassStore';
 import { getLibraryState, formatPlaytime } from '@/lib/libraryStore';
 import {
+  BANK_VIP_TIERS,
+  PublicBankCardRecord,
+  fetchPublicBankCardByProfile,
+} from '@/lib/bankStore';
+import {
   DEFAULT_PROFILE_STATUS,
   ProfileOnlineStatus,
   ProfileStatusData,
@@ -88,6 +93,7 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [statusSavedMsg, setStatusSavedMsg] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [playtimeMap, setPlaytimeMap] = useState<Record<string, number>>({});
+  const [publicBankCard, setPublicBankCard] = useState<PublicBankCardRecord | null>(null);
   const [tilt, setTilt] = useState<Record<string, { x: number; y: number }>>({});
   const [loading, setLoading] = useState(true);
 
@@ -148,17 +154,19 @@ export default function CreatorProfileClient({ username }: { username: string })
         setViewerId(uid);
         setIsOwner(Boolean(uid && uid === typedProfile.id));
 
-        const [followState, friendRec, gbEntries, pStatus] = await Promise.all([
+        const [followState, friendRec, gbEntries, pStatus, bankRec] = await Promise.all([
           fetchCreatorFollowState(supabase, typedProfile.id, uid),
           getFriendshipBetween(supabase, uid, typedProfile.id),
           fetchGuestbookEntries(supabase, typedProfile.id),
           fetchProfileStatus(supabase, typedProfile.id),
+          fetchPublicBankCardByProfile(supabase, typedProfile.id),
         ]);
         setIsFollowing(followState.isFollowing);
         setFollowerCount(followState.followerCount);
         setFriendship(friendRec);
         setGuestbook(gbEntries);
         setProfileStatus(pStatus);
+        setPublicBankCard(bankRec);
         setStatusDraftText(pStatus.customText || '');
         const lib = getLibraryState();
         setFavoriteIds(lib.favoriteGameIds);
@@ -760,6 +768,29 @@ export default function CreatorProfileClient({ username }: { username: string })
                 </div>
               )}
             </div>
+
+            {/* Public MichBank VIP Card */}
+            {publicBankCard && (() => {
+              const tier =
+                BANK_VIP_TIERS.find((t) => t.id === publicBankCard.tierId) ||
+                BANK_VIP_TIERS[0];
+              return (
+                <Link
+                  href="/bank"
+                  style={{ background: tier.cardGradient }}
+                  className={`block p-3 border ${tier.borderClass} space-y-1 shadow-md hover:brightness-110 transition-all`}
+                >
+                  <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest">
+                    <span style={{ color: tier.accentColor }}>mich.io BANK</span>
+                    <span className="text-white/80">VIP</span>
+                  </div>
+                  <div className="text-sm font-black text-white">{tier.name}</div>
+                  <div className="font-mono text-[11px] text-white/85">
+                    {publicBankCard.vaultBalance.toLocaleString('de-DE')} 🪙 im Tresor
+                  </div>
+                </Link>
+              );
+            })()}
 
             {/* Badges Mini-Strip */}
             <div className="space-y-2">
