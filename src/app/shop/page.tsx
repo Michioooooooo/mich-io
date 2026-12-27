@@ -53,6 +53,10 @@ import {
 } from '@/lib/bundlesStore';
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import ShopEventCountdowns from '@/components/ShopEventCountdowns';
+import {
+  BANK_VIP_TIERS,
+  getBankState,
+} from '@/lib/bankStore';
 import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import {
   Snowflake,
@@ -118,6 +122,7 @@ export default function MichShopPage() {
   const [gamesList, setGamesList] = useState<SimpleGame[]>([]);
   const [selectedBoostSlug, setSelectedBoostSlug] = useState('');
   const [boostedSlugs, setBoostedSlugs] = useState<string[]>([]);
+  const [vaultBalance, setVaultBalance] = useState(0);
   const [isOpeningBox, setIsOpeningBox] = useState(false);
   const [boxResult, setBoxResult] = useState<{ rewardTitle: string; rewardIcon: string } | null>(null);
   const [buyingPackId, setBuyingPackId] = useState<string | null>(null);
@@ -161,6 +166,7 @@ export default function MichShopPage() {
     setXpBoostActive(isXpBoostActive());
     setCanClaimDaily(canClaimDailyCoins());
     setBoostedSlugs(getBoostedGameSlugs());
+    setVaultBalance(getBankState().vaultBalance);
     setIsPro(isPremiumUser());
     setCanClaimProLoot(canClaimMonthlyProLoot());
     try {
@@ -208,6 +214,7 @@ export default function MichShopPage() {
     } catch {}
     const handleUpdate = () => refreshState();
     window.addEventListener('mich-coins-updated', handleUpdate);
+    window.addEventListener('mich-bank-updated', handleUpdate);
     window.addEventListener('focus', handleUpdate);
 
     const params = new URLSearchParams(window.location.search);
@@ -285,6 +292,7 @@ export default function MichShopPage() {
       window.clearInterval(xmasInterval);
       window.removeEventListener('mich-winter-event-updated', syncFrozen);
       window.removeEventListener('mich-coins-updated', handleUpdate);
+      window.removeEventListener('mich-bank-updated', handleUpdate);
       window.removeEventListener('focus', handleUpdate);
     };
   }, [supabase]);
@@ -343,7 +351,22 @@ export default function MichShopPage() {
     }
   };
 
+  const getMissingBankTier = (item: ShopItem) => {
+    if (!item.requiredBankTier) return null;
+    const req = BANK_VIP_TIERS.find((t) => t.id === item.requiredBankTier);
+    if (!req) return null;
+    return vaultBalance >= req.minVault ? null : req;
+  };
+
   const handleBuy = (item: ShopItem) => {
+    const missingTier = getMissingBankTier(item);
+    if (missingTier) {
+      showToast(
+        'error',
+        `🔒 Für "${item.name}" brauchst du die ${missingTier.name} (${missingTier.minVault.toLocaleString('de-DE')} 🪙 im /bank Tresor)!`
+      );
+      return;
+    }
     if (item.type === 'boost') {
       if (!selectedBoostSlug) {
         showToast('error', 'Bitte wähle zuerst ein Spiel zum Boosten aus!');
@@ -398,6 +421,17 @@ export default function MichShopPage() {
   };
 
   const toggleCartItem = (itemId: string) => {
+    const targetItem = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (targetItem) {
+      const missingTier = getMissingBankTier(targetItem);
+      if (missingTier) {
+        showToast(
+          'error',
+          `🔒 ${missingTier.name} nötig (${missingTier.minVault.toLocaleString('de-DE')} 🪙 in /bank)!`
+        );
+        return;
+      }
+    }
     setCartIds((prev) => {
       const next = prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId];
       try {
@@ -1211,6 +1245,23 @@ export default function MichShopPage() {
                                     DOOM
                                   </span>
                                 )}
+                                {item.requiredBankTier && (() => {
+                                  const req = BANK_VIP_TIERS.find((t) => t.id === item.requiredBankTier);
+                                  const locked = Boolean(req && vaultBalance < req.minVault);
+                                  if (!req) return null;
+                                  return (
+                                    <span
+                                      className={`text-[9px] font-black uppercase px-1.5 py-0.5 border ${
+                                        locked
+                                          ? 'bg-amber-500/20 text-amber-300 border-amber-400/60'
+                                          : 'bg-[#5c7e10]/30 text-[#beee11] border-[#a4d007]/60'
+                                      }`}
+                                    >
+                                      {locked ? '🔒 ' : '✓ '}
+                                      {req.name.replace(' Card', '')}
+                                    </span>
+                                  );
+                                })()}
                                 <span
                                   style={{ color: rarity.color }}
                                   className="text-[10px] font-bold uppercase"
@@ -1258,7 +1309,19 @@ export default function MichShopPage() {
                                   : `Boosten · ${effectivePrice} 🪙`}
                               </button>
                             </>
-                          ) : !isOwned ? (
+                          ) : !isOwned ? (() => {
+                            const missingTier = getMissingBankTier(item);
+                            if (missingTier) {
+                              return (
+                                <Link
+                                  href="/bank"
+                                  className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-[#0f1722] border border-amber-400/60 hover:border-amber-300 text-amber-300 text-[11px] font-bold"
+                                >
+                                  <span>🔒 {missingTier.name} nötig</span>
+                                </Link>
+                              );
+                            }
+                            return (
                             <div className="flex items-center justify-between gap-2">
                               <div className="bg-[#111923] px-2 py-1 font-mono text-xs flex items-center gap-1.5">
                                 {xmasActive && (
@@ -1291,7 +1354,8 @@ export default function MichShopPage() {
                                 </button>
                               </div>
                             </div>
-                          ) : item.type === 'game_theme' ? (
+                            );
+                          })() : item.type === 'game_theme' ? (
                             <Link
                               href="/dashboard"
                               className="block py-1.5 text-center text-xs font-bold bg-[#2a475e]/60 text-[#beee11]"

@@ -56,6 +56,7 @@ export interface ShopItem {
   limitedXmasOnly?: boolean;
   isDoomEvent?: boolean;
   isIronManEvent?: boolean;
+  requiredBankTier?: 'silver' | 'gold' | 'platinum' | 'black';
   rarity: TrophyRarity;
   frameClass?: string;
   badgeColor?: string;
@@ -107,6 +108,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Kosmischer Violett-Schimmer aus den Tiefen des Alls.',
     icon: '🌌',
     price: 400,
+    requiredBankTier: 'platinum',
     rarity: 'platinum',
     frameClass: 'ring-2 ring-purple-500 shadow-[0_0_25px_rgba(168,85,247,0.9)]',
   },
@@ -117,6 +119,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Der ultimative VIP-Rahmen mit Platin-Glanz.',
     icon: '👑',
     price: 500,
+    requiredBankTier: 'black',
     rarity: 'platinum',
     frameClass: 'ring-2 ring-yellow-300 shadow-[0_0_28px_rgba(253,224,71,0.95)]',
   },
@@ -158,6 +161,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Schillernder Magenta-Violett-Schimmer für Sammler.',
     icon: '🌈',
     price: 450,
+    requiredBankTier: 'black',
     rarity: 'platinum',
     frameClass: 'ring-2 ring-fuchsia-400 shadow-[0_0_26px_rgba(232,121,249,0.95)]',
   },
@@ -178,6 +182,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Tiefdunkler Violett-Aura-Rahmen wie aus einer anderen Dimension.',
     icon: '🕳️',
     price: 380,
+    requiredBankTier: 'platinum',
     rarity: 'platinum',
     frameClass: 'ring-2 ring-violet-400 shadow-[0_0_30px_rgba(139,92,246,0.95)]',
   },
@@ -252,6 +257,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Der prestigeträchtigste Titel auf mich.io.',
     icon: '💎',
     price: 400,
+    requiredBankTier: 'gold',
     rarity: 'platinum',
     badgeColor: '#00e5ff',
   },
@@ -302,6 +308,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'War schon im historischen mich.io-Jahr 2026 dabei!',
     icon: '🏆',
     price: 390,
+    requiredBankTier: 'black',
     rarity: 'platinum',
     badgeColor: '#facc15',
   },
@@ -324,6 +331,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Luxuriöser goldener Schimmer über deinem Benutzernamen.',
     icon: '✨',
     price: 350,
+    requiredBankTier: 'gold',
     rarity: 'platinum',
     glowClass: 'bg-gradient-to-r from-amber-200 via-yellow-400 to-orange-400 bg-clip-text text-transparent font-black',
   },
@@ -432,6 +440,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Schaltet ein pulsierendes Nacht-Pink Tokyo-Hintergrund-Theme für deine Spieleseiten frei!',
     icon: '🗼',
     price: 260,
+    requiredBankTier: 'gold',
     rarity: 'gold',
     previewBg: '#09061a',
     previewAccent: '#ec4899',
@@ -465,6 +474,7 @@ export const SHOP_ITEMS: ShopItem[] = [
     description: 'Düsteres Ozean-Cyan Theme für Sci-Fi-, Horror- & Unterwasser-Welten.',
     icon: '🌊',
     price: 290,
+    requiredBankTier: 'platinum',
     rarity: 'platinum',
     previewBg: '#04141d',
     previewAccent: '#06b6d4',
