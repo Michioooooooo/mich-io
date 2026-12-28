@@ -100,7 +100,12 @@ export default function GameCard({ game }: GameCardProps) {
         cups: getLocalTournamentsForGame(game.slug).length,
         patches: pNotes.length,
         vipDiscount: getLocalGameVipDiscount(game.id),
-        ageRating: getLocalGameAgeRating(game.id),
+        ageRating:
+          getLocalGameAgeRating(game.id) !== 'none'
+            ? getLocalGameAgeRating(game.id)
+            : game.slug === 'michbank-tycoon'
+            ? 'usk6'
+            : 'none',
       });
     } catch {}
 

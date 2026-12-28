@@ -6,6 +6,7 @@ import { Game } from '@/types/database';
 import { createClient } from '@/lib/supabase/client';
 import MichBankExclusiveWidget from '@/components/MichBankExclusiveWidget';
 import GamePatchNotesTimeline from '@/components/GamePatchNotesTimeline';
+import AgeRatingBadge from '@/components/AgeRatingBadge';
 import {
   BANK_VIP_TIERS,
   PublicBankCardRecord,
@@ -162,6 +163,7 @@ export default function MichBankTycoonPage({
                 <span className="px-2.5 py-1 bg-rose-500/20 border border-rose-400/60 text-rose-200 text-[10px] font-black uppercase">
                   🚨 Neu: Bankräuber-Alarm
                 </span>
+                <AgeRatingBadge rating="usk6" size="sm" />
               </div>
 
               <div className="flex items-center gap-3">
