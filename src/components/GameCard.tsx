@@ -158,14 +158,36 @@ export default function GameCard({ game }: GameCardProps) {
       ? '🎉 FREE WEEKEND'
       : `${finalPrice.toFixed(2).replace('.', ',')} € · ${euroToMichCoins(finalPrice).toLocaleString('de-DE')} 🪙`;
 
+  const isMichBankExclusive = game.slug === 'michbank-tycoon';
+
   return (
     <Link
       href={`/games/${game.slug}`}
-      className="xmas-snow-cap group flex flex-col bg-[#12121e]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/55 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_40px_rgba(250,92,92,0.14)]"
+      className={`group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+        isMichBankExclusive
+          ? 'bg-gradient-to-b from-[#0f2438] via-[#101c28] to-[#1a1506] border border-amber-300/85 hover:border-[#66c0f4] rounded-md shadow-[0_0_32px_rgba(251,191,36,0.28),0_0_16px_rgba(102,192,244,0.22)]'
+          : 'xmas-snow-cap bg-[#12121e]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/55 rounded-3xl hover:shadow-[0_14px_40px_rgba(250,92,92,0.14)]'
+      }`}
     >
       {/* Cover Image */}
       <div className="relative aspect-[16/10] bg-[#0e0e16] overflow-hidden">
-        {game.cover_url ? (
+        {isMichBankExclusive ? (
+          <div className="relative w-full h-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_38%,#2b4a68_0%,#102030_52%,#090e14_100%)] overflow-hidden">
+            <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-amber-400/25 blur-2xl animate-pulse" />
+            <div className="pointer-events-none absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-[#66c0f4]/20 blur-2xl animate-pulse" />
+            <div className="relative z-10 w-16 h-16 rounded-full border-[3px] border-amber-300 bg-gradient-to-br from-amber-300/95 via-amber-500 to-amber-900 flex items-center justify-center text-3xl shadow-[0_0_30px_rgba(251,191,36,0.7)] group-hover:scale-110 transition-transform duration-300">
+              🏦
+            </div>
+            <div className="relative z-10 mt-2.5 text-center px-3">
+              <div className="text-lg font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300">
+                MichBank Tycoon
+              </div>
+              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-200/85">
+                OFFICIAL ZENTRALBANK EDITION
+              </div>
+            </div>
+          </div>
+        ) : game.cover_url ? (
           <img
             src={game.cover_url}
             alt={game.title}
@@ -288,9 +310,20 @@ export default function GameCard({ game }: GameCardProps) {
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           <div className="flex items-center gap-1.5">
-            <h3 className="font-extrabold text-base text-white group-hover:text-[#fa5c5c] transition-colors line-clamp-1">
+            <h3
+              className={`font-extrabold text-base transition-colors line-clamp-1 ${
+                isMichBankExclusive
+                  ? 'text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300'
+                  : 'text-white group-hover:text-[#fa5c5c]'
+              }`}
+            >
               {game.title}
             </h3>
+            {isMichBankExclusive && (
+              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-amber-300 text-black shrink-0">
+                VIP
+              </span>
+            )}
             {game.is_verified && (
               <span title="mich.io Verified Game">
                 <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />
@@ -314,6 +347,17 @@ export default function GameCard({ game }: GameCardProps) {
               </span>
             )}
           </div>
+
+          {isMichBankExclusive && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-[#5c7e10]/40 border border-[#a4d007]/70 text-[#beee11]">
+                🎁 +250 / +500 🪙 Bonus
+              </span>
+              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-rose-500/25 border border-rose-400/60 text-rose-200">
+                🚨 Räuber-Alarm
+              </span>
+            </div>
+          )}
 
           {/* Real Feature Mini-Icons */}
           {(featureFlags.dlcs > 0 ||
