@@ -497,7 +497,7 @@ export default function CreatorProfileClient({ username }: { username: string })
                       <span>{isFollowing ? 'Gefolgt ✓' : 'Folgen'}</span>
                     </button>
 
-                    {viewerId && (
+                    {viewerId && !isOfficialMichTeam(profile.username) && (
                       <button
                         type="button"
                         disabled={togglingFriend || friendship?.status === 'accepted'}
@@ -522,13 +522,15 @@ export default function CreatorProfileClient({ username }: { username: string })
                       </button>
                     )}
 
-                    <Link
-                      href="/friends"
-                      className="py-2 px-3 bg-[#2a475e]/70 hover:bg-[#2a475e] text-[#c7d5e0] text-xs font-semibold inline-flex items-center gap-1"
-                      title="Geschenk senden"
-                    >
-                      <Gift className="w-3.5 h-3.5 text-amber-300" />
-                    </Link>
+                    {!isOfficialMichTeam(profile.username) && (
+                      <Link
+                        href="/friends"
+                        className="py-2 px-3 bg-[#2a475e]/70 hover:bg-[#2a475e] text-[#c7d5e0] text-xs font-semibold inline-flex items-center gap-1"
+                        title="Geschenk senden"
+                      >
+                        <Gift className="w-3.5 h-3.5 text-amber-300" />
+                      </Link>
+                    )}
                   </>
                 )}
               </div>

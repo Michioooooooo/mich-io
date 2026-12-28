@@ -7,6 +7,7 @@ import {
   SILVESTER_BANK_WEEKLY_RATE,
   isSilvesterShopActive,
 } from '@/lib/silvesterEventStore';
+import { isOfficialMichTeam } from '@/lib/officialAccounts';
 
 export type BankTxType = 'deposit' | 'withdraw' | 'interest' | 'transfer_out' | 'transfer_in';
 
@@ -431,6 +432,13 @@ export async function sendInstantTransfer(
 
   if (!cleanTo) {
     return { ok: false, error: 'Bitte einen Empfänger (@Username) angeben.', state };
+  }
+  if (isOfficialMichTeam(cleanTo)) {
+    return {
+      ok: false,
+      error: 'An den offiziellen mich.io Team Account können keine Coins überwiesen werden.',
+      state,
+    };
   }
   if (cleanTo.toLowerCase() === cleanFrom.toLowerCase()) {
     return { ok: false, error: 'Du kannst dir nicht selbst überweisen.', state };

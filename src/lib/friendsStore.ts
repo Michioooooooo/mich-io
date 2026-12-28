@@ -5,6 +5,7 @@ import { addCoins, getCoinsBalance, playCoinSound, SHOP_ITEMS, spendCoins } from
 import { activatePremium } from '@/lib/premiumStore';
 import { markGamePurchased } from '@/lib/gamePurchasesStore';
 import { syncStateToSupabaseAccount } from '@/lib/accountSync';
+import { isOfficialMichTeam } from '@/lib/officialAccounts';
 
 export type FriendshipStatus = 'pending' | 'accepted';
 
@@ -193,6 +194,20 @@ export async function sendFriendRequest(
     return { ok: false, error: 'Ungültige Anfrage.' };
   }
 
+  try {
+    const { data: targetProfile } = await supabase
+      .from('profiles')
+      .select('username')
+      .eq('id', addresseeId)
+      .maybeSingle();
+    if (isOfficialMichTeam(targetProfile?.username)) {
+      return {
+        ok: false,
+        error: 'An den offiziellen mich.io Team Account können keine Freundschaftsanfragen gesendet werden.',
+      };
+    }
+  } catch {}
+
   const existing = await getFriendshipBetween(supabase, requesterId, addresseeId);
   if (existing) {
     if (existing.status === 'accepted') {
@@ -320,6 +335,12 @@ export async function sendDirectGift(
 ): Promise<{ ok: boolean; gift?: DirectGift; error?: string }> {
   if (input.senderId === input.recipientId) {
     return { ok: false, error: 'Du kannst dir nicht selbst ein Geschenk schicken.' };
+  }
+  if (isOfficialMichTeam(input.recipientUsername)) {
+    return {
+      ok: false,
+      error: 'An den offiziellen mich.io Team Account können keine Geschenke gesendet werden.',
+    };
   }
 
   let coinCost = 0;
