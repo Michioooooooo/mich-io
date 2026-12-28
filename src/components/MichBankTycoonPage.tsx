@@ -56,7 +56,7 @@ export default function MichBankTycoonPage({
     }
   };
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-  const latestGameUrl = `${basePath}/games/michbank-tycoon/index.html`;
+  const latestGameUrl = `${basePath}/michbank-tycoon-game.html`;
   const zipFile = game.files?.[0];
 
   useEffect(() => {

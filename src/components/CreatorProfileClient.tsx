@@ -281,7 +281,13 @@ export default function CreatorProfileClient({ username }: { username: string })
       : '#c22929';
 
   return (
-    <div className="min-h-screen text-[#c7d5e0] pb-24 relative">
+    <div
+      className={`min-h-screen text-[#c7d5e0] pb-24 relative ${
+        isOfficialMichTeam(profile.username)
+          ? 'bg-[radial-gradient(circle_at_50%_0%,#0e3352_0%,#0c1724_46%,#06090e_100%)]'
+          : ''
+      }`}
+    >
       {/* Subtle Full-Width Steam Profile Backdrop */}
       {profile.banner_url && (
         <div className="pointer-events-none fixed inset-0 z-0 opacity-20">
@@ -764,22 +770,34 @@ export default function CreatorProfileClient({ username }: { username: string })
           <aside className="bg-black/40 border border-[#2a475e] p-5 space-y-5 shadow-lg">
             {/* Live Steam Status & Owner Status Switcher */}
             <div className="space-y-2.5">
-              <div className="space-y-0.5">
-                <div className="text-xl font-light flex items-center gap-2" style={{ color: statusMeta.color }}>
-                  <span className={`w-2.5 h-2.5 rounded-full ${statusMeta.dotClass}`} />
-                  <span>{statusMeta.steamText}</span>
+              {isOfficialMichTeam(profile.username) ? (
+                <div className="bg-[#0a1a28] border border-[#66c0f4]/50 p-3 space-y-1">
+                  <div className="text-lg font-bold flex items-center gap-2 text-[#beee11]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#beee11] animate-pulse shadow-[0_0_10px_rgba(190,238,17,0.9)]" />
+                    <span>PLATTFORM ONLINE</span>
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#66c0f4]">
+                    Alle Dienste &amp; Systeme stabil
+                  </div>
                 </div>
-                {profileStatus.currentGameTitle && (
-                  <div className="text-xs font-bold text-[#a4d007]">
-                    🎮 Spielt gerade: {profileStatus.currentGameTitle}
+              ) : (
+                <div className="space-y-0.5">
+                  <div className="text-xl font-light flex items-center gap-2" style={{ color: statusMeta.color }}>
+                    <span className={`w-2.5 h-2.5 rounded-full ${statusMeta.dotClass}`} />
+                    <span>{statusMeta.steamText}</span>
                   </div>
-                )}
-                {profileStatus.customText && (
-                  <div className="text-xs text-[#c7d5e0] italic">
-                    „{profileStatus.customText}“
-                  </div>
-                )}
-              </div>
+                  {profileStatus.currentGameTitle && (
+                    <div className="text-xs font-bold text-[#a4d007]">
+                      🎮 Spielt gerade: {profileStatus.currentGameTitle}
+                    </div>
+                  )}
+                  {profileStatus.customText && (
+                    <div className="text-xs text-[#c7d5e0] italic">
+                      „{profileStatus.customText}“
+                    </div>
+                  )}
+                </div>
+              )}
 
               {isOwner && (
                 <div className="bg-[#0f1722] border border-[#2a475e] p-2.5 space-y-2">
