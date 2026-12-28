@@ -862,6 +862,44 @@ export default function GameHubClient({
         );
       })()}
 
+      {/* Exclusive Custom MichBank Tycoon Official Banner */}
+      {game.slug === 'michbank-tycoon' && (
+        <div className="bg-gradient-to-r from-[#0a1d2e] via-[#13293d] to-[#2e2206] border border-amber-300/80 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_0_40px_rgba(251,191,36,0.22),0_0_24px_rgba(102,192,244,0.2)]">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-gradient-to-r from-[#66c0f4] to-amber-300 text-[#0e141b] text-[10px] font-black uppercase tracking-wider px-2 py-0.5">
+                ★ OFFICIAL mich.io ORIGINAL
+              </span>
+              <span className="bg-[#0f1722] border border-amber-300/50 text-amber-300 text-[10px] font-bold uppercase px-2 py-0.5">
+                Exklusives Team-Design
+              </span>
+            </div>
+            <h3 className="text-lg sm:text-2xl font-black text-white">
+              🏦 Offizielle MichBank Tycoon Edition
+            </h3>
+            <p className="text-xs sm:text-sm text-[#dbe4ed]/90 max-w-2xl">
+              Exklusiv vom <strong className="text-[#66c0f4]">mich.io Team</strong> gebaut: spiele dich
+              vom Bronze-Tresor bis zum Zentralbank-Boss und schalte das Achievement{' '}
+              <strong className="text-[#beee11]">„Silber-Bankier“</strong> frei!
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link
+              href="/bank"
+              className="px-4 py-2.5 bg-[#5c7e10] text-white text-xs font-black uppercase"
+            >
+              🏦 Echte Bank &amp; Glücksrad
+            </Link>
+            <Link
+              href="/creator/michiooffizial"
+              className="px-4 py-2.5 bg-[#2a475e] text-[#66c0f4] border border-[#66c0f4]/60 text-xs font-bold uppercase"
+            >
+              ✓ Team-Profil
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* 1. FREE WEEKEND LIVE BANNER */}
       {freeWeekendActive && !hasPurchased && (
         <div className="bg-[#4ade80] text-black border-[3px] border-white shadow-[6px_6px_0_0_#facc15] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 font-mono">

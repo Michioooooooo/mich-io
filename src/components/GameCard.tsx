@@ -196,6 +196,11 @@ export default function GameCard({ game }: GameCardProps) {
               Browser
             </span>
           ) : null}
+          {isOfficialMichTeam(game.creator?.username) && (
+            <span className="bg-gradient-to-r from-[#66c0f4] to-amber-300 text-[#0e141b] text-[10px] font-black uppercase tracking-wider px-2 py-0.5 shadow">
+              ★ Original
+            </span>
+          )}
           {hasDemoBuild && (
             <span className="bg-emerald-500/90 text-black text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow">
               🎮 Demo

@@ -297,15 +297,29 @@ export default function CreatorProfileClient({ username }: { username: string })
       {/* Main 1:1 Steam Profile Container (~976px centered feel, crisp on wide screens) */}
       <div className="relative z-10 max-w-[1040px] mx-auto px-4 pt-6 space-y-4">
         {/* TOP STEAM PROFILE HEADER BOX */}
-        <section className="relative overflow-hidden bg-gradient-to-r from-[#1d2b3a]/95 via-[#17212e]/95 to-[#16202d]/95 border border-[#2a475e] shadow-2xl p-6 sm:p-8">
-          {isOwner && <ProfileParticlesOverlay effectKind={profileEffectKind} />}
+        <section
+          className={`relative overflow-hidden shadow-2xl p-6 sm:p-8 ${
+            isOfficialMichTeam(profile.username)
+              ? 'bg-gradient-to-r from-[#0a1d2e] via-[#132436] to-[#261f0d] border border-amber-300/75 shadow-[0_0_45px_rgba(102,192,244,0.28),0_0_25px_rgba(251,191,36,0.2)]'
+              : 'bg-gradient-to-r from-[#1d2b3a]/95 via-[#17212e]/95 to-[#16202d]/95 border border-[#2a475e]'
+          }`}
+        >
+          {isOfficialMichTeam(profile.username) ? (
+            <ProfileParticlesOverlay effectKind="gold" />
+          ) : (
+            isOwner && <ProfileParticlesOverlay effectKind={profileEffectKind} />
+          )}
 
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-stretch justify-between gap-6">
             {/* LEFT: 164x164 Classic Steam Square Avatar + Identity */}
             <div className="flex flex-col sm:flex-row items-start gap-5 min-w-0 flex-1">
               <div
-                className={`relative w-[136px] h-[136px] sm:w-[164px] sm:h-[164px] shrink-0 bg-[#0f1722] p-1 border-[3px] border-[#57cbde] shadow-[0_0_24px_rgba(87,203,222,0.35)] ${
-                  isOwner && equippedFrame?.frameClass ? equippedFrame.frameClass : ''
+                className={`relative w-[136px] h-[136px] sm:w-[164px] sm:h-[164px] shrink-0 bg-[#0f1722] p-1 ${
+                  isOfficialMichTeam(profile.username)
+                    ? 'border-[3px] border-amber-300 ring-4 ring-[#66c0f4] shadow-[0_0_32px_rgba(102,192,244,0.9),0_0_16px_rgba(251,191,36,0.75)] animate-pulse'
+                    : `border-[3px] border-[#57cbde] shadow-[0_0_24px_rgba(87,203,222,0.35)] ${
+                        isOwner && equippedFrame?.frameClass ? equippedFrame.frameClass : ''
+                      }`
                 }`}
               >
                 {profile.avatar_url ? (
@@ -351,8 +365,37 @@ export default function CreatorProfileClient({ username }: { username: string })
                 </div>
 
                 <div className="text-xs text-[#8f98a0] font-mono">
-                  @{profile.username} · mich.io Community Mitglied
+                  @{profile.username} ·{' '}
+                  {isOfficialMichTeam(profile.username)
+                    ? '👑 Offizielle Plattform-Verwaltung'
+                    : 'mich.io Community Mitglied'}
                 </div>
+
+                {isOfficialMichTeam(profile.username) && (
+                  <div className="bg-[#0f1722]/90 border border-[#66c0f4]/50 p-3 space-y-2 max-w-lg">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                      ★ Offizielles mich.io Studio-Profil
+                    </div>
+                    <p className="text-xs text-[#c7d5e0] leading-relaxed">
+                      Hier erscheinen alle offiziellen <strong className="text-white">mich.io Originals</strong>,
+                      Live-Events und Plattform-Ankündigungen.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Link href="/bank" className="px-2 py-1 bg-[#2a475e] text-[10px] font-bold text-[#beee11]">
+                        🏦 Bank
+                      </Link>
+                      <Link href="/shop" className="px-2 py-1 bg-[#2a475e] text-[10px] font-bold text-[#66c0f4]">
+                        🛒 Shop
+                      </Link>
+                      <Link href="/news" className="px-2 py-1 bg-[#2a475e] text-[10px] font-bold text-white">
+                        📰 News
+                      </Link>
+                      <Link href="/tournaments" className="px-2 py-1 bg-[#2a475e] text-[10px] font-bold text-amber-300">
+                        🏆 Cups
+                      </Link>
+                    </div>
+                  </div>
+                )}
 
                 <p className="text-xs sm:text-sm text-[#c7d5e0] leading-relaxed max-w-lg">
                   {profile.bio || 'Keine Profil-Zusammenfassung angegeben.'}
