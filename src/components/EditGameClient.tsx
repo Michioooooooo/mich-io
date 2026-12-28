@@ -2063,6 +2063,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
             {/* TAB: BASIS & WEBSITE */}
             <div className={activeTab === 'info' ? 'space-y-6' : 'hidden'}>
+              <GameAgeRatingEditor supabase={supabase} gameId={game.id} />
         {/* Spieleseite umbauen: Freie Reihenfolge, Ein/Aus & Custom-Widgets */}
         <GamePageLayoutEditor supabase={supabase} gameId={game.id} />
 
@@ -2958,7 +2959,6 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 )}
 
                 <GameVipDiscountEditor supabase={supabase} gameId={game.id} />
-      <GameAgeRatingEditor supabase={supabase} gameId={game.id} />
               </div>
 
               {/* Demo gratis, Vollversion per Stripe */}
