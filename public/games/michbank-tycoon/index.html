@@ -196,6 +196,38 @@
       font-size: 11px; color: var(--muted); max-height: 115px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
     }
     .log div strong { color: #fff; }
+    .stat.rebirth strong { color: #c084fc; }
+    .vault-stage.rb-silver { background: radial-gradient(circle at 50% 40%, #475569 0%, #0f172a 75%); border-color: #cbd5e1; }
+    .vault-stage.rb-gold { background: radial-gradient(circle at 50% 40%, #78350f 0%, #1c1917 75%); border-color: #fbbf24; }
+    .vault-stage.rb-platinum { background: radial-gradient(circle at 50% 40%, #0e7490 0%, #082f49 75%); border-color: #38bdf8; }
+    .vault-stage.rb-obsidian { background: radial-gradient(circle at 50% 40%, #4c1d95 0%, #050507 75%); border-color: #facc15; box-shadow: 0 0 28px rgba(250,204,21,0.3); }
+    .vault-btn.rb-silver { border-color: #e2e8f0; background: radial-gradient(circle at 35% 30%, #f1f5f9 0%, #64748b 48%, #0f172a 100%); box-shadow: 0 0 38px rgba(226,232,240,0.45); }
+    .vault-btn.rb-gold { border-color: #fef08a; background: radial-gradient(circle at 35% 30%, #fde047 0%, #d97706 48%, #451a03 100%); box-shadow: 0 0 44px rgba(250,204,21,0.65); }
+    .vault-btn.rb-platinum { border-color: #bae6fd; background: radial-gradient(circle at 35% 30%, #67e8f9 0%, #0284c7 48%, #082f49 100%); box-shadow: 0 0 48px rgba(56,189,248,0.72); }
+    .vault-btn.rb-obsidian { border-color: #facc15; background: radial-gradient(circle at 35% 30%, #fde047 0%, #7c3aed 42%, #050507 100%); box-shadow: 0 0 54px rgba(168,85,247,0.75), 0 0 26px rgba(250,204,21,0.6); }
+    .rebirth-box {
+      background: linear-gradient(135deg, #1b1033 0%, #0f1722 100%);
+      border: 1px solid #a855f7;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rebirth-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; }
+    .rebirth-btn {
+      width: 100%;
+      padding: 9px 12px;
+      background: linear-gradient(90deg, #9333ea, #f59e0b);
+      color: #fff;
+      border: 1px solid #fde047;
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+    }
+    .rebirth-btn:disabled { background: #1e293b; border-color: var(--border); color: #64748b; cursor: not-allowed; }
+    .rebirth-btn:hover:not(:disabled) { filter: brightness(1.12); }
   </style>
 </head>
 <body>
@@ -217,6 +249,10 @@
         <div class="stat gold">
           <span>Klick-Wert</span>
           <strong id="cpcEl">+1 🪙</strong>
+        </div>
+        <div class="stat rebirth">
+          <span>Rebirth-Rang</span>
+          <strong id="rebirthStatEl">0 · x1</strong>
         </div>
       </div>
     </header>
@@ -253,6 +289,15 @@
             <span id="tierGoal" style="color: var(--blue);">Ziel: 5.000 🪙</span>
           </div>
           <div class="progress"><div id="tierFill" style="width: 0%"></div></div>
+        </div>
+
+        <div class="rebirth-box">
+          <div class="rebirth-top">
+            <span id="rbRankName" style="color: #e9d5ff;">🏦 Start-Tresor</span>
+            <span id="rbCostLabel" style="color: #fde047; font-family: ui-monospace, monospace;">Ziel: 100.000 🪙</span>
+          </div>
+          <div class="progress"><div id="rbFill" style="width: 0%; background: linear-gradient(90deg, #a855f7, #facc15);"></div></div>
+          <button id="rebirthBtn" class="rebirth-btn" type="button" disabled>🔁 Wiedergeburt · 100.000 🪙</button>
         </div>
 
         <div class="log" id="logBox">
@@ -308,12 +353,35 @@
       cash: 0,
       totalEarned: 0,
       owned: {},
+      rebirths: 0,
       eventMult: 1,
       eventLeft: 0,
       eventLabel: '',
       robberLeft: 0,
       robbersCaught: 0,
     };
+
+    function getRebirthCost(r) {
+      if (r <= 0) return 100000;
+      if (r === 1) return 250000;
+      if (r === 2) return 600000;
+      return Math.round(600000 * Math.pow(2.1, r - 2));
+    }
+
+    function getRebirthMult(r) {
+      if (r <= 0) return 1;
+      if (r === 1) return 1.5;
+      if (r === 2) return 2.0;
+      return Number((2.0 + (r - 2) * 0.75).toFixed(2));
+    }
+
+    function getRebirthRank(r) {
+      if (r >= 10) return { name: '👑 Obsidian-Gott', cls: 'rb-obsidian', icon: '👑' };
+      if (r >= 5) return { name: '💎 Platin-Imperator', cls: 'rb-platinum', icon: '💎' };
+      if (r >= 3) return { name: '🥇 Gold-Tycoon', cls: 'rb-gold', icon: '🥇' };
+      if (r >= 1) return { name: '🥈 Silber-Direktor', cls: 'rb-silver', icon: '🥈' };
+      return { name: '🏦 Start-Tresor', cls: '', icon: '🏦' };
+    }
 
     function playTone(freq, dur, type = 'sine') {
       try {
@@ -356,7 +424,7 @@
         if (u.dlcOnly && !dlcOwned) continue;
         sum += (state.owned[u.id] || 0) * u.cps;
       }
-      return sum * state.eventMult * (dlcOwned ? 2 : 1);
+      return sum * state.eventMult * (dlcOwned ? 2 : 1) * getRebirthMult(state.rebirths || 0);
     }
     function getCpc() {
       let sum = 1;
@@ -364,7 +432,7 @@
         if (u.dlcOnly && !dlcOwned) continue;
         sum += (state.owned[u.id] || 0) * u.cpc;
       }
-      return sum * state.eventMult * (dlcOwned ? 2 : 1);
+      return sum * state.eventMult * (dlcOwned ? 2 : 1) * getRebirthMult(state.rebirths || 0);
     }
     function addLog(msg) {
       const box = document.getElementById('logBox');
@@ -391,6 +459,7 @@
           cash: state.cash,
           totalEarned: state.totalEarned,
           owned: state.owned,
+          rebirths: state.rebirths || 0,
         }));
       } catch {}
     }
@@ -430,6 +499,25 @@
       document.getElementById('cashEl').textContent = `${fmt(state.cash)} 🪙`;
       document.getElementById('cpsEl').textContent = `${fmt(getCps())} 🪙/s`;
       document.getElementById('cpcEl').textContent = `+${fmt(getCpc())} 🪙`;
+
+      const rb = state.rebirths || 0;
+      const rbMult = getRebirthMult(rb);
+      const rbCost = getRebirthCost(rb);
+      const rbRank = getRebirthRank(rb);
+      document.getElementById('rebirthStatEl').textContent = `${rb} · x${rbMult}`;
+      document.getElementById('rbRankName').textContent = `${rbRank.name} (x${rbMult})`;
+      document.getElementById('rbCostLabel').textContent = `Ziel: ${fmt(rbCost)} 🪙`;
+      const rbPct = Math.min(100, (state.cash / rbCost) * 100);
+      document.getElementById('rbFill').style.width = `${rbPct}%`;
+      const rbBtn = document.getElementById('rebirthBtn');
+      rbBtn.disabled = state.cash < rbCost;
+      rbBtn.textContent = `🔁 Wiedergeburt #${rb + 1} · ${fmt(rbCost)} 🪙 (→ x${getRebirthMult(rb + 1)})`;
+
+      const stageEl = document.getElementById('stage');
+      const vBtn = document.getElementById('vaultBtn');
+      stageEl.className = `vault-stage ${rbRank.cls}`;
+      vBtn.className = `vault-btn ${rbRank.cls}`;
+      vBtn.querySelector('.big').textContent = rbRank.icon;
 
       let idx = 0;
       for (let i = 0; i < TIERS.length; i++) if (state.totalEarned >= TIERS[i].min) idx = i;
@@ -520,9 +608,45 @@
       addLog('Spielstand manuell gespeichert!');
     });
 
+    document.getElementById('rebirthBtn').addEventListener('click', () => {
+      const curRb = state.rebirths || 0;
+      const cost = getRebirthCost(curRb);
+      if (state.cash < cost) return;
+      const nextRb = curRb + 1;
+      const nextMult = getRebirthMult(nextRb);
+      const rank = getRebirthRank(nextRb);
+      state.rebirths = nextRb;
+      state.cash = dlcOwned ? 10000 : 0;
+      state.totalEarned = dlcOwned ? 10000 : 0;
+      state.owned = {};
+      state.eventMult = 1;
+      state.eventLeft = 0;
+      state.robberLeft = 0;
+      playTone(523, 0.16, 'triangle');
+      setTimeout(() => playTone(659, 0.16, 'triangle'), 110);
+      setTimeout(() => playTone(784, 0.32, 'triangle'), 220);
+      spawnFloater(`🔁 REBIRTH #${nextRb}!`);
+      addLog(`🔁 WIEDERGEBURT #${nextRb} (${rank.name})! Dauerhafter Boost: x${nextMult}!`);
+      if (nextRb >= 1) {
+        window.parent?.postMessage({
+          type: 'UNLOCK_ACHIEVEMENT',
+          achievementId: 'michbank_first_rebirth',
+          title: 'Wiedergeborener Banker',
+          description: 'Erste Wiedergeburt in MichBank Tycoon abgeschlossen!',
+          icon: '🔁',
+          rarity: 'platinum',
+          xp: 250,
+          gameSlug: 'michbank-tycoon',
+          gameTitle: 'MichBank Tycoon',
+        }, '*');
+      }
+      save();
+      render();
+    });
+
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (!confirm('Wirklich komplett neu starten?')) return;
-      state = { cash: 0, totalEarned: 0, owned: {}, eventMult: 1, eventLeft: 0, eventLabel: '' };
+      state = { cash: 0, totalEarned: 0, owned: {}, rebirths: 0, eventMult: 1, eventLeft: 0, eventLabel: '' };
       localStorage.removeItem(SAVE_KEY);
       addLog('Bank wurde zurückgesetzt.');
       render();
