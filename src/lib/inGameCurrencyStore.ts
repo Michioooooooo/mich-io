@@ -10,8 +10,15 @@ export interface CurrencyPack {
   currency_icon: string;
   amount: number;
   price_coins: number;
+  discount_percent?: number;
   bonus_label?: string;
   created_at: string;
+}
+
+export function getEffectiveCurrencyPackPrice(pack: CurrencyPack): number {
+  const disc = Math.max(0, Math.min(90, Math.round(Number(pack.discount_percent) || 0)));
+  if (disc <= 0) return pack.price_coins;
+  return Math.max(1, Math.round(pack.price_coins * (1 - disc / 100)));
 }
 
 export interface CurrencyOrder {
@@ -116,6 +123,28 @@ export async function createCurrencyPack(
   return { pack, savedToSupabase };
 }
 
+export async function updateCurrencyPackDiscount(
+  supabase: any,
+  gameId: string,
+  packId: string,
+  discountPercent: number
+): Promise<CurrencyPack[]> {
+  const disc = Math.max(0, Math.min(90, Math.round(Number(discountPercent) || 0)));
+  const nextLocal = getLocalCurrencyPacks(gameId).map((p) =>
+    p.id === packId ? { ...p, discount_percent: disc } : p
+  );
+  saveLocalCurrencyPacks(gameId, nextLocal);
+
+  const globalMap = await fetchGlobalPacksMap(supabase);
+  if (Array.isArray(globalMap[gameId])) {
+    globalMap[gameId] = globalMap[gameId].map((p) =>
+      p.id === packId ? { ...p, discount_percent: disc } : p
+    );
+    await saveGlobalPacksMap(supabase, globalMap);
+  }
+  return nextLocal;
+}
+
 export async function deleteCurrencyPack(
   supabase: any,
   gameId: string,
@@ -168,11 +197,12 @@ export function buyCurrencyPackWithCoins(pack: CurrencyPack): {
   error?: string;
   order?: CurrencyOrder;
 } {
-  const res = spendCoins(pack.price_coins);
+  const effectivePrice = getEffectiveCurrencyPackPrice(pack);
+  const res = spendCoins(effectivePrice);
   if (!res.success) {
     return {
       success: false,
-      error: `Nicht genug MichCoins! Du brauchst ${pack.price_coins} 🪙 (Kontostand: ${res.balance} 🪙).`,
+      error: `Nicht genug MichCoins! Du brauchst ${effectivePrice} 🪙 (Kontostand: ${res.balance} 🪙).`,
     };
   }
 
@@ -183,7 +213,7 @@ export function buyCurrencyPackWithCoins(pack: CurrencyPack): {
     currency_name: pack.currency_name,
     currency_icon: pack.currency_icon,
     amount: pack.amount,
-    price_coins: pack.price_coins,
+    price_coins: effectivePrice,
     delivered: false,
     created_at: new Date().toISOString(),
   };

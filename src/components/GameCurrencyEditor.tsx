@@ -6,6 +6,8 @@ import {
   createCurrencyPack,
   deleteCurrencyPack,
   fetchGameCurrencyPacks,
+  getEffectiveCurrencyPackPrice,
+  updateCurrencyPackDiscount,
 } from '@/lib/inGameCurrencyStore';
 import { Code, Coins, Copy, Plus, Trash2 } from 'lucide-react';
 
@@ -22,6 +24,7 @@ export default function GameCurrencyEditor({ supabase, gameId }: Props) {
   const [currencyIcon, setCurrencyIcon] = useState('💎');
   const [amount, setAmount] = useState(500);
   const [priceCoins, setPriceCoins] = useState(120);
+  const [discountPercent, setDiscountPercent] = useState(0);
   const [bonusLabel, setBonusLabel] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -43,10 +46,12 @@ export default function GameCurrencyEditor({ supabase, gameId }: Props) {
         currency_icon: currencyIcon,
         amount: Math.max(1, Math.round(amount)),
         price_coins: Math.max(1, Math.round(priceCoins)),
+        discount_percent: Math.max(0, Math.min(90, Math.round(discountPercent))),
         bonus_label: bonusLabel.trim() || undefined,
       });
       setPacks((prev) => [pack, ...prev]);
       setBonusLabel('');
+      setDiscountPercent(0);
       setNotice(
         savedToSupabase
           ? `✓ Paket "${pack.amount} ${pack.currency_icon} ${pack.currency_name}" veröffentlicht & live auf deiner Spieleseite!`
@@ -147,6 +152,27 @@ window.parent.postMessage({ type: 'MICH_CHECK_CURRENCY' }, '*');
               className="w-full px-3 py-2 bg-[#16202d] border border-[#2a475e] text-xs text-white outline-none focus:border-[#66c0f4]"
             />
           </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-[#8fa3b0] mb-1">
+              Rabatt (%)
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[0, 10, 20, 30, 50].map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => setDiscountPercent(pct)}
+                  className={`px-2 py-1.5 text-[11px] font-bold border cursor-pointer ${
+                    discountPercent === pct
+                      ? 'bg-rose-500 text-white border-rose-300'
+                      : 'bg-[#16202d] text-[#c7d5e0] border-[#2a475e]'
+                  }`}
+                >
+                  {pct === 0 ? '0%' : `-${pct}%`}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -183,40 +209,76 @@ window.parent.postMessage({ type: 'MICH_CHECK_CURRENCY' }, '*');
       {/* Active Currency Packs */}
       {packs.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {packs.map((p) => (
+          {packs.map((p) => {
+            const disc = Math.max(0, Math.min(90, Math.round(Number(p.discount_percent) || 0)));
+            const effPrice = getEffectiveCurrencyPackPrice(p);
+            return (
             <div
               key={p.id}
-              className="bg-[#0f1722] border border-[#2a475e] p-4 flex items-center justify-between gap-3"
+              className="bg-[#0f1722] border border-[#2a475e] p-4 space-y-2.5"
             >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xl">{p.currency_icon}</span>
-                  <span className="font-black text-sm text-white">
-                    {p.amount.toLocaleString('de-DE')} {p.currency_name}
-                  </span>
-                  {p.bonus_label && (
-                    <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-[#4c6b22] text-[#beee11]">
-                      {p.bonus_label}
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xl">{p.currency_icon}</span>
+                    <span className="font-black text-sm text-white">
+                      {p.amount.toLocaleString('de-DE')} {p.currency_name}
                     </span>
-                  )}
+                    {disc > 0 && (
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-rose-500 text-white">
+                        -{disc}%
+                      </span>
+                    )}
+                    {p.bonus_label && (
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-[#4c6b22] text-[#beee11]">
+                        {p.bonus_label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs font-mono text-amber-300 mt-1 flex items-center gap-2">
+                    {disc > 0 && (
+                      <span className="line-through text-[#8f98a0]">
+                        {p.price_coins.toLocaleString('de-DE')}
+                      </span>
+                    )}
+                    <span>Preis: {effPrice.toLocaleString('de-DE')} 🪙</span>
+                  </div>
                 </div>
-                <div className="text-xs font-mono text-amber-300 mt-1">
-                  Preis: {p.price_coins.toLocaleString('de-DE')} 🪙
-                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await deleteCurrencyPack(supabase, gameId, p.id);
+                    setPacks((prev) => prev.filter((x) => x.id !== p.id));
+                  }}
+                  className="p-2 text-red-400 hover:bg-red-500/15 cursor-pointer"
+                  title="Paket löschen"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  await deleteCurrencyPack(supabase, gameId, p.id);
-                  setPacks((prev) => prev.filter((x) => x.id !== p.id));
-                }}
-                className="p-2 text-red-400 hover:bg-red-500/15 cursor-pointer"
-                title="Paket löschen"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[#2a475e]/70">
+                <span className="text-[10px] font-bold uppercase text-[#8f98a0] mr-1">Rabatt:</span>
+                {[0, 10, 20, 30, 50].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={async () => {
+                      const updated = await updateCurrencyPackDiscount(supabase, gameId, p.id, pct);
+                      setPacks(updated);
+                    }}
+                    className={`px-2 py-0.5 text-[10px] font-bold border cursor-pointer ${
+                      disc === pct
+                        ? 'bg-rose-500 text-white border-rose-300'
+                        : 'bg-[#16202d] text-[#8f98a0] border-[#2a475e] hover:text-white'
+                    }`}
+                  >
+                    {pct === 0 ? '0%' : `-${pct}%`}
+                  </button>
+                ))}
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

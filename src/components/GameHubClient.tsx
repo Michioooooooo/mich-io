@@ -56,6 +56,7 @@ import {
   CurrencyPack,
   buyCurrencyPackWithCoins,
   fetchGameCurrencyPacks,
+  getEffectiveCurrencyPackPrice,
 } from '@/lib/inGameCurrencyStore';
 import GameAchievements from '@/components/GameAchievements';
 import GameReviewsSection from '@/components/GameReviewsSection';
@@ -1780,7 +1781,10 @@ export default function GameHubClient({
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {currencyPacks.map((pack) => (
+                  {currencyPacks.map((pack) => {
+                    const disc = Math.max(0, Math.min(90, Math.round(Number(pack.discount_percent) || 0)));
+                    const effPrice = getEffectiveCurrencyPackPrice(pack);
+                    return (
                     <div
                       key={pack.id}
                       className="bg-[#0f1722] border border-[#2a475e] hover:border-[#66c0f4] p-4 flex flex-col justify-between gap-3 transition-colors"
@@ -1788,11 +1792,18 @@ export default function GameHubClient({
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-2xl">{pack.currency_icon}</span>
-                          {pack.bonus_label && (
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#4c6b22] text-[#beee11]">
-                              {pack.bonus_label}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {disc > 0 && (
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-rose-500 text-white">
+                                -{disc}% SALE
+                              </span>
+                            )}
+                            {pack.bonus_label && (
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#4c6b22] text-[#beee11]">
+                                {pack.bonus_label}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="text-lg font-black text-white">
                           {pack.amount.toLocaleString('de-DE')} {pack.currency_name}
@@ -1807,7 +1818,7 @@ export default function GameHubClient({
                           const res = buyCurrencyPackWithCoins(pack);
                           if (res.success) {
                             const sb = createClient();
-                            recordCreatorPurchaseSupport(sb, pack.price_coins).catch(() => {});
+                            recordCreatorPurchaseSupport(sb, effPrice).catch(() => {});
                             setCurrencyNotice({
                               type: 'success',
                               text: `✓ ${pack.amount.toLocaleString('de-DE')} ${pack.currency_icon} ${pack.currency_name} gekauft! Wird beim nächsten Spielstart automatisch gutgeschrieben.`,
@@ -1819,12 +1830,18 @@ export default function GameHubClient({
                             });
                           }
                         }}
-                        className="w-full py-2 bg-[#5c7e10] hover:bg-[#75a114] text-white font-bold text-xs cursor-pointer"
+                        className="w-full py-2 bg-[#5c7e10] hover:bg-[#75a114] text-white font-bold text-xs cursor-pointer flex items-center justify-center gap-2"
                       >
-                        Kaufen · {pack.price_coins.toLocaleString('de-DE')} 🪙
+                        {disc > 0 && (
+                          <span className="line-through opacity-75 text-[10px]">
+                            {pack.price_coins.toLocaleString('de-DE')}
+                          </span>
+                        )}
+                        <span>Kaufen · {effPrice.toLocaleString('de-DE')} 🪙</span>
                       </button>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
