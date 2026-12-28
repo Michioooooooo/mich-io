@@ -1118,84 +1118,96 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
   const freeWeekendLive = isFreeWeekendActive(freeWeekend);
 
   return (
-    <div className="min-h-screen bg-[#0c0c14] bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:22px_22px]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
-        {/* Neo-Brutalist Arcade Studio Header */}
-        <div className="relative overflow-hidden rounded-2xl bg-[#131320] border-2 border-white/15 p-5 sm:p-6 shadow-[8px_8px_0_rgba(0,0,0,0.5)]">
-          <div
-            className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full blur-3xl opacity-25"
-            style={{ backgroundColor: accentColor }}
-          />
-          <div className="relative flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b-2 border-white/10">
+    <div className="min-h-screen bg-[#070b12] text-[#e2e8f0] relative">
+      {/* Subtle Ambient Accent Glow */}
+      <div
+        className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[340px] rounded-full blur-[130px] opacity-[0.14] z-0"
+        style={{ backgroundColor: accentColor }}
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-28 space-y-5">
+        {/* DEV STUDIO 3.0 — Glassmorphic Command Header */}
+        <header className="relative overflow-hidden rounded-2xl bg-[#0e1522]/90 backdrop-blur-xl border border-[#2a475e]/70 p-4 sm:p-5 shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
+          {/* Top Utility Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-white/[0.07]">
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/12 border-2 border-white/15 px-3 py-1.5 rounded-xl transition-all"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c7d5e0] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 px-3 py-1.5 rounded-lg transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
               </Link>
               <Link
                 href={`/games/${game?.slug}`}
-                className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-zinc-200 hover:text-white bg-white/[0.06] hover:bg-white/12 border-2 border-white/15 px-3 py-1.5 rounded-xl transition-all"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c7d5e0] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 px-3 py-1.5 rounded-lg transition-colors"
               >
-                <Gamepad2 className="w-3.5 h-3.5" />
+                <Gamepad2 className="w-3.5 h-3.5 text-[#66c0f4]" />
                 <span>Spieleseite</span>
               </Link>
+              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest text-[#64748b] pl-1">
+                DEV STUDIO 3.0
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border-2 ${
+                className={`inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
                   isPublished
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/50'
-                    : 'bg-zinc-800 text-zinc-300 border-white/15'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/40'
+                    : 'bg-slate-800/80 text-slate-300 border-white/10'
                 }`}
               >
-                {isPublished ? '● Öffentlich' : '○ Entwurf'}
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isPublished ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
+                  }`}
+                />
+                {isPublished ? 'Live & Öffentlich' : 'Entwurf'}
               </span>
               {isDowntime && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border-2 bg-amber-500/20 text-amber-300 border-amber-400/60">
-                  🛠️ Wartung
+                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border bg-amber-500/15 text-amber-300 border-amber-400/50">
+                  🛠️ Wartung aktiv
                 </span>
               )}
               {freeWeekendLive && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg border-2 bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/60">
+                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-400/50">
                   🎉 Free-Weekend
                 </span>
               )}
               <Link
                 href={`/games/${game?.slug}`}
                 target="_blank"
-                className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white bg-white/[0.08] hover:bg-white/15 px-3 py-1.5 rounded-xl border-2 border-white/20 transition-all"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/[0.06] hover:bg-white/[0.12] px-3 py-1.5 rounded-lg border border-white/15 transition-colors"
               >
-                <Eye className="w-3.5 h-3.5" />
+                <Eye className="w-3.5 h-3.5 text-[#66c0f4]" />
                 <span>Live ansehen</span>
-                <ExternalLink className="w-3 h-3 text-zinc-400" />
+                <ExternalLink className="w-3 h-3 text-[#8f98a0]" />
               </Link>
             </div>
           </div>
 
-          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Identity + Primary Save Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-white/20 bg-zinc-900 overflow-hidden shrink-0 shadow-[4px_4px_0_rgba(0,0,0,0.45)]">
+              <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl border border-white/15 bg-[#090d14] overflow-hidden shrink-0 shadow-lg">
                 {coverPreview ? (
                   <img src={coverPreview} alt={title || game.title} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-2xl">🎮</div>
                 )}
               </div>
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 mb-1">
-                  <span>DEV STUDIO 2.0</span>
-                  <span style={{ color: accentColor }}>●</span>
-                  <span className="truncate">{genre}</span>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[#66c0f4]">
+                  <span>{genre}</span>
+                  <span className="text-[#475569]">•</span>
+                  <span className="text-[#94a3b8]">/{game?.slug}</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight truncate">
                   <ScrambleText text={title || game.title} />
                 </h1>
-                <p className="text-zinc-400 text-xs sm:text-sm mt-0.5 truncate">
-                  {tagline || 'Bearbeite Builds, Custom-UI, Preise, Erfolge, DLCs & Wartung in einem Studio.'}
+                <p className="text-[#8f98a0] text-xs sm:text-sm truncate max-w-2xl">
+                  {tagline || 'Verwalte Builds, Design, Preise, USK-Altersstufe, Erfolge, DLCs & Wartung.'}
                 </p>
               </div>
             </div>
@@ -1203,33 +1215,68 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             <button
               onClick={handleUpdateGame}
               disabled={saving}
-              style={{ backgroundColor: accentColor }}
-              className="px-6 py-3 rounded-xl text-white font-black uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 border-2 border-black shadow-[4px_4px_0_#000] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[5px_5px_0_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#000] transition-all disabled:opacity-50 cursor-pointer shrink-0"
+              style={{
+                backgroundColor: accentColor,
+                boxShadow: `0 0 24px ${accentColor}55`,
+              }}
+              className="px-6 py-3 rounded-xl text-white font-black uppercase tracking-wider text-xs sm:text-sm flex items-center justify-center gap-2 border border-white/25 hover:brightness-110 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer shrink-0"
             >
               <Save className="w-4 h-4" />
-              <span>{saving ? 'Speichert...' : 'Speichern'}</span>
+              <span>{saving ? 'Speichert...' : 'Änderungen speichern'}</span>
             </button>
           </div>
-        </div>
+
+          {/* 4-Column Quick KPI Strip */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mt-5 pt-4 border-t border-white/[0.07]">
+            <div className="rounded-xl bg-[#070b12]/70 border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">Builds</div>
+                <div className="text-lg font-black text-white tabular-nums">{existingFiles.length}</div>
+              </div>
+              <span className="text-xl opacity-80">📦</span>
+            </div>
+            <div className="rounded-xl bg-[#070b12]/70 border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">Trophäen</div>
+                <div className="text-lg font-black text-amber-300 tabular-nums">{customAchievements.length}</div>
+              </div>
+              <span className="text-xl opacity-80">🏆</span>
+            </div>
+            <div className="rounded-xl bg-[#070b12]/70 border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">DLCs</div>
+                <div className="text-lg font-black text-emerald-300 tabular-nums">{dlcs.length}</div>
+              </div>
+              <span className="text-xl opacity-80">🧩</span>
+            </div>
+            <div className="rounded-xl bg-[#070b12]/70 border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">Plays</div>
+                <div className="text-lg font-black text-[#66c0f4] tabular-nums">{analyticsData.plays.toLocaleString('de-DE')}</div>
+              </div>
+              <span className="text-xl opacity-80">🎮</span>
+            </div>
+          </div>
+        </header>
 
         {/* Notifications */}
         {successMessage && (
-          <div className="p-4 rounded-xl bg-emerald-500/15 border-2 border-emerald-400/50 text-emerald-200 text-sm font-bold flex items-center gap-3 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+          <div className="p-3.5 rounded-xl bg-emerald-500/12 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-semibold flex items-center gap-3">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
             <span>{successMessage}</span>
           </div>
         )}
 
         {statusMessage && (
-          <div className="p-4 rounded-xl bg-blue-500/15 border-2 border-blue-400/50 text-blue-200 text-sm font-bold flex items-center gap-3 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
-            <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+          <div className="p-3.5 rounded-xl bg-sky-500/12 border border-sky-400/40 text-sky-200 text-xs sm:text-sm font-semibold flex items-center gap-3">
+            <div className="w-4 h-4 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
             <span>{statusMessage}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-4 rounded-xl bg-red-500/15 border-2 border-red-400/50 text-red-200 text-sm font-bold flex items-center gap-3 shadow-[4px_4px_0_rgba(0,0,0,0.35)]">
-            <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
+          <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-semibold flex items-center gap-3">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
             <span>{error}</span>
           </div>
         )}
@@ -1243,10 +1290,10 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-xl border-2 text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                className={`shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                   active
-                    ? 'bg-white text-black border-black shadow-[3px_3px_0_#000]'
-                    : 'bg-[#151523] text-zinc-300 border-white/15 hover:border-white/35'
+                    ? 'bg-[#66c0f4] text-[#06101e] border-[#66c0f4] shadow-[0_0_16px_rgba(102,192,244,0.35)]'
+                    : 'bg-[#0e1522] text-[#c7d5e0] border-white/10 hover:border-white/25'
                 }`}
               >
                 <span>{tab.emoji}</span>
@@ -1254,8 +1301,8 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 {tab.alert && <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />}
                 {tab.badge !== undefined && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] ${
-                      active ? 'bg-black/15 text-black' : 'bg-white/10 text-zinc-300'
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                      active ? 'bg-black/20 text-[#06101e]' : 'bg-white/10 text-zinc-300'
                     }`}
                   >
                     {tab.badge}
@@ -1266,12 +1313,12 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
           })}
         </div>
 
-        {/* Main Studio Workspace: Sidebar + Tabbed Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
-          {/* Desktop Sticky Arcade Sidebar */}
+        {/* Main Studio Workspace: Clean Sidebar + Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)] gap-5 items-start">
+          {/* Desktop Sticky Studio Navigation */}
           <aside className="hidden lg:block sticky top-20 space-y-4">
-            <nav className="rounded-2xl bg-[#131320] border-2 border-white/15 p-3 shadow-[6px_6px_0_rgba(0,0,0,0.45)] space-y-1.5">
-              <div className="px-2.5 pt-1 pb-2 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+            <nav className="rounded-2xl bg-[#0e1522]/90 backdrop-blur-xl border border-[#2a475e]/70 p-2.5 shadow-xl space-y-1">
+              <div className="px-3 pt-1.5 pb-2 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#64748b]">
                 Studio-Module
               </div>
               {studioTabs.map((tab) => {
@@ -1281,27 +1328,35 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border-2 transition-all cursor-pointer ${
+                    style={
                       active
-                        ? 'bg-white text-black border-black shadow-[4px_4px_0_#000] translate-x-[-1px]'
-                        : 'bg-transparent text-zinc-200 border-transparent hover:bg-white/[0.06] hover:border-white/15'
+                        ? {
+                            borderColor: `${accentColor}aa`,
+                            background: `linear-gradient(90deg, ${accentColor}26 0%, rgba(15,23,42,0.8) 100%)`,
+                          }
+                        : undefined
+                    }
+                    className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all cursor-pointer ${
+                      active
+                        ? 'text-white shadow-lg'
+                        : 'bg-transparent text-[#cbd5e1] border-transparent hover:bg-white/[0.05] hover:border-white/10'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="text-base shrink-0">{tab.emoji}</span>
                       <div className="min-w-0">
-                        <div className="text-xs font-black leading-tight truncate">{tab.label}</div>
-                        <div className={`text-[10px] truncate ${active ? 'text-zinc-600 font-semibold' : 'text-zinc-500'}`}>
+                        <div className="text-xs font-bold leading-tight truncate">{tab.label}</div>
+                        <div className={`text-[10px] truncate mt-0.5 ${active ? 'text-[#cbd5e1]' : 'text-[#64748b]'}`}>
                           {tab.shortDesc}
                         </div>
                       </div>
                     </div>
                     {tab.alert ? (
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
                     ) : tab.badge !== undefined ? (
                       <span
                         className={`px-1.5 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
-                          active ? 'bg-black text-white' : 'bg-white/10 text-zinc-300'
+                          active ? 'bg-white/20 text-white' : 'bg-white/[0.07] text-[#94a3b8]'
                         }`}
                       >
                         {tab.badge}
@@ -1312,32 +1367,24 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               })}
             </nav>
 
-            {/* Quick Studio Stats Card */}
-            <div className="rounded-2xl bg-[#131320] border-2 border-white/15 p-4 shadow-[6px_6px_0_rgba(0,0,0,0.45)] space-y-3">
-              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
-                Quick-Snapshot
+            {/* Compact Active Theme Info */}
+            <div className="rounded-2xl bg-[#0e1522]/85 border border-[#2a475e]/60 p-3.5 space-y-2 text-[11px]">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[#64748b]">
+                Aktives Design
               </div>
-              <div className="grid grid-cols-2 gap-2 text-center">
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
-                  <div className="text-lg font-black text-white">{existingFiles.length}</div>
-                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Builds</div>
-                </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
-                  <div className="text-lg font-black text-amber-300">{customAchievements.length}</div>
-                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Trophäen</div>
-                </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
-                  <div className="text-lg font-black text-emerald-300">{dlcs.length}</div>
-                  <div className="text-[10px] font-bold text-zinc-400 uppercase">DLCs</div>
-                </div>
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
-                  <div className="text-lg font-black text-sky-300">{analyticsData.plays}</div>
-                  <div className="text-[10px] font-bold text-zinc-400 uppercase">Plays</div>
-                </div>
+              <div className="flex items-center justify-between text-[#94a3b8]">
+                <span>UI-Style</span>
+                <span className="font-bold text-white truncate max-w-[120px]">{buttonStyle}</span>
               </div>
-              <div className="text-[11px] text-zinc-400 flex items-center justify-between pt-1 border-t border-white/10">
-                <span>UI-Style:</span>
-                <span className="font-black text-white truncate max-w-[120px]">{buttonStyle}</span>
+              <div className="flex items-center justify-between text-[#94a3b8]">
+                <span>Akzent</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-white">
+                  <span
+                    className="w-3 h-3 rounded-full border border-white/30"
+                    style={{ backgroundColor: accentColor }}
+                  />
+                  {accentColor}
+                </span>
               </div>
             </div>
           </aside>
