@@ -558,6 +558,7 @@ export interface QuickPreset {
   borderStyle: string;
   vipOnly?: boolean;
   shopItemId?: string;
+  exclusiveOnly?: boolean;
 }
 
 export const QUICK_THEME_PRESETS: QuickPreset[] = [
@@ -758,6 +759,19 @@ export const QUICK_THEME_PRESETS: QuickPreset[] = [
     pattern: 'cyber-grid',
     borderStyle: 'glow',
     shopItemId: 'theme-marvel',
+  },
+  {
+    id: 'exclusive-nullpunkt',
+    name: 'Nullpunkt (Fortnite)',
+    icon: '◉',
+    bgColor: '#111847',
+    textColor: '#f0f9ff',
+    accentColor: '#67e8f9',
+    font: 'orbitron',
+    pattern: 'stars',
+    borderStyle: 'glow',
+    shopItemId: 'theme-nullpunkt-tim',
+    exclusiveOnly: true,
   },
 ];
 

@@ -2187,7 +2187,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               <span>1-Klick Themen-Vorlagen (Presets)</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
-              {QUICK_THEME_PRESETS.map((p) => {
+              {QUICK_THEME_PRESETS.filter(
+                (p) => !p.exclusiveOnly || (p.shopItemId && ownedShopIds.includes(p.shopItemId))
+              ).map((p) => {
                 const lockedVip = Boolean(p.vipOnly && !isStudioVip);
                 const lockedShop = Boolean(p.shopItemId && !ownedShopIds.includes(p.shopItemId));
                 return (
@@ -2213,7 +2215,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                       setThemeBorderStyle(p.borderStyle);
                     }}
                     className={`relative p-3 rounded-2xl border transition-all text-left flex flex-col items-start gap-1 cursor-pointer group hover:scale-[1.02] ${
-                      p.vipOnly
+                      p.exclusiveOnly
+                        ? 'border-cyan-300/80 bg-gradient-to-br from-[#0e1033] via-[#132459] to-[#2c1258] shadow-[0_0_20px_rgba(56,189,248,0.28)] hover:border-white'
+                        : p.vipOnly
                         ? 'border-cyan-400/35 bg-gradient-to-br from-[#0b1f33]/80 to-[#141422] hover:border-cyan-300/60'
                         : p.shopItemId
                         ? 'border-amber-400/35 bg-gradient-to-br from-[#23190c]/80 to-[#141422] hover:border-amber-300/60'
@@ -2226,11 +2230,17 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                         <span>VIP</span>
                       </span>
                     )}
-                    {p.shopItemId && (
-                      <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200">
-                        {lockedShop ? <Lock className="w-2.5 h-2.5" /> : '✓'}
-                        <span>SHOP</span>
+                    {p.exclusiveOnly ? (
+                      <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-400 to-purple-400 text-[#071022]">
+                        <span>1/1</span>
                       </span>
+                    ) : (
+                      p.shopItemId && (
+                        <span className="absolute top-2 right-2 inline-flex items-center gap-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200">
+                          {lockedShop ? <Lock className="w-2.5 h-2.5" /> : '✓'}
+                          <span>SHOP</span>
+                        </span>
+                      )
                     )}
                     <span className="text-lg group-hover:scale-110 transition-transform">{p.icon}</span>
                     <span className="text-xs font-bold text-white leading-tight mt-0.5 pr-6">{p.name}</span>
