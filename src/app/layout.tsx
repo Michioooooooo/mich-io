@@ -10,6 +10,7 @@ import SmoothScrollProvider from '@/components/SmoothScrollProvider';
 import OneTimeNewsRedirect from '@/components/OneTimeNewsRedirect';
 import TimRefundPopup from '@/components/TimRefundPopup';
 import GlobalGift75kPopup from '@/components/GlobalGift75kPopup';
+import GlobalGift100kExclusivePopup from '@/components/GlobalGift100kExclusivePopup';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -55,6 +56,7 @@ export default function RootLayout({
         <OneTimeNewsRedirect />
         <TimRefundPopup />
         <GlobalGift75kPopup />
+        <GlobalGift100kExclusivePopup />
         <SmoothScrollProvider />
         <MaintenanceGate />
         <AutoModerationMonitor />
