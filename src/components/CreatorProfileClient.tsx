@@ -26,6 +26,7 @@ import {
   PublicBankCardRecord,
   fetchPublicBankCardByProfile,
 } from '@/lib/bankStore';
+import { isOfficialMichTeam } from '@/lib/officialAccounts';
 import {
   DEFAULT_PROFILE_STATUS,
   ProfileOnlineStatus,
@@ -329,6 +330,11 @@ export default function CreatorProfileClient({ username }: { username: string })
                   >
                     {displayName}
                   </h1>
+                  {isOfficialMichTeam(profile.username) && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[10px] font-black uppercase tracking-wider">
+                      ✓ Offiziell · mich.io Team
+                    </span>
+                  )}
                   {isOwner && equippedTitle && (
                     <span
                       style={{

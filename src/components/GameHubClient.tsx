@@ -46,6 +46,7 @@ import {
   evaluateVipCardDiscount,
   fetchGameVipDiscount,
 } from '@/lib/vipCardDiscountStore';
+import { isOfficialMichTeam } from '@/lib/officialAccounts';
 import {
   DEFAULT_GAME_PAGE_LAYOUT,
   GamePageLayoutConfig,
@@ -1443,6 +1444,11 @@ export default function GameHubClient({
                     <span className="font-black text-sm uppercase text-white group-hover:underline truncate">
                       {game.creator?.display_name || game.creator?.username || 'INDIE_DEV'}
                     </span>
+                    {isOfficialMichTeam(game.creator?.username) && (
+                      <span className="font-mono text-[9px] font-black px-1.5 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] uppercase">
+                        ✓ mich.io Team
+                      </span>
+                    )}
                     {(game.creator?.is_pro || (isOwner && viewerIsPro)) && (
                       <span className="font-mono text-[9px] font-black px-1.5 py-0.5 bg-[#facc15] text-black">
                         PRO

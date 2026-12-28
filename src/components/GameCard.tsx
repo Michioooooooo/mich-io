@@ -27,6 +27,7 @@ import {
   DEFAULT_VIP_DISCOUNT,
   getLocalGameVipDiscount,
 } from '@/lib/vipCardDiscountStore';
+import { isOfficialMichTeam } from '@/lib/officialAccounts';
 
 interface GameCardProps {
   game: Game;
@@ -394,6 +395,14 @@ export default function GameCard({ game }: GameCardProps) {
             <span className="font-semibold truncate max-w-[100px] text-zinc-300">
               {game.creator?.display_name || game.creator?.username || 'Unknown Developer'}
             </span>
+            {isOfficialMichTeam(game.creator?.username) && (
+              <span
+                title="Offizieller mich.io Team Account"
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[9px] font-black uppercase shrink-0"
+              >
+                ✓ mich.io Team
+              </span>
+            )}
             {game.creator?.is_pro && (
               <span
                 title="mich.io PRO Creator"
