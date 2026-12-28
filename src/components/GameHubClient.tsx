@@ -49,6 +49,8 @@ import {
 import { isOfficialMichTeam } from '@/lib/officialAccounts';
 import MichBankExclusiveWidget from '@/components/MichBankExclusiveWidget';
 import MineblockWave3GameWidget from '@/components/MineblockWave3GameWidget';
+import AgeRatingBadge, { GameAgeRatingStrip } from '@/components/AgeRatingBadge';
+import { AgeRatingKey, fetchGameAgeRating, getLocalGameAgeRating } from '@/lib/ageRatingStore';
 import MichBankTycoonPage from '@/components/MichBankTycoonPage';
 import {
   DEFAULT_GAME_PAGE_LAYOUT,
@@ -876,6 +878,7 @@ export default function GameHubClient({
       {game.slug?.toLowerCase().includes('mineblock') && (
         <MineblockWave3GameWidget />
       )}
+      <GameAgeRatingStrip supabase={supabase} gameId={game.id} />
 
       {/* 1. FREE WEEKEND LIVE BANNER */}
       {freeWeekendActive && !hasPurchased && (

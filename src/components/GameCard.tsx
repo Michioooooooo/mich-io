@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import AgeRatingBadge from '@/components/AgeRatingBadge';
+import { AgeRatingKey, getLocalGameAgeRating } from '@/lib/ageRatingStore';
 import { Game } from '@/types/database';
 import { Monitor, Apple, Terminal, Globe, Tag, CheckCircle2, Wrench, Rocket, Ban, AlertTriangle, Key, Clock, Crown } from 'lucide-react';
 import { isGameBoosted } from '@/lib/coinsStore';
@@ -52,6 +54,7 @@ export default function GameCard({ game }: GameCardProps) {
     cups: 0,
     patches: 0,
     vipDiscount: DEFAULT_VIP_DISCOUNT,
+    ageRating: 'none' as AgeRatingKey,
   });
 
   useEffect(() => {
@@ -97,6 +100,7 @@ export default function GameCard({ game }: GameCardProps) {
         cups: getLocalTournamentsForGame(game.slug).length,
         patches: pNotes.length,
         vipDiscount: getLocalGameVipDiscount(game.id),
+        ageRating: getLocalGameAgeRating(game.id),
       });
     } catch {}
 
@@ -366,8 +370,10 @@ export default function GameCard({ game }: GameCardProps) {
             featureFlags.cups > 0 ||
             featureFlags.patches > 0 ||
             hasDemoBuild ||
+            featureFlags.ageRating !== 'none' ||
             (game.pricing_type === 'paid' && featureFlags.vipDiscount.enabled)) && (
             <div className="mt-2 flex flex-wrap items-center gap-1">
+              <AgeRatingBadge rating={featureFlags.ageRating} size="sm" />
               {featureFlags.dlcs > 0 && (
                 <span
                   title={`${featureFlags.dlcs} DLC(s)`}
