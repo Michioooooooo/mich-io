@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import ProfileTrophyShowcase from '@/components/ProfileTrophyShowcase';
 import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
 import OfficialTelemetryBox from '@/components/OfficialTelemetryBox';
+import OfficialVerificationModal from '@/components/OfficialVerificationModal';
 import {
   getEquippedFrameItem,
   getEquippedNameGlowItem,
@@ -390,9 +391,10 @@ export default function CreatorProfileClient({ username }: { username: string })
                 )}
 
                 {isOfficialMichTeam(profile.username) && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[10px] font-black uppercase tracking-wider">
-                      ✓ Offiziell · mich.io Team
-                    </span>
+                    <OfficialVerificationModal
+                      username={profile.username}
+                      displayName={displayName}
+                    />
                   )}
                   {isOwner && equippedTitle && (
                     <span
