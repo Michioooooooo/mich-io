@@ -500,18 +500,18 @@
       document.getElementById('cpsEl').textContent = `${fmt(getCps())} 🪙/s`;
       document.getElementById('cpcEl').textContent = `+${fmt(getCpc())} 🪙`;
 
-      const rb = state.rebirths || 0;
-      const rbMult = getRebirthMult(rb);
-      const rbCost = getRebirthCost(rb);
-      const rbRank = getRebirthRank(rb);
-      document.getElementById('rebirthStatEl').textContent = `${rb} · x${rbMult}`;
+      const rbCount = state.rebirths || 0;
+      const rbMult = getRebirthMult(rbCount);
+      const rbCost = getRebirthCost(rbCount);
+      const rbRank = getRebirthRank(rbCount);
+      document.getElementById('rebirthStatEl').textContent = `${rbCount} · x${rbMult}`;
       document.getElementById('rbRankName').textContent = `${rbRank.name} (x${rbMult})`;
       document.getElementById('rbCostLabel').textContent = `Ziel: ${fmt(rbCost)} 🪙`;
       const rbPct = Math.min(100, (state.cash / rbCost) * 100);
       document.getElementById('rbFill').style.width = `${rbPct}%`;
       const rbBtn = document.getElementById('rebirthBtn');
       rbBtn.disabled = state.cash < rbCost;
-      rbBtn.textContent = `🔁 Wiedergeburt #${rb + 1} · ${fmt(rbCost)} 🪙 (→ x${getRebirthMult(rb + 1)})`;
+      rbBtn.textContent = `🔁 Wiedergeburt #${rbCount + 1} · ${fmt(rbCost)} 🪙 (→ x${getRebirthMult(rbCount + 1)})`;
 
       const stageEl = document.getElementById('stage');
       const vBtn = document.getElementById('vaultBtn');
