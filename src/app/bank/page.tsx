@@ -215,13 +215,24 @@ export default function BankPage() {
               {Math.round(BANK_PRO_WEEKLY_RATE * 100)} %).
             </p>
           </div>
-          <Link
-            href="/shop"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#2a475e] text-white text-xs font-bold uppercase shrink-0"
-          >
-            <Coins className="w-4 h-4" />
-            <span>Zum Shop</span>
-          </Link>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <a
+              href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/games/michbank-tycoon/index.html`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#5c7e10] text-white text-xs font-black uppercase"
+            >
+              <span>🎮</span>
+              <span>Bank Tycoon spielen</span>
+            </a>
+            <Link
+              href="/shop"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#2a475e] text-white text-xs font-bold uppercase"
+            >
+              <Coins className="w-4 h-4" />
+              <span>Zum Shop</span>
+            </Link>
+          </div>
         </header>
 
         {/* 60-Minute 300% Flash Promo Banner */}
