@@ -250,6 +250,7 @@ export default function BankPage() {
 
         {/* Daily Free MichCoins Wheel */}
         <MichCoinsWheel
+          vaultBalance={bank.vaultBalance}
           onWon={(label) => {
             setWallet(getCoinsBalance());
             notify('ok', `🎰 Glücksrad-Gewinn: ${label}!`);
