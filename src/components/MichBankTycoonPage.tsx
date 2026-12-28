@@ -188,9 +188,9 @@ export default function MichBankTycoonPage({
         <section
           id="tycoon-player"
           ref={playerContainerRef}
-          className="bg-[#0b131c] border border-amber-300/60 overflow-hidden shadow-2xl flex flex-col"
+          className="bg-[#0b131c] border border-amber-300/60 shadow-2xl"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs">
             <span className="font-bold text-amber-300 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               <span>MichBank Tycoon Live-Player (inkl. 🚨 Bankräuber-Alarm)</span>
@@ -216,15 +216,13 @@ export default function MichBankTycoonPage({
             </div>
           </div>
           {playing ? (
-            <div className="w-full flex-1 min-h-[640px] h-[640px] bg-[#0a0e14]">
-              <iframe
-                src={latestGameUrl}
-                title="MichBank Tycoon"
-                className="w-full h-full border-0"
-                allow="autoplay; fullscreen"
-                allowFullScreen
-              />
-            </div>
+            <iframe
+              src={latestGameUrl}
+              title="MichBank Tycoon"
+              style={{ width: '100%', height: '720px', display: 'block', border: 0, backgroundColor: '#171a21' }}
+              allow="autoplay; fullscreen"
+              allowFullScreen
+            />
           ) : (
             <div className="py-16 px-6 text-center bg-[radial-gradient(circle_at_50%_50%,#1b2838_0%,#0a0e14_80%)] space-y-4">
               <div className="text-6xl">🏦</div>
