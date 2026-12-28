@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Game } from '@/types/database';
 import { createClient } from '@/lib/supabase/client';
@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   Download,
   Landmark,
+  Maximize2,
   Play,
   ShieldAlert,
   Sparkles,
@@ -43,6 +44,17 @@ export default function MichBankTycoonPage({
   const supabase = createClient();
   const [playing, setPlaying] = useState(false);
   const [richest, setRichest] = useState<PublicBankCardRecord[]>([]);
+  const playerContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleFullscreen = () => {
+    const el = playerContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      el.requestFullscreen?.().catch(() => {});
+    }
+  };
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
   const latestGameUrl = `${basePath}/games/michbank-tycoon/index.html`;
   const zipFile = game.files?.[0];
@@ -175,28 +187,42 @@ export default function MichBankTycoonPage({
         {/* EMBEDDED LIVE GAME PLAYER */}
         <section
           id="tycoon-player"
-          className="bg-[#0b131c] border border-amber-300/60 overflow-hidden shadow-2xl"
+          ref={playerContainerRef}
+          className="bg-[#0b131c] border border-amber-300/60 overflow-hidden shadow-2xl flex flex-col"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs shrink-0">
             <span className="font-bold text-amber-300 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               <span>MichBank Tycoon Live-Player (inkl. 🚨 Bankräuber-Alarm)</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setPlaying((p) => !p)}
-              className="px-3 py-1 bg-[#2a475e] text-white font-bold text-[11px] cursor-pointer"
-            >
-              {playing ? 'Player schließen' : 'Spiel starten'}
-            </button>
+            <div className="flex items-center gap-2">
+              {playing && (
+                <button
+                  type="button"
+                  onClick={handleFullscreen}
+                  className="inline-flex items-center gap-1 px-3 py-1 bg-[#5c7e10] text-white font-bold text-[11px] cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>Vollbild</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                className="px-3 py-1 bg-[#2a475e] text-white font-bold text-[11px] cursor-pointer"
+              >
+                {playing ? 'Player schließen' : 'Spiel starten'}
+              </button>
+            </div>
           </div>
           {playing ? (
-            <div className="w-full h-[640px] bg-[#0a0e14]">
+            <div className="w-full flex-1 min-h-[640px] h-[640px] bg-[#0a0e14]">
               <iframe
                 src={latestGameUrl}
                 title="MichBank Tycoon"
                 className="w-full h-full border-0"
                 allow="autoplay; fullscreen"
+                allowFullScreen
               />
             </div>
           ) : (
