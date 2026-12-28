@@ -13,7 +13,7 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
 };
 
 export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells' | 'doom_synth';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks' | 'silvester_fireworks' | 'zero_point';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks' | 'silvester_fireworks' | 'zero_point' | 'mb_wave3_rift';
 
 export function isZeroPointExclusiveUser(username?: string | null): boolean {
   if (!username) return false;
@@ -74,6 +74,7 @@ export interface ShopItem {
   isMinecraftEvent?: boolean;
   isWinterfestVault?: boolean;
   isSilvesterEvent?: boolean;
+  isMineblockWave3?: boolean;
   exclusiveFor?: string;
   requiredBankTier?: 'silver' | 'gold' | 'platinum' | 'black';
   rarity: TrophyRarity;
@@ -1168,6 +1169,63 @@ export const SHOP_ITEMS: ShopItem[] = [
     rarity: 'platinum',
     previewBg: '#111847',
     previewAccent: '#67e8f9',
+  },
+  // --- MINEBLOCK × MICH.IO WELLE 3 (60 MINUTEN EXKLUSIV-DROP) ---
+  {
+    id: 'frame-mb-w3-rift',
+    type: 'frame',
+    name: 'Bruch-Block Rahmen (W3)',
+    description: 'Limitierter MineBlock × mich.io Welle 3 Avatar-Rahmen mit Violett-Emerald-Rift.',
+    icon: '🧱',
+    price: 280,
+    isMineblockWave3: true,
+    rarity: 'platinum',
+    frameClass: 'border-2 border-violet-300 ring-2 ring-emerald-400 shadow-[0_0_24px_rgba(139,92,246,0.85),0_0_14px_rgba(52,211,153,0.7)]',
+  },
+  {
+    id: 'glow-mb-w3-crystal',
+    type: 'name_glow',
+    name: 'End-Crystal Name-Glow (W3)',
+    description: 'Pulsierender Violett-Cyan-Emerald Verlauf für deinen Usernamen (Welle 3).',
+    icon: '💎',
+    price: 260,
+    isMineblockWave3: true,
+    rarity: 'platinum',
+    glowClass: 'bg-gradient-to-r from-violet-300 via-cyan-200 to-emerald-300 bg-clip-text text-transparent font-black drop-shadow-[0_0_12px_rgba(167,139,250,0.9)]',
+  },
+  {
+    id: 'effect-mb-w3-fracture',
+    type: 'profile_effect',
+    name: 'Bruch-Partikel (W3)',
+    description: 'Schwebende MineBlock-Bruchblöcke in Violett, Cyan & Emerald über deinem Profil.',
+    icon: '◈',
+    price: 310,
+    isMineblockWave3: true,
+    rarity: 'platinum',
+    effectKind: 'mb_wave3_rift',
+  },
+  {
+    id: 'title-mb-w3-veteran',
+    type: 'title',
+    name: 'MineBlock Veteran (W3)',
+    description: 'Exklusiver Titel aus der 60-Minuten Welle 3 Kooperation.',
+    icon: '⚔️',
+    price: 220,
+    isMineblockWave3: true,
+    rarity: 'gold',
+    badgeColor: '#34d399',
+  },
+  {
+    id: 'theme-mb-w3-bruch',
+    type: 'game_theme',
+    name: 'Der Bruch (W3 Theme)',
+    description: 'Dunkles Obsidian-Violett-Emerald Theme für deinen Spind & Spieleseiten.',
+    icon: '🌌',
+    price: 290,
+    isMineblockWave3: true,
+    rarity: 'platinum',
+    previewBg: '#120826',
+    previewAccent: '#34d399',
   },
 ];
 

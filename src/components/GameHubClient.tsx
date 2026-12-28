@@ -48,6 +48,7 @@ import {
 } from '@/lib/vipCardDiscountStore';
 import { isOfficialMichTeam } from '@/lib/officialAccounts';
 import MichBankExclusiveWidget from '@/components/MichBankExclusiveWidget';
+import MineblockWave3GameWidget from '@/components/MineblockWave3GameWidget';
 import MichBankTycoonPage from '@/components/MichBankTycoonPage';
 import {
   DEFAULT_GAME_PAGE_LAYOUT,
@@ -871,6 +872,9 @@ export default function GameHubClient({
       {/* Exclusive Custom MichBank Tycoon Official Cockpit & Daily Bonus */}
       {game.slug === 'michbank-tycoon' && (
         <MichBankExclusiveWidget supabase={supabase} />
+      )}
+      {game.slug?.toLowerCase().includes('mineblock') && (
+        <MineblockWave3GameWidget />
       )}
 
       {/* 1. FREE WEEKEND LIVE BANNER */}

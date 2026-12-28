@@ -54,6 +54,7 @@ import {
 import SupportCreatorBar from '@/components/SupportCreatorBar';
 import ShopEventCountdowns from '@/components/ShopEventCountdowns';
 import WinterfestVaultSection from '@/components/WinterfestVaultSection';
+import MineblockWave3ShopSection from '@/components/MineblockWave3ShopSection';
 import { isSilvesterShopActive } from '@/lib/silvesterEventStore';
 import {
   BANK_VIP_TIERS,
@@ -506,6 +507,7 @@ export default function MichShopPage() {
       !i.exclusiveFor &&
       !i.limitedXmasOnly &&
       !i.isWinterfestVault &&
+      !i.isMineblockWave3 &&
       (!i.isDoomEvent || !doomExpired) &&
       (!i.isSilvesterEvent || silvesterShopActive)
   );
@@ -831,7 +833,8 @@ export default function MichShopPage() {
           <ShopEventCountdowns />
 
           {/* 60-Minute Winterfest Comeback Vault */}
-          <WinterfestVaultSection onChanged={refreshState} />
+          <MineblockWave3ShopSection onChanged={refreshState} />
+        <WinterfestVaultSection onChanged={refreshState} />
 
           {/* Optional Active Sale Event Banner */}
           {(xmasActive || saleEvent.enabled) && (
