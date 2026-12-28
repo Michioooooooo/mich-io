@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getCoinsBalance } from '@/lib/coinsStore';
 import { isPremiumUser } from '@/lib/premiumStore';
 import MichBankVipCard from '@/components/MichBankVipCard';
+import MichCoinsWheel from '@/components/MichCoinsWheel';
 import {
   BANK_BASE_WEEKLY_RATE,
   BANK_FLASH_END_ISO,
@@ -245,6 +246,14 @@ export default function BankPage() {
           vaultBalance={bank.vaultBalance}
           holderName={holderName}
           weeklyPct={weeklyPct}
+        />
+
+        {/* Daily Free MichCoins Wheel */}
+        <MichCoinsWheel
+          onWon={(label) => {
+            setWallet(getCoinsBalance());
+            notify('ok', `🎰 Glücksrad-Gewinn: ${label}!`);
+          }}
         />
 
         {/* Stats Grid */}
