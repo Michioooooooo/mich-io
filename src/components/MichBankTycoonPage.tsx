@@ -12,6 +12,12 @@ import {
   fetchAllPublicBankCards,
 } from '@/lib/bankStore';
 import {
+  getCoinsBalance,
+  playCoinSound,
+  spendCoins,
+} from '@/lib/coinsStore';
+import { syncStateToSupabaseAccount } from '@/lib/accountSync';
+import {
   ArrowLeft,
   Download,
   Landmark,
@@ -44,7 +50,53 @@ export default function MichBankTycoonPage({
   const supabase = createClient();
   const [playing, setPlaying] = useState(false);
   const [richest, setRichest] = useState<PublicBankCardRecord[]>([]);
+  const [dlcOwned, setDlcOwned] = useState(false);
+  const [dlcMsg, setDlcMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [wallet, setWallet] = useState(0);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const DLC_KEY = 'mich_dlc_michbank_vip_v1';
+  const DLC_PRICE = 1800;
+
+  useEffect(() => {
+    const syncWallet = () => {
+      setWallet(getCoinsBalance());
+      try {
+        setDlcOwned(localStorage.getItem(DLC_KEY) === '1');
+      } catch {}
+    };
+    syncWallet();
+    window.addEventListener('mich-coins-updated', syncWallet);
+    return () => window.removeEventListener('mich-coins-updated', syncWallet);
+  }, []);
+
+  const handleBuyDlc = () => {
+    if (dlcOwned) return;
+    const res = spendCoins(DLC_PRICE);
+    if (!res.success) {
+      setDlcMsg({
+        type: 'err',
+        text: `Nicht genug MichCoins! Du brauchst ${DLC_PRICE.toLocaleString('de-DE')} 🪙 (Kontostand: ${res.balance.toLocaleString('de-DE')} 🪙).`,
+      });
+      return;
+    }
+    playCoinSound();
+    try {
+      localStorage.setItem(DLC_KEY, '1');
+    } catch {}
+    setDlcOwned(true);
+    setWallet(getCoinsBalance());
+    syncStateToSupabaseAccount().catch(() => {});
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'MICH_BANK_DLC_STATUS', owned: true },
+      '*'
+    );
+    setDlcMsg({
+      type: 'ok',
+      text: '👑 Black-Vault DLC freigeschaltet! x2 Einkommen, 2 neue Upgrades & +10.000 🪙 Startkapital sind sofort aktiv!',
+    });
+  };
 
   const handleFullscreen = () => {
     const el = playerContainerRef.current;
@@ -56,7 +108,7 @@ export default function MichBankTycoonPage({
     }
   };
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-  const latestGameUrl = `${basePath}/michbank-tycoon-game.html`;
+  const latestGameUrl = `${basePath}/michbank-tycoon-game.html${dlcOwned ? '?dlc=vip' : ''}`;
   const zipFile = game.files?.[0];
 
   useEffect(() => {
@@ -217,6 +269,7 @@ export default function MichBankTycoonPage({
           </div>
           {playing ? (
             <iframe
+              ref={iframeRef}
               src={latestGameUrl}
               title="MichBank Tycoon"
               style={{ width: '100%', height: '720px', display: 'block', border: 0, backgroundColor: '#171a21' }}
@@ -241,6 +294,75 @@ export default function MichBankTycoonPage({
 
         {/* EXCLUSIVE LIVE BANK STATS + DAILY BONUS */}
         <MichBankExclusiveWidget supabase={supabase} />
+
+        {/* EXCLUSIVE 1.800 MICHCOINS DLC */}
+        <section className="bg-gradient-to-r from-[#170926] via-[#131e2c] to-[#2e1f05] border border-amber-300/80 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-[0_0_40px_rgba(251,191,36,0.2)]">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-amber-300 text-black text-[10px] font-black uppercase px-2 py-0.5">
+                🧩 OFFIZIELLES DLC
+              </span>
+              {dlcOwned && (
+                <span className="bg-[#5c7e10] text-[#beee11] text-[10px] font-black uppercase px-2 py-0.5">
+                  ✓ FREIGESCHALTET
+                </span>
+              )}
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-white">
+              👑 Black-Vault &amp; Krypto-Expansion
+            </h2>
+            <p className="text-xs sm:text-sm text-[#dbe4ed]/90 max-w-2xl">
+              Das erste offizielle Add-on für <strong className="text-amber-300">MichBank Tycoon</strong>:
+              verdoppelt alle deine Einnahmen im Spiel dauerhaft und schaltet sofort zwei extrem starke Endgame-Upgrades frei!
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold">
+              <span className="px-2.5 py-1 bg-[#0f1722] border border-amber-300/40 text-[#beee11]">
+                ⚡ x2 Dauer-Einkommen &amp; Klick
+              </span>
+              <span className="px-2.5 py-1 bg-[#0f1722] border border-[#66c0f4]/40 text-[#66c0f4]">
+                🌌 Quanten-Tresor (+18k/s)
+              </span>
+              <span className="px-2.5 py-1 bg-[#0f1722] border border-purple-400/40 text-purple-300">
+                👑 Galaktische Zentralbank (+85k/s)
+              </span>
+              <span className="px-2.5 py-1 bg-[#0f1722] border border-amber-300/40 text-amber-300">
+                💰 +10.000 Startkapital
+              </span>
+            </div>
+            {dlcMsg && (
+              <div
+                className={`text-xs font-bold px-3 py-2 border mt-2 ${
+                  dlcMsg.type === 'ok'
+                    ? 'bg-[#4c6b22]/40 border-[#a4d007] text-[#beee11]'
+                    : 'bg-rose-500/20 border-rose-400 text-rose-200'
+                }`}
+              >
+                {dlcMsg.text}
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-2">
+            {dlcOwned ? (
+              <div className="px-6 py-3 bg-[#4c6b22]/40 border border-[#a4d007] text-[#beee11] text-sm font-black uppercase text-center">
+                Im Besitz &amp; Aktiv ✓
+              </div>
+            ) : (
+              <>
+                <div className="text-xs text-[#8f98a0] font-mono text-right">
+                  Dein Wallet: <strong className="text-white">{wallet.toLocaleString('de-DE')} 🪙</strong>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleBuyDlc}
+                  className="px-6 py-3 bg-gradient-to-r from-[#75b022] to-[#588a1b] border border-[#a4d007] text-white text-sm font-black uppercase tracking-wider cursor-pointer shadow-lg hover:brightness-110"
+                >
+                  DLC kaufen · 1.800 🪙
+                </button>
+              </>
+            )}
+          </div>
+        </section>
 
         {/* 2-COLUMN EXCLUSIVE BODY: UPGRADES + RICHEST BANKERS */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
