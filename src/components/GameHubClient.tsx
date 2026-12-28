@@ -48,6 +48,7 @@ import {
 } from '@/lib/vipCardDiscountStore';
 import { isOfficialMichTeam } from '@/lib/officialAccounts';
 import MichBankExclusiveWidget from '@/components/MichBankExclusiveWidget';
+import MichBankTycoonPage from '@/components/MichBankTycoonPage';
 import {
   DEFAULT_GAME_PAGE_LAYOUT,
   GamePageLayoutConfig,
@@ -711,6 +712,10 @@ export default function GameHubClient({
         </div>
       </div>
     );
+  }
+
+  if (game.slug === 'michbank-tycoon') {
+    return <MichBankTycoonPage game={game} isOwner={isOwner} />;
   }
 
   return (

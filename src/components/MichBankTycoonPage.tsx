@@ -1,0 +1,324 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Game } from '@/types/database';
+import { createClient } from '@/lib/supabase/client';
+import MichBankExclusiveWidget from '@/components/MichBankExclusiveWidget';
+import GamePatchNotesTimeline from '@/components/GamePatchNotesTimeline';
+import {
+  BANK_VIP_TIERS,
+  PublicBankCardRecord,
+  fetchAllPublicBankCards,
+} from '@/lib/bankStore';
+import {
+  ArrowLeft,
+  Download,
+  Landmark,
+  Play,
+  ShieldAlert,
+  Sparkles,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+
+const UPGRADE_SHOWCASE = [
+  { icon: '🖱️', name: 'Zählmaschine', desc: 'Höherer Klick-Ertrag im Tresor' },
+  { icon: '🏧', name: 'Geldautomat', desc: 'Passives Einkommen pro Sekunde' },
+  { icon: '🧑‍💼', name: 'Bank-Angestellter', desc: 'Beschleunigt deine Filiale' },
+  { icon: '🛡️', name: 'Security & Tresortür', desc: 'Blockt Bankräuber automatisch' },
+  { icon: '🧈', name: 'Goldbarren-Lager', desc: 'Massive passive Zins-Gewinne' },
+  { icon: '🖥️', name: 'Trading-Serverraum', desc: 'Hohe CPS + Extra Klick-Bonus' },
+  { icon: '🏙️', name: 'Bank-Wolkenkratzer', desc: 'Gigantisches Imperium-Upgrade' },
+  { icon: '🌍', name: 'Welt-Zentralbank', desc: 'Das ultimative End-Game-Upgrade' },
+];
+
+export default function MichBankTycoonPage({
+  game,
+  isOwner,
+}: {
+  game: Game;
+  isOwner: boolean;
+}) {
+  const supabase = createClient();
+  const [playing, setPlaying] = useState(false);
+  const [richest, setRichest] = useState<PublicBankCardRecord[]>([]);
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+  const latestGameUrl = `${basePath}/games/michbank-tycoon/index.html`;
+  const zipFile = game.files?.[0];
+
+  useEffect(() => {
+    fetchAllPublicBankCards(supabase).then((list) => setRichest(list.slice(0, 5)));
+  }, [supabase]);
+
+  return (
+    <div className="min-h-screen bg-[radial-gradient(circle_at_50%_0%,#1c334a_0%,#111924_48%,#0a0e14_100%)] text-[#dbe4ed] py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Top Breadcrumb */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#66c0f4] hover:text-white"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Zurück zum Store</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 bg-gradient-to-r from-[#66c0f4] to-amber-300 text-[#0e141b]">
+              ★ EXKLUSIVE ORIGINALS-SEITE
+            </span>
+            {isOwner && (
+              <Link
+                href={`/dashboard/edit/${game.id}`}
+                className="text-[10px] font-bold uppercase px-2.5 py-1 bg-[#2a475e] border border-[#66c0f4]/50 text-white"
+              >
+                Studio bearbeiten
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* LUXURY HERO VAULT CARD */}
+        <header className="relative overflow-hidden bg-gradient-to-br from-[#071522] via-[#102436] to-[#261c06] border border-amber-300/80 p-6 sm:p-10 shadow-[0_0_60px_rgba(251,191,36,0.18),0_0_40px_rgba(102,192,244,0.16)]">
+          <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#66c0f4]/15 blur-3xl" />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-8 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/creator/michiooffizial"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[10px] font-black uppercase tracking-wider hover:bg-[#66c0f4]/30"
+                >
+                  <span>✓ mich.io Team</span>
+                </Link>
+                <span className="px-2.5 py-1 bg-[#5c7e10]/30 border border-[#a4d007]/60 text-[#beee11] text-[10px] font-black uppercase">
+                  100 % Gratis
+                </span>
+                <span className="px-2.5 py-1 bg-rose-500/20 border border-rose-400/60 text-rose-200 text-[10px] font-black uppercase">
+                  🚨 Neu: Bankräuber-Alarm
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 bg-gradient-to-br from-amber-300 to-amber-600 text-[#0e141b] flex items-center justify-center text-3xl shadow-xl shrink-0">
+                  🏦
+                </div>
+                <div>
+                  <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+                    MichBank Tycoon
+                  </h1>
+                  <p className="text-xs sm:text-sm text-amber-200/90 font-semibold">
+                    Die offizielle mich.io Zentralbank-Edition — nur auf dieser Seite!
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-sm text-[#dbe4ed]/90 max-w-2xl leading-relaxed">
+                Klicke auf den Tresor, baue Geldautomaten, Goldbarren-Lager &amp; Trading-Server,
+                stoppe <strong className="text-rose-300">Bankräuber</strong> per Alarm-Minigame
+                und werde zum <strong className="text-amber-300">Zentralbank-Boss</strong>!
+              </p>
+            </div>
+
+            <div className="lg:col-span-4 bg-[#0a121b]/85 border border-amber-300/40 p-5 space-y-3 shadow-2xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setPlaying(true);
+                  document.getElementById('tycoon-player')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="w-full py-3.5 bg-gradient-to-r from-[#75b022] to-[#588a1b] border border-[#a4d007] text-white font-black text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg hover:brightness-110"
+              >
+                <Play className="w-5 h-5 fill-white" />
+                <span>Jetzt im Browser spielen</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={latestGameUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="py-2 bg-[#2a475e] border border-[#66c0f4]/50 text-white text-[11px] font-bold uppercase text-center hover:brightness-110"
+                >
+                  Vollbild ↗
+                </a>
+                {zipFile ? (
+                  <a
+                    href={zipFile.file_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    download
+                    className="py-2 bg-[#16202d] border border-[#2a475e] text-[#c7d5e0] text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 hover:border-[#66c0f4]"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>ZIP</span>
+                  </a>
+                ) : (
+                  <Link
+                    href="/bank"
+                    className="py-2 bg-[#16202d] border border-[#2a475e] text-[#beee11] text-[11px] font-bold uppercase text-center"
+                  >
+                    Echte Bank
+                  </Link>
+                )}
+              </div>
+
+              <div className="text-[10px] text-[#8f98a0] flex items-center justify-between pt-2 border-t border-[#2a475e]">
+                <span>Auto-Save aktiv</span>
+                <span className="text-[#beee11] font-bold">v2.0 · Alarm-Update</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* EMBEDDED LIVE GAME PLAYER */}
+        <section
+          id="tycoon-player"
+          className="bg-[#0b131c] border border-amber-300/60 overflow-hidden shadow-2xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs">
+            <span className="font-bold text-amber-300 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>MichBank Tycoon Live-Player (inkl. 🚨 Bankräuber-Alarm)</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              className="px-3 py-1 bg-[#2a475e] text-white font-bold text-[11px] cursor-pointer"
+            >
+              {playing ? 'Player schließen' : 'Spiel starten'}
+            </button>
+          </div>
+          {playing ? (
+            <div className="w-full h-[640px] bg-[#0a0e14]">
+              <iframe
+                src={latestGameUrl}
+                title="MichBank Tycoon"
+                className="w-full h-full border-0"
+                allow="autoplay; fullscreen"
+              />
+            </div>
+          ) : (
+            <div className="py-16 px-6 text-center bg-[radial-gradient(circle_at_50%_50%,#1b2838_0%,#0a0e14_80%)] space-y-4">
+              <div className="text-6xl">🏦</div>
+              <div className="text-xl font-black text-white">Bereit für dein Bank-Imperium?</div>
+              <button
+                type="button"
+                onClick={() => setPlaying(true)}
+                className="inline-flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-[#75b022] to-[#588a1b] border border-[#a4d007] text-white font-black uppercase text-sm cursor-pointer shadow-xl"
+              >
+                <Play className="w-5 h-5 fill-white" />
+                <span>MichBank Tycoon starten</span>
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* EXCLUSIVE LIVE BANK STATS + DAILY BONUS */}
+        <MichBankExclusiveWidget supabase={supabase} />
+
+        {/* 2-COLUMN EXCLUSIVE BODY: UPGRADES + RICHEST BANKERS */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Upgrades & Minigames */}
+          <section className="lg:col-span-7 bg-[#101c28] border border-[#2a475e] p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2a475e]">
+              <h2 className="text-base font-black uppercase text-white flex items-center gap-2">
+                <Landmark className="w-4 h-4 text-amber-300" />
+                <span>Alle 8 Filial-Upgrades &amp; Action-Events</span>
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {UPGRADE_SHOWCASE.map((u) => (
+                <div
+                  key={u.name}
+                  className="bg-[#0a121b] border border-[#2a475e] p-3 flex items-center gap-3"
+                >
+                  <span className="text-2xl">{u.icon}</span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-black text-white truncate">{u.name}</div>
+                    <div className="text-[11px] text-[#8f98a0] truncate">{u.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div className="bg-rose-950/35 border border-rose-500/50 p-3 flex items-start gap-2.5">
+                <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="text-xs font-black text-rose-200">🚨 Bankräuber-Alarm</div>
+                  <div className="text-[11px] text-[#c7d5e0]/80">
+                    10-Sekunden-Reaktionstest mit Fang-Prämie &amp; Achievement!
+                  </div>
+                </div>
+              </div>
+              <div className="bg-[#24330c]/50 border border-[#a4d007]/50 p-3 flex items-start gap-2.5">
+                <Zap className="w-5 h-5 text-[#beee11] shrink-0 mt-0.5" />
+                <div>
+                  <div className="text-xs font-black text-[#beee11]">⚡ ZINS-BOOM x3</div>
+                  <div className="text-[11px] text-[#c7d5e0]/80">
+                    Zufälliges Flash-Event verdreifacht alle Einnahmen!
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Top 5 Richest Bankers from Real /bank */}
+          <aside className="lg:col-span-5 bg-[#101c28] border border-amber-300/50 p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2a475e]">
+              <h2 className="text-base font-black uppercase text-amber-300 flex items-center gap-2">
+                <Trophy className="w-4 h-4" />
+                <span>Top 5 Reichste Bankiers</span>
+              </h2>
+              <Link href="/bank" className="text-[11px] font-bold text-[#66c0f4] hover:underline">
+                Alle →
+              </Link>
+            </div>
+
+            {richest.length === 0 ? (
+              <div className="text-xs text-[#8f98a0] py-8 text-center bg-[#0a121b] border border-[#2a475e]">
+                Noch keine Tresore eingetragen — besuche /bank!
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {richest.map((r, i) => {
+                  const tier =
+                    BANK_VIP_TIERS.find((t) => t.id === r.tierId) || BANK_VIP_TIERS[0];
+                  return (
+                    <Link
+                      key={r.profileId}
+                      href={`/creator/${encodeURIComponent(r.username.toLowerCase())}`}
+                      className={`p-3 border ${tier.borderClass} flex items-center justify-between gap-2 hover:brightness-110 transition-all`}
+                      style={{ background: tier.cardGradient }}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-black text-white truncate">
+                          #{i + 1} @{r.username}
+                        </div>
+                        <div
+                          className="text-[10px] font-bold uppercase"
+                          style={{ color: tier.accentColor }}
+                        >
+                          {tier.name}
+                        </div>
+                      </div>
+                      <span className="font-mono text-xs font-black text-white shrink-0">
+                        {r.vaultBalance.toLocaleString('de-DE')} 🪙
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </aside>
+        </div>
+
+        {/* Patch Notes Timeline (if any exist) */}
+        <GamePatchNotesTimeline supabase={supabase} gameId={game.id} />
+      </div>
+    </div>
+  );
+}
