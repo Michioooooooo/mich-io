@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import ProfileTrophyShowcase from '@/components/ProfileTrophyShowcase';
 import ProfileParticlesOverlay from '@/components/ProfileParticlesOverlay';
+import OfficialTelemetryBox from '@/components/OfficialTelemetryBox';
 import {
   getEquippedFrameItem,
   getEquippedNameGlowItem,
@@ -543,6 +544,8 @@ export default function CreatorProfileClient({ username }: { username: string })
             </div>
           </div>
         </section>
+
+        {isOfficialMichTeam(profile.username) && <OfficialTelemetryBox />}
 
         {/* CLASSIC 2-COLUMN STEAM PROFILE BODY */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4 items-start">

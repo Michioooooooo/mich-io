@@ -51,6 +51,24 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'mineblock-x-michio-wave-3-announcement',
+    date: '28. Dezember 2026 · OFFIZIELL ANGEKÜNDIGT',
+    badge: '⛏️ MINEBLOCK × MICH.IO · WELLE 3',
+    badgeColor: 'bg-gradient-to-r from-emerald-400 via-[#55ff55] to-cyan-300 text-black border-emerald-200',
+    title:
+      'ANKÜNDIGUNG: MineBlock × mich.io — Welle 3 der großen Kooperation ist offiziell bestätigt!',
+    summary:
+      'Es geht in die nächste Runde! Nach den ersten beiden Wellen startet die offizielle Kooperation zwischen MineBlock und mich.io jetzt in Welle 3. Freut euch auf frische Ingame-Highlights, Community-Aktionen und exklusive Überraschungen direkt auf mich.io.',
+    highlights: [
+      '🚀 Offiziell vom mich.io Team (@Michiooffizial) bestätigt: MineBlock × mich.io — Welle 3 ist offiziell angekündigt!',
+      '🎮 MineBlock bleibt direkt im Browser & über den neuen 500-MB Webgame-Support auf mich.io am Start.',
+      '📰 Alle weiteren Details, Drops & Event-Startzeiten folgen hier auf /news und im offiziellen Team-Profil.',
+    ],
+    ctaLabel: '🎮 Zu MineBlock & allen Spielen',
+    ctaHref: '/',
+    icon: 'redesign',
+  },
+  {
     id: 'silvester-2027-live-event-announcement',
     date: '31. Dez 2026 · 15:00 Uhr',
     badge: '🎆 SILVESTER 2027 LIVE-EVENT',
