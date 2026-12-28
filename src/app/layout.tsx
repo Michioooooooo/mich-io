@@ -11,6 +11,7 @@ import OneTimeNewsRedirect from '@/components/OneTimeNewsRedirect';
 import TimRefundPopup from '@/components/TimRefundPopup';
 import GlobalGift75kPopup from '@/components/GlobalGift75kPopup';
 import GlobalGift100kExclusivePopup from '@/components/GlobalGift100kExclusivePopup';
+import TimAdminNullpunktGiftPopup from '@/components/TimAdminNullpunktGiftPopup';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -57,6 +58,7 @@ export default function RootLayout({
         <TimRefundPopup />
         <GlobalGift75kPopup />
         <GlobalGift100kExclusivePopup />
+        <TimAdminNullpunktGiftPopup />
         <SmoothScrollProvider />
         <MaintenanceGate />
         <AutoModerationMonitor />

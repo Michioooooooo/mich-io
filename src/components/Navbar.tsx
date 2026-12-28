@@ -45,6 +45,7 @@ import { isPremiumUser } from '@/lib/premiumStore';
 const GENRE_LINKS = ['Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
 
 const MORE_PLAY_LINKS = [
+  { href: '/locker', icon: '🎒', title: 'Mein Spind', desc: 'Cosmetics ausrüsten & Vorschau' },
   { href: '/bank', icon: '🏦', title: 'MichCoins-Bank', desc: 'Tresor & +300 % Flash (60 Min)' },
   { href: '/tournaments', icon: '🏆', title: 'Turniere & Cups', desc: 'Highscores, XP & Preispools' },
   { href: '/workshop', icon: '🔧', title: 'Workshop', desc: 'Mods, Maps, Skins & Textures' },

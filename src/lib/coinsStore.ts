@@ -74,6 +74,7 @@ export interface ShopItem {
   isMinecraftEvent?: boolean;
   isWinterfestVault?: boolean;
   isSilvesterEvent?: boolean;
+  exclusiveFor?: string;
   requiredBankTier?: 'silver' | 'gold' | 'platinum' | 'black';
   rarity: TrophyRarity;
   frameClass?: string;
@@ -1106,6 +1107,76 @@ export const SHOP_ITEMS: ShopItem[] = [
     previewBg: '#0f071f',
     previewAccent: '#fbbf24',
   },
+  // --- 1/1 EXKLUSIV: NULLPUNKT (FORTNITE) VOLL-PACK FÜR @TIMADMIN ---
+  {
+    id: 'frame-nullpunkt-tim',
+    type: 'frame',
+    name: 'Nullpunkt Avatar-Rahmen (1/1)',
+    description: 'Exklusiver Fortnite Zero-Point Energie-Ring — 1/1 nur für @TimADMIN!',
+    icon: '⭕',
+    price: 0,
+    realMoneyOnly: true,
+    exclusiveFor: 'timadmin',
+    rarity: 'platinum',
+    frameClass: 'border-[3px] border-white ring-4 ring-cyan-300 shadow-[0_0_36px_rgba(56,189,248,0.95),0_0_24px_rgba(168,85,247,0.85)] animate-pulse',
+  },
+  {
+    id: 'glow-nullpunkt-tim',
+    type: 'name_glow',
+    name: 'Zero-Point Name-Glow (1/1)',
+    description: 'Leuchtender Weiß→Cyan→Violett Nullpunkt-Verlauf — 1/1 nur für @TimADMIN!',
+    icon: '✨',
+    price: 0,
+    realMoneyOnly: true,
+    exclusiveFor: 'timadmin',
+    rarity: 'platinum',
+    glowClass: 'bg-gradient-to-r from-white via-cyan-200 to-purple-300 bg-clip-text text-transparent font-black drop-shadow-[0_0_16px_rgba(103,232,249,0.95)]',
+  },
+  {
+    id: 'title-nullpunkt-tim',
+    type: 'title',
+    name: 'Nullpunkt-Wächter',
+    description: 'Offizieller 1/1 Titel aus dem Fortnite × mich.io Nullpunkt-Pack.',
+    icon: '◉',
+    price: 0,
+    realMoneyOnly: true,
+    exclusiveFor: 'timadmin',
+    rarity: 'platinum',
+    badgeColor: '#67e8f9',
+  },
+  {
+    id: 'effect-nullpunkt-tim',
+    type: 'profile_effect',
+    name: 'Nullpunkt Rift-Partikel (1/1)',
+    description: 'Schwebende Zero-Point Energie-Orbs & Rift-Splitter über deinem Profil.',
+    icon: '◈',
+    price: 0,
+    realMoneyOnly: true,
+    exclusiveFor: 'timadmin',
+    rarity: 'platinum',
+    effectKind: 'zero_point',
+  },
+  {
+    id: 'theme-nullpunkt-tim',
+    type: 'game_theme',
+    name: 'Nullpunkt Spiel-Theme (1/1)',
+    description: 'Kosmischer Zero-Point Hintergrund für deine Spieleseiten & Spind-Vorschau.',
+    icon: '🌌',
+    price: 0,
+    realMoneyOnly: true,
+    exclusiveFor: 'timadmin',
+    rarity: 'platinum',
+    previewBg: '#111847',
+    previewAccent: '#67e8f9',
+  },
+];
+
+export const TIMADMIN_NULLPUNKT_ITEM_IDS = [
+  'frame-nullpunkt-tim',
+  'glow-nullpunkt-tim',
+  'title-nullpunkt-tim',
+  'effect-nullpunkt-tim',
+  'theme-nullpunkt-tim',
 ];
 
 const BALANCE_KEY = 'mich_coins_balance_v1';
@@ -1236,6 +1307,7 @@ export function getEquippedCosmetics(): {
   nameGlowId: string | null;
   profileEffectId: string | null;
   soundPackId: string | null;
+  gameThemeId: string | null;
 } {
   const empty = {
     frameId: null,
@@ -1243,6 +1315,7 @@ export function getEquippedCosmetics(): {
     nameGlowId: null,
     profileEffectId: null,
     soundPackId: null,
+    gameThemeId: null,
   };
   if (typeof window === 'undefined') return empty;
   try {
@@ -1456,6 +1529,8 @@ export function equipShopItem(itemId: string) {
     eq.nameGlowId = eq.nameGlowId === itemId ? null : itemId;
   } else if (item.type === 'profile_effect') {
     eq.profileEffectId = eq.profileEffectId === itemId ? null : itemId;
+  } else if (item.type === 'game_theme') {
+    eq.gameThemeId = eq.gameThemeId === itemId ? null : itemId;
   } else if (item.type === 'sound_pack') {
     eq.soundPackId = eq.soundPackId === itemId ? null : itemId;
     if (eq.soundPackId && item.soundPackId) {
@@ -1464,6 +1539,35 @@ export function equipShopItem(itemId: string) {
   }
   localStorage.setItem(EQUIPPED_KEY, JSON.stringify(eq));
   syncCosmeticsToProfile(eq.frameId, eq.titleId);
+  dispatchCoinsUpdate();
+}
+
+export function getEquippedGameThemeItem(): ShopItem | null {
+  const eq = getEquippedCosmetics();
+  if (!eq.gameThemeId) return null;
+  return SHOP_ITEMS.find((i) => i.id === eq.gameThemeId) || null;
+}
+
+export function grantItemsAndEquip(itemIds: string[]): void {
+  if (typeof window === 'undefined' || !itemIds.length) return;
+  const owned = getOwnedItemIds();
+  const nextOwned = Array.from(new Set([...owned, ...itemIds]));
+  localStorage.setItem(INVENTORY_KEY, JSON.stringify(nextOwned));
+
+  const eq = getEquippedCosmetics();
+  for (const id of itemIds) {
+    const item = SHOP_ITEMS.find((i) => i.id === id);
+    if (!item) continue;
+    if (item.type === 'frame') eq.frameId = id;
+    else if (item.type === 'title') eq.titleId = id;
+    else if (item.type === 'name_glow') eq.nameGlowId = id;
+    else if (item.type === 'profile_effect') eq.profileEffectId = id;
+    else if (item.type === 'game_theme') eq.gameThemeId = id;
+    else if (item.type === 'sound_pack') eq.soundPackId = id;
+  }
+  localStorage.setItem(EQUIPPED_KEY, JSON.stringify(eq));
+  syncCosmeticsToProfile(eq.frameId, eq.titleId);
+  playCoinSound();
   dispatchCoinsUpdate();
 }
 
@@ -1488,7 +1592,7 @@ export function openMysteryBox(): {
   let newBalance = balance - BOX_PRICE;
   const owned = getOwnedItemIds();
   const unownedCosmetics = SHOP_ITEMS.filter(
-    (i) => (i.type === 'frame' || i.type === 'title' || i.type === 'name_glow') && !owned.includes(i.id)
+    (i) => !i.exclusiveFor && (i.type === 'frame' || i.type === 'title' || i.type === 'name_glow') && !owned.includes(i.id)
   );
 
   const roll = Math.random();
@@ -1587,6 +1691,7 @@ export function grantVipBoxReward(): { rewardText: string } {
   const rareUnowned = SHOP_ITEMS.filter(
     (i) =>
       !i.realMoneyOnly &&
+      !i.exclusiveFor &&
       (i.type === 'frame' || i.type === 'title' || i.type === 'name_glow') &&
       (i.rarity === 'gold' || i.rarity === 'platinum' || i.rarity === 'silver') &&
       !owned.includes(i.id)
@@ -1707,6 +1812,7 @@ export function claimMonthlyProLoot(): {
   const owned = getOwnedItemIds();
   const unownedCosmetics = SHOP_ITEMS.filter(
     (item) =>
+      !item.exclusiveFor &&
       (item.type === 'frame' ||
         item.type === 'title' ||
         item.type === 'name_glow' ||

@@ -503,6 +503,7 @@ export default function MichShopPage() {
   const catalogItems = SHOP_ITEMS.filter(
     (i) =>
       !i.realMoneyOnly &&
+      !i.exclusiveFor &&
       !i.limitedXmasOnly &&
       !i.isWinterfestVault &&
       (!i.isDoomEvent || !doomExpired) &&
