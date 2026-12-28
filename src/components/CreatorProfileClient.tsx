@@ -11,6 +11,7 @@ import {
   getEquippedNameGlowItem,
   getEquippedProfileEffectItem,
   getEquippedTitleItem,
+  isZeroPointExclusiveUser,
   type ProfileEffectKind,
   type ShopItem,
 } from '@/lib/coinsStore';
@@ -281,10 +282,14 @@ export default function CreatorProfileClient({ username }: { username: string })
       ? '#57cbde'
       : '#c22929';
 
+  const isZeroPoint = isZeroPointExclusiveUser(profile.username);
+
   return (
     <div
       className={`min-h-screen text-[#c7d5e0] pb-24 relative ${
-        isOfficialMichTeam(profile.username)
+        isZeroPoint
+          ? 'bg-[radial-gradient(circle_at_50%_0%,#3b1c7a_0%,#112a5e_38%,#070c1c_75%,#03050a_100%)]'
+          : isOfficialMichTeam(profile.username)
           ? 'bg-[radial-gradient(circle_at_50%_0%,#0e3352_0%,#0c1724_46%,#06090e_100%)]'
           : ''
       }`}
@@ -306,12 +311,19 @@ export default function CreatorProfileClient({ username }: { username: string })
         {/* TOP STEAM PROFILE HEADER BOX */}
         <section
           className={`relative overflow-hidden shadow-2xl p-6 sm:p-8 ${
-            isOfficialMichTeam(profile.username)
+            isZeroPoint
+              ? 'bg-gradient-to-br from-[#0e1033] via-[#132459] to-[#2c1258] border-2 border-cyan-300/85 shadow-[0_0_55px_rgba(56,189,248,0.4),0_0_38px_rgba(168,85,247,0.35)]'
+              : isOfficialMichTeam(profile.username)
               ? 'bg-gradient-to-r from-[#0a1d2e] via-[#132436] to-[#261f0d] border border-amber-300/75 shadow-[0_0_45px_rgba(102,192,244,0.28),0_0_25px_rgba(251,191,36,0.2)]'
               : 'bg-gradient-to-r from-[#1d2b3a]/95 via-[#17212e]/95 to-[#16202d]/95 border border-[#2a475e]'
           }`}
         >
-          {isOfficialMichTeam(profile.username) ? (
+          {isZeroPoint && (
+            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28)_0%,rgba(56,189,248,0.28)_35%,rgba(168,85,247,0.18)_62%,transparent_75%)] blur-2xl animate-pulse" />
+          )}
+          {isZeroPoint ? (
+            <ProfileParticlesOverlay effectKind="zero_point" />
+          ) : isOfficialMichTeam(profile.username) ? (
             <ProfileParticlesOverlay effectKind="gold" />
           ) : (
             isOwner && <ProfileParticlesOverlay effectKind={profileEffectKind} />
@@ -322,7 +334,9 @@ export default function CreatorProfileClient({ username }: { username: string })
             <div className="flex flex-col sm:flex-row items-start gap-5 min-w-0 flex-1">
               <div
                 className={`relative w-[136px] h-[136px] sm:w-[164px] sm:h-[164px] shrink-0 bg-[#0f1722] p-1 ${
-                  isOfficialMichTeam(profile.username)
+                  isZeroPoint
+                    ? 'border-[3px] border-white ring-4 ring-cyan-300 shadow-[0_0_38px_rgba(56,189,248,0.95),0_0_26px_rgba(168,85,247,0.85)] animate-pulse'
+                    : isOfficialMichTeam(profile.username)
                     ? 'border-[3px] border-amber-300 ring-4 ring-[#66c0f4] shadow-[0_0_32px_rgba(102,192,244,0.9),0_0_16px_rgba(251,191,36,0.75)] animate-pulse'
                     : `border-[3px] border-[#57cbde] shadow-[0_0_24px_rgba(87,203,222,0.35)] ${
                         isOwner && equippedFrame?.frameClass ? equippedFrame.frameClass : ''
@@ -346,12 +360,36 @@ export default function CreatorProfileClient({ username }: { username: string })
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1
                     className={`text-2xl sm:text-3xl font-normal tracking-tight truncate ${
-                      isOwner && equippedGlow?.glowClass ? equippedGlow.glowClass : 'text-white'
+                      isZeroPoint
+                        ? 'font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-purple-300 drop-shadow-[0_0_16px_rgba(103,232,249,0.95)]'
+                        : isOwner && equippedGlow?.glowClass
+                        ? equippedGlow.glowClass
+                        : 'text-white'
                     }`}
                   >
                     {displayName}
                   </h1>
-                  {isOfficialMichTeam(profile.username) && (
+                  {isZeroPoint && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-gradient-to-r from-cyan-400/25 via-purple-500/25 to-white/20 border border-cyan-200 text-white text-[10px] font-black uppercase tracking-wider shadow-[0_0_14px_rgba(56,189,248,0.6)]">
+                      ◉ Nullpunkt-Wächter · 1/1 Exklusiv
+                    </span>
+                  )}
+                  {isZeroPoint && (
+                  <div className="bg-[#081028]/90 border border-cyan-300/60 p-3 space-y-2 max-w-lg shadow-[0_0_24px_rgba(56,189,248,0.2)]">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+                      ◉ Fortnite × mich.io · Nullpunkt Voll-Pack (1/1 Exklusiv für @TimADMIN)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 bg-purple-500/25 border border-purple-300/60 text-purple-100">🌌 Nullpunkt Spiel-Theme</span>
+                      <span className="px-2 py-0.5 bg-cyan-500/25 border border-cyan-300/60 text-cyan-100">⭕ Nullpunkt Avatar-Rahmen</span>
+                      <span className="px-2 py-0.5 bg-white/15 border border-white/50 text-white">✨ Zero-Point Name-Glow</span>
+                      <span className="px-2 py-0.5 bg-indigo-500/25 border border-indigo-300/60 text-indigo-100">◈ Rift-Partikel</span>
+                      <span className="px-2 py-0.5 bg-amber-400/20 border border-amber-300/60 text-amber-200">👑 1/1 Titel</span>
+                    </div>
+                  </div>
+                )}
+
+                {isOfficialMichTeam(profile.username) && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[10px] font-black uppercase tracking-wider">
                       ✓ Offiziell · mich.io Team
                     </span>
@@ -377,6 +415,21 @@ export default function CreatorProfileClient({ username }: { username: string })
                     ? '👑 Offizielle Plattform-Verwaltung'
                     : 'mich.io Community Mitglied'}
                 </div>
+
+                {isZeroPoint && (
+                  <div className="bg-[#081028]/90 border border-cyan-300/60 p-3 space-y-2 max-w-lg shadow-[0_0_24px_rgba(56,189,248,0.2)]">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+                      ◉ Fortnite × mich.io · Nullpunkt Voll-Pack (1/1 Exklusiv für @TimADMIN)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 bg-purple-500/25 border border-purple-300/60 text-purple-100">🌌 Nullpunkt Spiel-Theme</span>
+                      <span className="px-2 py-0.5 bg-cyan-500/25 border border-cyan-300/60 text-cyan-100">⭕ Nullpunkt Avatar-Rahmen</span>
+                      <span className="px-2 py-0.5 bg-white/15 border border-white/50 text-white">✨ Zero-Point Name-Glow</span>
+                      <span className="px-2 py-0.5 bg-indigo-500/25 border border-indigo-300/60 text-indigo-100">◈ Rift-Partikel</span>
+                      <span className="px-2 py-0.5 bg-amber-400/20 border border-amber-300/60 text-amber-200">👑 1/1 Titel</span>
+                    </div>
+                  </div>
+                )}
 
                 {isOfficialMichTeam(profile.username) && (
                   <div className="bg-[#0f1722]/90 border border-[#66c0f4]/50 p-3 space-y-2 max-w-lg">

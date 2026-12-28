@@ -13,7 +13,12 @@ export const COIN_REWARDS_BY_RARITY: Record<TrophyRarity, number> = {
 };
 
 export type SoundPackKind = 'retro' | 'scifi' | 'piano' | 'jingle' | 'sleigh_bells' | 'doom_synth';
-export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks' | 'silvester_fireworks';
+export type ProfileEffectKind = 'stars' | 'matrix' | 'gold' | 'sakura' | 'xmas_gold' | 'doomsday_rift' | 'iron_man_arc' | 'mc_blocks' | 'silvester_fireworks' | 'zero_point';
+
+export function isZeroPointExclusiveUser(username?: string | null): boolean {
+  if (!username) return false;
+  return username.replace(/^@+/, '').trim().toLowerCase() === 'timadmin';
+}
 
 export const XMAS_SALE_START_MS = new Date('2026-12-24T00:00:00+01:00').getTime();
 export const XMAS_SALE_END_MS = new Date('2026-12-24T23:59:59+01:00').getTime();
