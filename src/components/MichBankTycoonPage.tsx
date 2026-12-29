@@ -43,6 +43,17 @@ const UPGRADE_SHOWCASE = [
 
 const OFFICIAL_PATCH_NOTES = [
   {
+    version: 'v1.5.1',
+    date: '29.12.2026',
+    badge: 'FIX',
+    badgeClass: 'bg-sky-500/20 border-sky-400 text-sky-200',
+    title: '🖥️ Vollbild-Modus füllt jetzt 100 % des Bildschirms',
+    items: [
+      'Der dunkle Balken unten im Vollbild-Modus wurde entfernt — das Spielfenster nutzt jetzt die komplette Bildschirmhöhe.',
+      'Vollbild-Button wechselt live zwischen „Vollbild“ und „Vollbild beenden“.',
+    ],
+  },
+  {
     version: 'v1.5.0',
     date: '29.12.2026',
     badge: 'NEU',
@@ -125,8 +136,17 @@ export default function MichBankTycoonPage({
   const [dlcOwned, setDlcOwned] = useState(false);
   const [dlcMsg, setDlcMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [wallet, setWallet] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    const onFs = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement === playerContainerRef.current));
+    };
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
 
   const DLC_KEY = 'mich_dlc_michbank_vip_v1';
   const DLC_PRICE = 1800;
@@ -313,9 +333,14 @@ export default function MichBankTycoonPage({
         <section
           id="tycoon-player"
           ref={playerContainerRef}
+          style={
+            isFullscreen
+              ? { width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column', border: 0 }
+              : undefined
+          }
           className="bg-[#0b131c] border border-amber-300/60 shadow-2xl"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0f1722] border-b border-[#2a475e] text-xs shrink-0">
             <span className="font-bold text-amber-300 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               <span>MichBank Tycoon Live-Player (inkl. 🚨 Bankräuber-Alarm)</span>
@@ -328,12 +353,17 @@ export default function MichBankTycoonPage({
                   className="inline-flex items-center gap-1 px-3 py-1 bg-[#5c7e10] text-white font-bold text-[11px] cursor-pointer"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Vollbild</span>
+                  <span>{isFullscreen ? 'Vollbild beenden' : 'Vollbild'}</span>
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => setPlaying((p) => !p)}
+                onClick={() => {
+                  if (document.fullscreenElement) {
+                    document.exitFullscreen().catch(() => {});
+                  }
+                  setPlaying((p) => !p);
+                }}
                 className="px-3 py-1 bg-[#2a475e] text-white font-bold text-[11px] cursor-pointer"
               >
                 {playing ? 'Player schließen' : 'Spiel starten'}
@@ -345,7 +375,11 @@ export default function MichBankTycoonPage({
               ref={iframeRef}
               src={latestGameUrl}
               title="MichBank Tycoon"
-              style={{ width: '100%', height: '720px', display: 'block', border: 0, backgroundColor: '#171a21' }}
+              style={
+                isFullscreen
+                  ? { width: '100%', flex: '1 1 auto', minHeight: 0, display: 'block', border: 0, backgroundColor: '#171a21' }
+                  : { width: '100%', height: '720px', display: 'block', border: 0, backgroundColor: '#171a21' }
+              }
               allow="autoplay; fullscreen"
               allowFullScreen
             />
