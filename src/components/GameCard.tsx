@@ -105,6 +105,8 @@ export default function GameCard({ game }: GameCardProps) {
             ? getLocalGameAgeRating(game.id)
             : game.slug === 'michbank-tycoon'
             ? 'usk6'
+            : game.slug === 'silvester-sky-show' || game.slug === 'silvester-sky-show-2027'
+            ? 'usk0'
             : 'none',
       });
     } catch {}
@@ -168,6 +170,8 @@ export default function GameCard({ game }: GameCardProps) {
       : `${finalPrice.toFixed(2).replace('.', ',')} € · ${euroToMichCoins(finalPrice).toLocaleString('de-DE')} 🪙`;
 
   const isMichBankExclusive = game.slug === 'michbank-tycoon';
+  const isSilvesterExclusive =
+    game.slug === 'silvester-sky-show' || game.slug === 'silvester-sky-show-2027';
 
   return (
     <Link
@@ -175,6 +179,8 @@ export default function GameCard({ game }: GameCardProps) {
       className={`group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
         isMichBankExclusive
           ? 'bg-gradient-to-b from-[#0f2438] via-[#101c28] to-[#1a1506] border border-amber-300/85 hover:border-[#66c0f4] rounded-md shadow-[0_0_32px_rgba(251,191,36,0.28),0_0_16px_rgba(102,192,244,0.22)]'
+          : isSilvesterExclusive
+          ? 'bg-gradient-to-b from-[#1e0a3c] via-[#0e1028] to-[#261605] border border-fuchsia-400/85 hover:border-amber-300 rounded-md shadow-[0_0_34px_rgba(232,121,249,0.28),0_0_18px_rgba(251,191,36,0.22)]'
           : 'xmas-snow-cap bg-[#12121e]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/55 rounded-3xl hover:shadow-[0_14px_40px_rgba(250,92,92,0.14)]'
       }`}
     >
@@ -193,6 +199,22 @@ export default function GameCard({ game }: GameCardProps) {
               </div>
               <div className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-200/85">
                 OFFICIAL ZENTRALBANK EDITION
+              </div>
+            </div>
+          </div>
+        ) : isSilvesterExclusive ? (
+          <div className="relative w-full h-full flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_35%,#4a126e_0%,#130a2b_55%,#070512_100%)] overflow-hidden">
+            <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-amber-300/25 blur-2xl animate-pulse" />
+            <div className="pointer-events-none absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-fuchsia-400/25 blur-2xl animate-pulse" />
+            <div className="relative z-10 w-16 h-16 rounded-full border-[3px] border-amber-300 bg-gradient-to-br from-amber-300 via-fuchsia-500 to-cyan-400 flex items-center justify-center text-3xl shadow-[0_0_32px_rgba(232,121,249,0.75)] group-hover:scale-110 transition-transform duration-300">
+              🎆
+            </div>
+            <div className="relative z-10 mt-2.5 text-center px-3">
+              <div className="text-lg font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-fuchsia-300 to-cyan-300">
+                Silvester Sky-Show 2027
+              </div>
+              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-200/90">
+                OFFICIAL 2027 EVENT EDITION
               </div>
             </div>
           </div>
