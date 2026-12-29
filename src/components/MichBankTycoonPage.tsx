@@ -43,6 +43,18 @@ const UPGRADE_SHOWCASE = [
 
 const OFFICIAL_PATCH_NOTES = [
   {
+    version: 'v2.0.0',
+    date: '29.12.2026',
+    badge: 'MAJOR',
+    badgeClass: 'bg-gradient-to-r from-cyan-400 to-amber-300 border-white text-black',
+    title: '🏦 Komplettes 2D-Rebuild & 🤖 KI-Trading DLC (60-Min.-Rabatt!)',
+    items: [
+      'Komplett neue 2D-Bank-Welt per Canvas: animierte Tresortür mit drehendem Sperrrad, Partikel-Explosionen, ATMs, Goldbarren, Security, Server-Racks & Räuber-Figur — 100 % alter Speicherstand bleibt erhalten!',
+      'Neuer „1× | 10× | MAX“ Kauf-Toggle direkt im Upgrade-Shop.',
+      'Neues DLC #2: „🤖 KI-Trading & Auto-Tycoon“ Pack (5×/s Auto-Klicker-Bot, +50 % Boost, 48h Offline-Limit, Quanten-KI-Händler +95k/s) — regulär 1.500 🪙, für 60 Min. nur 500 🪙 (-67 %)!',
+    ],
+  },
+  {
     version: 'v1.5.1',
     date: '29.12.2026',
     badge: 'FIX',
@@ -134,11 +146,34 @@ export default function MichBankTycoonPage({
   const [playing, setPlaying] = useState(false);
   const [richest, setRichest] = useState<PublicBankCardRecord[]>([]);
   const [dlcOwned, setDlcOwned] = useState(false);
+  const [aiDlcOwned, setAiDlcOwned] = useState(false);
   const [dlcMsg, setDlcMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [aiDlcMsg, setAiDlcMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [aiSaleLeftSec, setAiSaleLeftSec] = useState(0);
   const [wallet, setWallet] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const AI_DLC_KEY = 'mich_dlc_michbank_ai_v1';
+  const AI_SALE_END_MS = new Date('2026-12-29T08:23:00+01:00').getTime();
+  const AI_SALE_ACTIVE = aiSaleLeftSec > 0;
+  const AI_PRICE = AI_SALE_ACTIVE ? 500 : 1500;
+
+  useEffect(() => {
+    const tick = () => {
+      setAiSaleLeftSec(Math.max(0, Math.floor((AI_SALE_END_MS - Date.now()) / 1000)));
+    };
+    tick();
+    const t = window.setInterval(tick, 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const fmtSaleCountdown = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
 
   useEffect(() => {
     const onFs = () => {
@@ -156,6 +191,7 @@ export default function MichBankTycoonPage({
       setWallet(getCoinsBalance());
       try {
         setDlcOwned(localStorage.getItem(DLC_KEY) === '1');
+        setAiDlcOwned(localStorage.getItem(AI_DLC_KEY) === '1');
       } catch {}
     };
     syncWallet();
@@ -181,12 +217,39 @@ export default function MichBankTycoonPage({
     setWallet(getCoinsBalance());
     syncStateToSupabaseAccount().catch(() => {});
     iframeRef.current?.contentWindow?.postMessage(
-      { type: 'MICH_BANK_DLC_STATUS', owned: true },
+      { type: 'MICH_BANK_DLC_STATUS', owned: true, aiOwned: aiDlcOwned },
       '*'
     );
     setDlcMsg({
       type: 'ok',
       text: '👑 Black-Vault DLC freigeschaltet! x2 Einkommen, 2 neue Upgrades & +10.000 🪙 Startkapital sind sofort aktiv!',
+    });
+  };
+
+  const handleBuyAiDlc = () => {
+    if (aiDlcOwned) return;
+    const res = spendCoins(AI_PRICE);
+    if (!res.success) {
+      setAiDlcMsg({
+        type: 'err',
+        text: `Nicht genug MichCoins! Du brauchst ${AI_PRICE.toLocaleString('de-DE')} 🪙 (Kontostand: ${res.balance.toLocaleString('de-DE')} 🪙).`,
+      });
+      return;
+    }
+    playCoinSound();
+    try {
+      localStorage.setItem(AI_DLC_KEY, '1');
+    } catch {}
+    setAiDlcOwned(true);
+    setWallet(getCoinsBalance());
+    syncStateToSupabaseAccount().catch(() => {});
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'MICH_BANK_DLC_STATUS', owned: dlcOwned, aiOwned: true },
+      '*'
+    );
+    setAiDlcMsg({
+      type: 'ok',
+      text: '🤖 KI-Trading & Auto-Tycoon DLC aktiv! 5×/s Auto-Bot, +50 % Boost, 48h Offline-Limit & Quanten-KI-Händler!',
     });
   };
 
@@ -200,7 +263,8 @@ export default function MichBankTycoonPage({
     }
   };
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-  const latestGameUrl = `${basePath}/michbank-tycoon-game.html${dlcOwned ? '?dlc=vip' : ''}`;
+  const dlcTags = [dlcOwned ? 'vip' : '', aiDlcOwned ? 'ai' : ''].filter(Boolean).join(',');
+  const latestGameUrl = `${basePath}/michbank-tycoon-game.html${dlcTags ? `?dlc=${dlcTags}` : ''}`;
   const zipFile = game.files?.[0];
 
   useEffect(() => {
@@ -449,7 +513,7 @@ export default function MichBankTycoonPage({
             )}
           </div>
 
-          <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-2">
+            <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-2">
             {dlcOwned ? (
               <div className="px-6 py-3 bg-[#4c6b22]/40 border border-[#a4d007] text-[#beee11] text-sm font-black uppercase text-center">
                 Im Besitz &amp; Aktiv ✓
@@ -465,6 +529,86 @@ export default function MichBankTycoonPage({
                   className="px-6 py-3 bg-gradient-to-r from-[#75b022] to-[#588a1b] border border-[#a4d007] text-white text-sm font-black uppercase tracking-wider cursor-pointer shadow-lg hover:brightness-110"
                 >
                   DLC kaufen · 1.800 🪙
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* NEW DLC #2: KI-TRADING & AUTO-TYCOON PACK (60-MIN 500 COIN SALE!) */}
+        <section className="relative overflow-hidden bg-gradient-to-r from-[#071e30] via-[#101c38] to-[#1e0b38] border-2 border-cyan-300/80 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-[0_0_44px_rgba(56,189,248,0.25)]">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-cyan-300 text-[#05101e] text-[10px] font-black uppercase px-2 py-0.5">
+                🤖 NEUES DLC #2
+              </span>
+              {AI_SALE_ACTIVE && !aiDlcOwned && (
+                <span className="bg-gradient-to-r from-rose-500 to-amber-400 text-black text-[10px] font-black uppercase px-2.5 py-0.5 animate-pulse">
+                  🔥 -67 % RABATT · {fmtSaleCountdown(aiSaleLeftSec)}
+                </span>
+              )}
+              {aiDlcOwned && (
+                <span className="bg-[#5c7e10] text-[#beee11] text-[10px] font-black uppercase px-2 py-0.5">
+                  ✓ FREIGESCHALTET
+                </span>
+              )}
+            </div>
+            <h2 className="text-xl sm:text-2xl font-black text-white">
+              🤖 KI-Trading &amp; Auto-Tycoon Pack
+            </h2>
+            <p className="text-xs sm:text-sm text-[#dbe4ed]/90 max-w-2xl">
+              Dein eigener schwebender <strong className="text-cyan-300">2D Auto-Klicker-Roboter</strong> klickt
+              automatisch <strong>5× pro Sekunde</strong> auf den Tresor! Dazu +50 % Einkommen, 48 Std. Offline-Limit
+              und der exklusive <strong className="text-purple-300">Quanten-KI-Händler</strong>.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-bold">
+              <span className="px-2.5 py-1 bg-[#081322] border border-cyan-400/50 text-cyan-200">
+                🤖 Auto-Klicker-Bot (5×/s)
+              </span>
+              <span className="px-2.5 py-1 bg-[#081322] border border-emerald-400/50 text-emerald-300">
+                ⚡ +50 % Einkommen (stapelbar!)
+              </span>
+              <span className="px-2.5 py-1 bg-[#081322] border border-amber-300/50 text-amber-200">
+                💤 48 Std. Offline-Verdienst
+              </span>
+              <span className="px-2.5 py-1 bg-[#081322] border border-purple-400/50 text-purple-200">
+                🧠 Quanten-KI-Händler (+95k/s)
+              </span>
+            </div>
+            {aiDlcMsg && (
+              <div
+                className={`text-xs font-bold px-3 py-2 border mt-2 ${
+                  aiDlcMsg.type === 'ok'
+                    ? 'bg-[#4c6b22]/40 border-[#a4d007] text-[#beee11]'
+                    : 'bg-rose-500/20 border-rose-400 text-rose-200'
+                }`}
+              >
+                {aiDlcMsg.text}
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-2">
+            {aiDlcOwned ? (
+              <div className="px-6 py-3 bg-[#4c6b22]/40 border border-[#a4d007] text-[#beee11] text-sm font-black uppercase text-center">
+                Im Besitz &amp; Aktiv ✓
+              </div>
+            ) : (
+              <>
+                <div className="text-xs text-[#94a3b8] font-mono text-right flex items-center justify-end gap-2">
+                  {AI_SALE_ACTIVE && (
+                    <span className="line-through text-rose-300">1.500 🪙</span>
+                  )}
+                  <strong className="text-white text-sm">
+                    {AI_PRICE.toLocaleString('de-DE')} 🪙
+                  </strong>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleBuyAiDlc}
+                  className="px-6 py-3 bg-gradient-to-r from-cyan-400 to-purple-500 text-[#05101e] border border-white/60 text-sm font-black uppercase tracking-wider cursor-pointer shadow-lg hover:brightness-110"
+                >
+                  {AI_SALE_ACTIVE ? 'Jetzt für 500 🪙 (-67 %)' : 'DLC kaufen · 1.500 🪙'}
                 </button>
               </>
             )}
