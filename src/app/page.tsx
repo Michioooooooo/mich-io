@@ -7,6 +7,7 @@ import ScrambleText from '@/components/ScrambleText';
 import { createClient } from '@/lib/supabase/client';
 import { fetchSiteConfigClient } from '@/lib/siteConfigClient';
 import GameCard from '@/components/GameCard';
+import GameOfWeekSection from '@/components/GameOfWeekSection';
 import { Game } from '@/types/database';
 import {
   Gamepad2,
@@ -279,6 +280,9 @@ function HomeContent() {
           </div>
         </section>
       )}
+
+      {/* Weekly Game of the Week Live Voting */}
+      {!loading && games.length > 0 && <GameOfWeekSection games={games} />}
 
       {/* Search, Sort & Filter Toolbar (Brutalist Terminal Bar) */}
       <section className="bg-[#0b0b0f] border-[3px] border-white p-4 space-y-3.5 shadow-[6px_6px_0_0_#22d3ee] font-mono">
