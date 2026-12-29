@@ -41,6 +41,77 @@ const UPGRADE_SHOWCASE = [
   { icon: '🌍', name: 'Welt-Zentralbank', desc: 'Das ultimative End-Game-Upgrade' },
 ];
 
+const OFFICIAL_PATCH_NOTES = [
+  {
+    version: 'v1.5.0',
+    date: '29.12.2026',
+    badge: 'NEU',
+    badgeClass: 'bg-[#5c7e10]/30 border-[#a4d007] text-[#beee11]',
+    title: '💤 Offline-Verdienst & Offizielle Patch-Notes',
+    items: [
+      'Während du weg bist, erwirtschaften deine Filialen automatisch Coins weiter (ab 30 Sek., bis max. 12 Std.).',
+      'Beim Zurückkommen erscheint ein neues „Während du weg warst…“-Popup mit Sound & Einsammeln-Button.',
+      'Offizielle Patch-Notes-Timeline direkt hier auf /games/michbank-tycoon/ hinzugefügt.',
+    ],
+  },
+  {
+    version: 'v1.4.1',
+    date: '28.12.2026',
+    badge: 'FIX',
+    badgeClass: 'bg-sky-500/20 border-sky-400 text-sky-200',
+    title: '🐛 Start-Bug behoben & USK 6 Einstufung',
+    items: [
+      'Doppelte Variablen-Deklaration in render() behoben — der Upgrade-Shop lädt wieder sofort.',
+      'Offizielles USK 6 Badge auf Spielkarte & Spieleseite ergänzt.',
+    ],
+  },
+  {
+    version: 'v1.4.0',
+    date: '28.12.2026',
+    badge: 'MAJOR',
+    badgeClass: 'bg-purple-500/25 border-purple-400 text-purple-200',
+    title: '🔁 Roblox-Style Wiedergeburts-System (Rebirth)',
+    items: [
+      'Wiedergeburten mit steigendem Preis (100k → 250k → 600k → ×2,1) & dauerhaftem Multiplikator (x1.5 → x2.0 → +0.75).',
+      '5 neue Tresor-Skins & Ränge: Start-Tresor → Silber-Direktor → Gold-Tycoon → Platin-Imperator → Obsidian-Gott.',
+      '3-Ton-Fanfare beim Rebirth + neues Platin-Achievement „Wiedergeborener Banker“.',
+    ],
+  },
+  {
+    version: 'v1.3.0',
+    date: '28.12.2026',
+    badge: 'DLC',
+    badgeClass: 'bg-amber-500/20 border-amber-300 text-amber-200',
+    title: '👑 Black-Vault & Krypto-Expansion DLC',
+    items: [
+      'Optionales DLC für 1.800 🪙 mit dauerhaftem x2 Boost & +10.000 🪙 Startkapital.',
+      '2 exklusive Endgame-Upgrades: Quanten-Tresor (+18k/s) & Galaktische Zentralbank (+85k/s).',
+    ],
+  },
+  {
+    version: 'v1.2.0',
+    date: '28.12.2026',
+    badge: 'EVENT',
+    badgeClass: 'bg-rose-500/20 border-rose-400 text-rose-200',
+    title: '🚨 Bankräuber-Alarm Minigame',
+    items: [
+      'Zufällige Einbrecher-Alarme mit Fang-Prämie, Web-Audio-Sirene & Security-Auto-Block.',
+      'Neues Gold-Achievement „Alarm-Profi“ freischaltbar.',
+    ],
+  },
+  {
+    version: 'v1.0.0',
+    date: '28.12.2026',
+    badge: 'LAUNCH',
+    badgeClass: 'bg-white/10 border-white/25 text-white',
+    title: '🚀 Offizieller Release von MichBank Tycoon',
+    items: [
+      '8 ausbaubare Filial-Upgrades, 6 VIP-Stufen, Live-Bank-Cockpit & +250 / +500 🪙 Tages-Bonus.',
+      'Vollbild-Browser-Player & automatisches Speichern im Browser.',
+    ],
+  },
+];
+
 export default function MichBankTycoonPage({
   game,
   isOwner,
@@ -463,6 +534,50 @@ export default function MichBankTycoonPage({
             )}
           </aside>
         </div>
+
+        {/* Official Built-In Patch Notes */}
+        <section className="bg-[#0e1a27] border border-[#2a475e] p-6 space-y-5 shadow-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2a475e]">
+            <div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#66c0f4]">
+                Offizielles Update-Log
+              </div>
+              <h2 className="text-xl font-black text-white">
+                📜 Patch-Notes — MichBank Tycoon
+              </h2>
+            </div>
+            <span className="px-2.5 py-1 bg-[#5c7e10]/25 border border-[#a4d007]/60 text-[#beee11] text-[10px] font-mono font-black">
+              AKTUELL: {OFFICIAL_PATCH_NOTES[0].version}
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {OFFICIAL_PATCH_NOTES.map((note) => (
+              <div
+                key={note.version}
+                className="bg-[#08111a] border border-[#2a475e]/80 p-4 space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-black px-2 py-0.5 bg-[#16202d] border border-[#66c0f4]/50 text-[#66c0f4]">
+                      {note.version}
+                    </span>
+                    <span className={`text-[9px] font-black uppercase px-2 py-0.5 border ${note.badgeClass}`}>
+                      {note.badge}
+                    </span>
+                    <span className="text-sm font-black text-white">{note.title}</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#8f98a0]">{note.date}</span>
+                </div>
+                <ul className="space-y-1 text-xs text-[#c7d5e0] pl-4 list-disc">
+                  {note.items.map((it, idx) => (
+                    <li key={idx}>{it}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Patch Notes Timeline (if any exist) */}
         <GamePatchNotesTimeline supabase={supabase} gameId={game.id} />
