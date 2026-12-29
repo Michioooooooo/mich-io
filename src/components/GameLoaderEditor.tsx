@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_LOADER_CONFIG,
   GameLoaderConfig,
@@ -8,7 +8,7 @@ import {
   getLocalLoaderConfig,
   saveGameLoaderConfig,
 } from '@/lib/loaderConfigStore';
-import { Check, Gamepad2, Lightbulb, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Check, FolderOpen, Gamepad2, Lightbulb, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 
 interface GameLoaderEditorProps {
   supabase: any;
@@ -31,6 +31,43 @@ export default function GameLoaderEditor({
   const [tipDraft, setTipDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 1280;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Canvas error'));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.onerror = () => reject(new Error('Image load error'));
+          img.src = String(reader.result);
+        };
+        reader.onerror = () => reject(new Error('File read error'));
+        reader.readAsDataURL(file);
+      });
+      setCfg((prev) => ({ ...prev, bgImageUrl: dataUrl, enabled: true }));
+    } catch {
+      // ignore invalid image
+    } finally {
+      setUploadingImg(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   useEffect(() => {
     setCfg(getLocalLoaderConfig(gameId));
@@ -150,18 +187,50 @@ export default function GameLoaderEditor({
             </div>
           </div>
 
-          {/* Custom Background Image URL */}
+          {/* Custom Background Image URL or Local File */}
           <div className="space-y-1.5">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
-              Eigenes Hintergrundbild-URL (optional)
+              Eigenes Hintergrundbild (Datei oder URL · optional)
             </label>
             <input
-              type="url"
-              value={cfg.bgImageUrl}
-              onChange={(e) => setCfg((prev) => ({ ...prev, bgImageUrl: e.target.value }))}
-              placeholder="Leer lassen = automatisches Spiel-Cover"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#070b12] border border-[#2a475e] focus:border-[#66c0f4] text-xs text-white outline-none"
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageFile}
+              className="hidden"
             />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={uploadingImg}
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3.5 py-2 rounded-xl bg-[#2a475e] hover:bg-[#3d6c8e] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-[#66c0f4]" />
+                <span>{uploadingImg ? 'Lädt...' : 'Datei durchsuchen'}</span>
+              </button>
+              <input
+                type="text"
+                value={cfg.bgImageUrl.startsWith('data:') ? '' : cfg.bgImageUrl}
+                onChange={(e) => setCfg((prev) => ({ ...prev, bgImageUrl: e.target.value }))}
+                placeholder={
+                  cfg.bgImageUrl.startsWith('data:')
+                    ? '✓ Eigenes Bild geladen (oder URL einfügen)'
+                    : 'Oder Bild-URL einfügen (leer = Spiel-Cover)'
+                }
+                className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-[#070b12] border border-[#2a475e] focus:border-[#66c0f4] text-xs text-white outline-none"
+              />
+              {cfg.bgImageUrl && (
+                <button
+                  type="button"
+                  onClick={() => setCfg((prev) => ({ ...prev, bgImageUrl: '' }))}
+                  className="px-2.5 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-400/40 text-rose-200 text-xs cursor-pointer"
+                  title="Hintergrundbild entfernen"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Cyber Grid Toggle */}
