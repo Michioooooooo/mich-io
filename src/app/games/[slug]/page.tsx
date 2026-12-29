@@ -22,12 +22,15 @@ export async function generateStaticParams() {
           if (!list.some((r) => r.slug === 'silvester-sky-show')) {
             list.push({ slug: 'silvester-sky-show' });
           }
+          if (!list.some((r) => r.slug === 'silvester-sky-show-2027')) {
+            list.push({ slug: 'silvester-sky-show-2027' });
+          }
           return list;
         }
       }
     } catch {}
   }
-  return [{ slug: 'mineblock' }, { slug: 'silvester-sky-show' }];
+  return [{ slug: 'mineblock' }, { slug: 'silvester-sky-show' }, { slug: 'silvester-sky-show-2027' }];
 }
 
 export default async function GameDetailPage({ params }: GamePageProps) {

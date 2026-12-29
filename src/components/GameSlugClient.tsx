@@ -10,7 +10,7 @@ import SilvesterSkyShowPage from '@/components/SilvesterSkyShowPage';
 import { ArrowLeft, Gamepad2 } from 'lucide-react';
 
 export default function GameSlugClient({ slug }: { slug: string }) {
-  if (slug === 'silvester-sky-show') {
+  if (slug === 'silvester-sky-show' || slug === 'silvester-sky-show-2027') {
     return <SilvesterSkyShowPage />;
   }
   return <GameSlugClientInner slug={slug} />;
