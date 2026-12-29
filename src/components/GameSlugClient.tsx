@@ -6,9 +6,17 @@ import { createClient } from '@/lib/supabase/client';
 import { Game, Devlog } from '@/types/database';
 import GameThemeWrapper from '@/components/GameThemeWrapper';
 import GameHubClient from '@/components/GameHubClient';
+import SilvesterSkyShowPage from '@/components/SilvesterSkyShowPage';
 import { ArrowLeft, Gamepad2 } from 'lucide-react';
 
 export default function GameSlugClient({ slug }: { slug: string }) {
+  if (slug === 'silvester-sky-show') {
+    return <SilvesterSkyShowPage />;
+  }
+  return <GameSlugClientInner slug={slug} />;
+}
+
+function GameSlugClientInner({ slug }: { slug: string }) {
   const [game, setGame] = useState<Game | null>(null);
   const [devlogs, setDevlogs] = useState<Devlog[]>([]);
   const [isOwner, setIsOwner] = useState(false);

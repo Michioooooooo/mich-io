@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silvester Sky-Show 2027 — mich.io</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060412;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .wrap { position: relative; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+    /* Top HUD */
+    .hud {
+      position: absolute;
+      top: 12px; left: 12px; right: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .hud-group { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+    .pill {
+      background: rgba(9, 7, 24, 0.82);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; min-width: 96px;
+    }
+    .pill small { font-size: 9px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #94a3b8; }
+    .pill strong { font-size: 18px; font-family: ui-monospace, monospace; color: #fde047; line-height: 1.1; }
+    .pill.cyan { border-color: rgba(56, 189, 248, 0.5); }
+    .pill.cyan strong { color: #38bdf8; }
+    .pill.pink { border-color: rgba(232, 121, 249, 0.55); }
+    .pill.pink strong { color: #e879f9; }
+    .mute-btn {
+      background: rgba(9, 7, 24, 0.85);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mute-btn:hover { border-color: #fde047; }
+
+    /* Center Start / Game Over Overlay */
+    .overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      background: rgba(6, 4, 18, 0.62);
+      backdrop-filter: blur(4px);
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: 100%; max-width: 440px;
+      background: linear-gradient(150deg, #160a2c 0%, #090e21 60%, #261807 100%);
+      border: 2px solid #fde047;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 0 55px rgba(251, 191, 36, 0.3), 0 0 32px rgba(232, 121, 249, 0.25);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .tag { font-size: 10px; font-weight: 900; letter-spacing: 0.18em; text-transform: uppercase; color: #38bdf8; }
+    .card h1 { font-size: 28px; font-weight: 900; color: #fff; line-height: 1.05; }
+    .card h1 span { background: linear-gradient(90deg, #fde047, #e879f9, #38bdf8); -webkit-background-clip: text; color: transparent; }
+    .card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .score-box { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); padding: 10px; }
+    .score-box small { font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase; display: block; }
+    .score-box strong { font-size: 22px; font-family: ui-monospace, monospace; color: #fde047; }
+    .start-btn {
+      width: 100%;
+      padding: 13px 18px;
+      background: linear-gradient(90deg, #f59e0b, #d946ef, #0ea5e9);
+      border: 2px solid #fff;
+      color: #060814;
+      font-size: 14px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .start-btn:hover { filter: brightness(1.12); }
+
+    /* Fever Bar */
+    .fever-bar {
+      position: absolute;
+      bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: min(360px, 86vw);
+      background: rgba(6, 4, 18, 0.8);
+      border: 1px solid rgba(232, 121, 249, 0.55);
+      padding: 5px 8px;
+      pointer-events: none;
+    }
+    .fever-bar small { display: flex; justify-content: space-between; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: #f0abfc; margin-bottom: 3px; }
+    .fever-track { height: 7px; background: #0f172a; overflow: hidden; }
+    .fever-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #e879f9, #fde047); transition: width 0.1s; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="sky"></canvas>
+
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill"><small>Punkte</small><strong id="scoreEl">0</strong></div>
+        <div class="pill pink"><small>Combo</small><strong id="comboEl">x1</strong></div>
+        <div class="pill cyan"><small>Zeit</small><strong id="timeEl">60s</strong></div>
+      </div>
+      <div class="hud-group">
+        <div class="pill"><small>Bestwert</small><strong id="bestEl">0</strong></div>
+        <button type="button" class="mute-btn" id="muteBtn">🔊 Ton</button>
+      </div>
+    </div>
+
+    <div class="fever-bar">
+      <small><span id="feverLabel">2027 Mega-Show Leiste</span><span id="feverPct">0 %</span></small>
+      <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="tag">🎆 mich.io Silvester 2027 Event-Minigame</div>
+        <h1>Silvester <span>Sky-Show</span></h1>
+        <p id="overlayText">
+          Klicke oder tippe aufsteigende Raketen im goldenen Ring für <strong>PERFEKT (+300)</strong>,
+          baue eine <strong>x5 Combo</strong> auf und starte die <strong>2027 MEGA-SHOW</strong>!
+        </p>
+        <div class="score-grid">
+          <div class="score-box"><small>Letzte Show</small><strong id="lastScoreEl">0</strong></div>
+          <div class="score-box"><small>Rekord</small><strong id="recordScoreEl">0</strong></div>
+        </div>
+        <button type="button" class="start-btn" id="startBtn">🎆 Show starten (60s)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = 'silvester_sky_show_v1';
+    const canvas = document.getElementById('sky');
+    const ctx = canvas.getContext('2d');
+
+    let bestScore = 0;
+    try { bestScore = Math.max(0, Number(localStorage.getItem(SAVE_KEY) || 0)); } catch {}
+
+    let W = 900, H = 600;
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let muted = false;
+    let running = false;
+    let score = 0;
+    let combo = 0;
+    let timeLeft = 60;
+    let fever = 0;
+    let feverTimer = 0;
+    let rockets = [];
+    let particles = [];
+    let floaters = [];
+    let stars = Array.from({ length: 85 }, () => ({
+      x: Math.random(), y: Math.random() * 0.78,
+      r: 0.7 + Math.random() * 1.8, tw: Math.random() * 6.28,
+    }));
+    let buildings = [];
+    function genSkyline() {
+      buildings = [];
+      let x = 0;
+      while (x < 2200) {
+        const bw = 38 + Math.random() * 54;
+        const bh = 65 + Math.random() * 140;
+        buildings.push({ x, bw, bh, seed: Math.random() * 100 });
+        x += bw - 2;
+      }
+    }
+    genSkyline();
+
+    const COLORS = ['#fde047', '#e879f9', '#38bdf8', '#fb7185', '#4ade80', '#fb923c', '#ffffff'];
+
+    function playPop(freq, dur = 0.16, type = 'triangle') {
+      if (muted) return;
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.value = 0.06;
+        o.connect(g); g.connect(ac.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+        o.stop(ac.currentTime + dur);
+      } catch {}
+    }
+
+    function getMult() {
+      const base = Math.min(5, 1 + Math.floor(combo / 3));
+      return feverTimer > 0 ? base * 2 : base;
+    }
+
+    function spawnRocket() {
+      const x = 60 + Math.random() * (W - 120);
+      const targetY = 95 + Math.random() * (H * 0.42);
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const isGold = Math.random() < 0.18 || feverTimer > 0;
+      rockets.push({
+        x, y: H - 55, targetY,
+        vy: -(4.2 + Math.random() * 2.2 + (feverTimer > 0 ? 1.2 : 0)),
+        vx: (Math.random() - 0.5) * 1.1,
+        color: isGold ? '#fde047' : color,
+        r: isGold ? 18 : 15,
+        isGold,
+        alive: true,
+        trail: [],
+      });
+    }
+
+    function explode(x, y, color, count = 34) {
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.2;
+        const sp = 1.6 + Math.random() * 4.5;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 1.0, decay: 0.015 + Math.random() * 0.016,
+          color: i % 3 === 0 ? '#ffffff' : color,
+          r: 2 + Math.random() * 2.8,
+        });
+      }
+    }
+
+    function addFloater(x, y, text, color) {
+      floaters.push({ x, y, text, color, life: 1.0, vy: -1.6 });
+    }
+
+    function updateHud() {
+      document.getElementById('scoreEl').textContent = score.toLocaleString('de-DE');
+      document.getElementById('comboEl').textContent = `x${getMult()}${feverTimer > 0 ? ' 🔥' : ''}`;
+      document.getElementById('timeEl').textContent = `${Math.ceil(timeLeft)}s`;
+      document.getElementById('bestEl').textContent = bestScore.toLocaleString('de-DE');
+      document.getElementById('recordScoreEl').textContent = bestScore.toLocaleString('de-DE');
+      document.getElementById('feverPct').textContent = feverTimer > 0 ? 'MEGA-SHOW!' : `${Math.floor(fever)} %`;
+      document.getElementById('feverFill').style.width = `${feverTimer > 0 ? 100 : Math.min(100, fever)}%`;
+      document.getElementById('feverLabel').textContent = feverTimer > 0 ? `🔥 2027 MEGA-SHOW (${feverTimer.toFixed(1)}s)` : '2027 Mega-Show Leiste';
+    }
+
+    function endRound() {
+      running = false;
+      if (score > bestScore) {
+        bestScore = score;
+        try { localStorage.setItem(SAVE_KEY, String(bestScore)); } catch {}
+      }
+      document.getElementById('lastScoreEl').textContent = score.toLocaleString('de-DE');
+      document.getElementById('recordScoreEl').textContent = bestScore.toLocaleString('de-DE');
+      document.getElementById('overlayText').innerHTML =
+        `Runde beendet! Du hast <strong>${score.toLocaleString('de-DE')} Punkte</strong> in der Silvester Sky-Show geholt!`;
+      document.getElementById('startBtn').textContent = '🔁 Nochmal spielen';
+      document.getElementById('overlay').classList.remove('hidden');
+
+      if (score >= 1500) {
+        window.parent?.postMessage({
+          type: 'UNLOCK_ACHIEVEMENT',
+          achievementId: 'silvester_pyro_2027',
+          title: 'Silvester-Pyrotechniker',
+          description: '1.500+ Punkte in der Silvester Sky-Show 2027!',
+          icon: '🎆', rarity: 'gold', xp: 180,
+          gameSlug: 'silvester-sky-show', gameTitle: 'Silvester Sky-Show 2027',
+        }, '*');
+      }
+      if (score >= 5000) {
+        window.parent?.postMessage({
+          type: 'UNLOCK_ACHIEVEMENT',
+          achievementId: 'silvester_legend_2027',
+          title: '2027 Feuerwerks-Legende',
+          description: '5.000+ Punkte in der Silvester Sky-Show 2027!',
+          icon: '👑', rarity: 'platinum', xp: 350,
+          gameSlug: 'silvester-sky-show', gameTitle: 'Silvester Sky-Show 2027',
+        }, '*');
+      }
+      updateHud();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!running) return;
+      const r = canvas.getBoundingClientRect();
+      const mx = e.clientX - r.left;
+      const my = e.clientY - r.top;
+
+      let hit = null;
+      let bestDist = 78;
+      for (const rk of rockets) {
+        if (!rk.alive) continue;
+        const d = Math.hypot(mx - rk.x, my - rk.y);
+        if (d < bestDist) { bestDist = d; hit = rk; }
+      }
+
+      if (hit) {
+        hit.alive = false;
+        const apexDiff = Math.abs(hit.y - hit.targetY);
+        const isPerfect = apexDiff < 55;
+        const basePts = (isPerfect ? 300 : apexDiff < 120 ? 150 : 90) * (hit.isGold ? 2 : 1);
+        combo += 1;
+        const pts = basePts * getMult();
+        score += pts;
+        if (feverTimer <= 0) {
+          fever = Math.min(100, fever + (isPerfect ? 18 : 10));
+          if (fever >= 100) {
+            fever = 0; feverTimer = 8;
+            addFloater(W / 2, H * 0.3, '🔥 2027 MEGA-SHOW! x2', '#fde047');
+            playPop(880, 0.35, 'sawtooth');
+          }
+        }
+        explode(hit.x, hit.y, hit.color, hit.isGold ? 46 : 32);
+        addFloater(hit.x, hit.y - 18, `${isPerfect ? 'PERFEKT! ' : ''}+${pts}`, isPerfect ? '#fde047' : '#38bdf8');
+        playPop(isPerfect ? 740 : 520, 0.14, 'triangle');
+      } else {
+        // Small manual spark burst so every click feels rewarding
+        explode(mx, my, '#e879f9', 14);
+        score += 10;
+        addFloater(mx, my - 10, '+10', '#f0abfc');
+        playPop(340, 0.08, 'sine');
+      }
+      updateHud();
+    });
+
+    let spawnAcc = 0;
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      // Midnight Sky Gradient
+      const sg = ctx.createLinearGradient(0, 0, 0, H);
+      sg.addColorStop(0, feverTimer > 0 ? '#240b40' : '#060412');
+      sg.addColorStop(0.65, '#120a2c');
+      sg.addColorStop(1, '#1e1038');
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Stars
+      for (const s of stars) {
+        const a = 0.4 + 0.6 * Math.sin(ts * 0.002 + s.tw);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Giant pulsing 2027 Neon in sky
+      ctx.save();
+      ctx.font = `900 ${Math.min(120, W * 0.14)}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = feverTimer > 0 ? 'rgba(253,224,71,0.22)' : 'rgba(232,121,249,0.09)';
+      ctx.fillText('2027', W / 2, H * 0.4);
+      ctx.restore();
+
+      // Update game timers
+      if (running) {
+        timeLeft = Math.max(0, timeLeft - dt);
+        if (feverTimer > 0) feverTimer = Math.max(0, feverTimer - dt);
+        spawnAcc += dt;
+        const interval = feverTimer > 0 ? 0.34 : 0.72;
+        if (spawnAcc >= interval) {
+          spawnAcc = 0;
+          spawnRocket();
+        }
+        if (timeLeft <= 0) endRound();
+        updateHud();
+      } else if (Math.random() < 0.035) {
+        explode(80 + Math.random() * (W - 160), 80 + Math.random() * (H * 0.45), COLORS[Math.floor(Math.random() * COLORS.length)], 22);
+      }
+
+      // Rockets
+      rockets = rockets.filter((rk) => rk.alive);
+      for (const rk of rockets) {
+        rk.trail.push({ x: rk.x, y: rk.y });
+        if (rk.trail.length > 10) rk.trail.shift();
+        rk.x += rk.vx;
+        rk.y += rk.vy;
+
+        // Trail
+        for (let i = 0; i < rk.trail.length; i++) {
+          ctx.globalAlpha = (i / rk.trail.length) * 0.55;
+          ctx.fillStyle = rk.color;
+          ctx.beginPath(); ctx.arc(rk.trail[i].x, rk.trail[i].y, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Target Golden Timing Ring
+        const nearApex = Math.abs(rk.y - rk.targetY) < 55;
+        ctx.strokeStyle = nearApex ? '#fde047' : 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = nearApex ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.arc(rk.x, rk.y, nearApex ? 32 : 24, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rocket head
+        ctx.fillStyle = rk.color;
+        ctx.beginPath(); ctx.arc(rk.x, rk.y, 7, 0, Math.PI * 2); ctx.fill();
+
+        if (rk.y < rk.targetY - 65) {
+          rk.alive = false;
+          combo = 0;
+          explode(rk.x, rk.y, rk.color, 18);
+          addFloater(rk.x, rk.y, 'VERPASST', '#fb7185');
+        }
+      }
+
+      // Particles
+      particles = particles.filter((p) => p.life > 0.02);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= p.decay;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floaters
+      floaters = floaters.filter((f) => f.life > 0.02);
+      for (const f of floaters) {
+        f.y += f.vy; f.life -= 0.02;
+        ctx.globalAlpha = Math.max(0, f.life);
+        ctx.font = '900 18px ui-monospace, monospace';
+        ctx.fillStyle = f.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(f.text, f.x, f.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // City Skyline Foreground
+      for (const b of buildings) {
+        if (b.x > W) continue;
+        ctx.fillStyle = '#070514';
+        ctx.fillRect(b.x, H - b.bh, b.bw, b.bh);
+        ctx.fillStyle = 'rgba(253,224,71,0.45)';
+        for (let wy = H - b.bh + 10; wy < H - 18; wy += 16) {
+          for (let wx = b.x + 8; wx < b.x + b.bw - 10; wx += 14) {
+            if (((wx * 13 + wy * 7 + Math.floor(b.seed)) % 5) === 0) {
+              ctx.fillRect(wx, wy, 5, 7);
+            }
+          }
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      score = 0; combo = 0; timeLeft = 60; fever = 0; feverTimer = 0;
+      rockets = []; particles = []; floaters = [];
+      running = true;
+      document.getElementById('overlay').classList.add('hidden');
+      playPop(659, 0.16, 'triangle');
+      updateHud();
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      muted = !muted;
+      document.getElementById('muteBtn').textContent = muted ? '🔇 Stumm' : '🔊 Ton';
+    });
+
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

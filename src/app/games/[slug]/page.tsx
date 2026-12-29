@@ -18,12 +18,16 @@ export async function generateStaticParams() {
       if (res.ok) {
         const rows = (await res.json()) as { slug: string }[];
         if (Array.isArray(rows) && rows.length > 0) {
-          return rows.map((r) => ({ slug: r.slug }));
+          const list = rows.map((r) => ({ slug: r.slug }));
+          if (!list.some((r) => r.slug === 'silvester-sky-show')) {
+            list.push({ slug: 'silvester-sky-show' });
+          }
+          return list;
         }
       }
     } catch {}
   }
-  return [{ slug: 'mineblock' }];
+  return [{ slug: 'mineblock' }, { slug: 'silvester-sky-show' }];
 }
 
 export default async function GameDetailPage({ params }: GamePageProps) {
