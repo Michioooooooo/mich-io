@@ -47,8 +47,15 @@ import {
   triggerSmartBuildDownload,
 } from '@/lib/buildUrlHelper';
 import { updateMyPlayingPresence } from '@/lib/friendsStore';
+import {
+  DEFAULT_LOADER_CONFIG,
+  GameLoaderConfig,
+  fetchGameLoaderConfig,
+  getLocalLoaderConfig,
+} from '@/lib/loaderConfigStore';
 
 interface WebGamePlayerProps {
+  gameId?: string;
   fileId: string;
   fileUrl?: string;
   gameTitle: string;
@@ -87,6 +94,7 @@ const MIME_MAP: Record<string, string> = {
 };
 
 export default function WebGamePlayer({
+  gameId,
   fileId,
   fileUrl,
   gameTitle,
@@ -110,9 +118,32 @@ export default function WebGamePlayer({
   const [loadingGame, setLoadingGame] = useState(false);
   const [loadingProgressMsg, setLoadingProgressMsg] = useState('Entpacke Game-Archiv & initialisiere HTML5-Runtime');
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaderCfg, setLoaderCfg] = useState<GameLoaderConfig>(DEFAULT_LOADER_CONFIG);
+  const [tipIndex, setTipIndex] = useState(0);
   const blobUrlsRef = useRef<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const keyId = gameId || fileId.replace(/-dev$|-public$/, '');
+    if (!keyId) return;
+    setLoaderCfg(getLocalLoaderConfig(keyId));
+    try {
+      const sb = createClient();
+      fetchGameLoaderConfig(sb, keyId).then((cfg) => setLoaderCfg(cfg));
+    } catch {}
+    const onCfg = () => setLoaderCfg(getLocalLoaderConfig(keyId));
+    window.addEventListener('mich-loader-config-updated', onCfg);
+    return () => window.removeEventListener('mich-loader-config-updated', onCfg);
+  }, [gameId, fileId]);
+
+  useEffect(() => {
+    if (!loadingGame || !loaderCfg.enabled || loaderCfg.tips.length <= 1) return;
+    const t = window.setInterval(() => {
+      setTipIndex((prev) => (prev + 1) % loaderCfg.tips.length);
+    }, 3200);
+    return () => window.clearInterval(t);
+  }, [loadingGame, loaderCfg.enabled, loaderCfg.tips.length]);
 
   useEffect(() => {
     const syncCrt = () => setCrtUnlocked(hasCrtFilterUnlocked());
@@ -834,116 +865,140 @@ export default function WebGamePlayer({
               </div>
             </div>
           ) : loadingGame ? (
-            <div className="relative w-full h-full min-h-[420px] flex items-center justify-center overflow-hidden bg-[#060a12] p-6">
-              {/* Blurred Cover Backdrop */}
-              {coverUrl && (
-                <img
-                  src={coverUrl}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-30"
-                />
-              )}
-              {/* Dark Vignette + Subtle Cyber Grid */}
-              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(15,23,42,0.35)_0%,rgba(5,9,18,0.92)_75%)]" />
-              <div
-                className="pointer-events-none absolute inset-0 opacity-20"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
-                  backgroundSize: '32px 32px',
-                }}
-              />
-              {/* Pulsing Accent Aura */}
-              <div
-                className="pointer-events-none absolute w-[420px] h-[420px] rounded-full blur-[110px] opacity-25 animate-pulse"
-                style={{ backgroundColor: accentColor }}
-              />
-
-              {/* Floating Glass Launch Card */}
-              <div className="relative z-10 w-full max-w-md rounded-2xl bg-[#0b1220]/85 backdrop-blur-xl border border-white/15 p-7 shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col items-center text-center gap-5">
-                {/* Dual-Ring Loader + Game Thumbnail */}
-                <div className="relative w-24 h-24 flex items-center justify-center">
-                  <div
-                    className="absolute inset-0 rounded-full border-2 border-transparent animate-spin"
-                    style={{
-                      borderTopColor: accentColor,
-                      borderRightColor: `${accentColor}66`,
-                      animationDuration: '1.15s',
-                    }}
-                  />
-                  <div
-                    className="absolute inset-2 rounded-full border-2 border-transparent animate-spin"
-                    style={{
-                      borderBottomColor: '#ffffffcc',
-                      borderLeftColor: 'rgba(255,255,255,0.2)',
-                      animationDirection: 'reverse',
-                      animationDuration: '1.8s',
-                    }}
-                  />
-                  <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#121c2e] border border-white/20 flex items-center justify-center shadow-lg">
-                    {coverUrl ? (
-                      <img src={coverUrl} alt={gameTitle} className="w-full h-full object-cover" />
-                    ) : (
-                      <Gamepad2 className="w-7 h-7" style={{ color: accentColor }} />
-                    )}
-                  </div>
-                </div>
-
-                {/* Title & Status */}
-                <div className="space-y-1.5 w-full">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-black uppercase tracking-[0.16em] text-zinc-200">
-                    <span
-                      className="w-1.5 h-1.5 rounded-full animate-pulse"
-                      style={{ backgroundColor: accentColor }}
+            (() => {
+              const effAccent = loaderCfg.enabled && loaderCfg.accentColor ? loaderCfg.accentColor : accentColor;
+              const effBg = loaderCfg.enabled && loaderCfg.bgImageUrl ? loaderCfg.bgImageUrl : coverUrl;
+              const effGrid = loaderCfg.enabled ? loaderCfg.showCyberGrid : true;
+              const effSub =
+                loaderCfg.enabled && loaderCfg.subtitle
+                  ? loaderCfg.subtitle
+                  : loadingProgressMsg || 'Initialisiere Cloud-Sandbox...';
+              const activeTip =
+                loaderCfg.enabled && loaderCfg.tips.length > 0
+                  ? loaderCfg.tips[tipIndex % loaderCfg.tips.length]
+                  : null;
+              return (
+                <div className="relative w-full h-full min-h-[420px] flex items-center justify-center overflow-hidden bg-[#060a12] p-6">
+                  {/* Blurred Cover Backdrop */}
+                  {effBg && (
+                    <img
+                      src={effBg}
+                      alt=""
+                      className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-30"
                     />
-                    <span>Cloud HTML5</span>
-                    {version && <span className="text-zinc-400 font-mono">· {version}</span>}
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate">
-                    {gameTitle}
-                  </h3>
-                  <p className="text-xs font-medium text-zinc-300 min-h-[18px]">
-                    {loadingProgressMsg || 'Initialisiere Cloud-Sandbox...'}
-                  </p>
-                </div>
-
-                {/* Animated Progress Bar */}
-                <div className="w-full space-y-2">
-                  <div className="relative w-full h-2.5 rounded-full bg-black/60 border border-white/10 overflow-hidden">
+                  )}
+                  {/* Dark Vignette + Subtle Cyber Grid */}
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(15,23,42,0.35)_0%,rgba(5,9,18,0.92)_75%)]" />
+                  {effGrid && (
                     <div
-                      className="h-full w-3/4 rounded-full animate-pulse"
+                      className="pointer-events-none absolute inset-0 opacity-20"
                       style={{
-                        background: `linear-gradient(90deg, ${accentColor}99 0%, ${accentColor} 60%, #ffffff 100%)`,
-                        boxShadow: `0 0 18px ${accentColor}aa`,
+                        backgroundImage:
+                          'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                        backgroundSize: '32px 32px',
                       }}
                     />
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
-                    <span className="inline-flex items-center justify-center gap-1 text-emerald-300">
-                      <Zap className="w-3 h-3" /> Archiv
-                    </span>
-                    <span className="inline-flex items-center justify-center gap-1 text-white animate-pulse">
-                      <Cpu className="w-3 h-3" style={{ color: accentColor }} /> Sandbox
-                    </span>
-                    <span className="inline-flex items-center justify-center gap-1">
-                      <Sparkles className="w-3 h-3" /> Launch
-                    </span>
-                  </div>
-                </div>
+                  )}
+                  {/* Pulsing Accent Aura */}
+                  <div
+                    className="pointer-events-none absolute w-[420px] h-[420px] rounded-full blur-[110px] opacity-25 animate-pulse"
+                    style={{ backgroundColor: effAccent }}
+                  />
 
-                {/* Mini Badges */}
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[10px] font-semibold text-zinc-300">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10">
-                    <ShieldCheck className="w-3 h-3 text-purple-300" />
-                    Sichere Sandbox
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10">
-                    <Trophy className="w-3 h-3 text-amber-300" />
-                    Trophäen &amp; XP
-                  </span>
+                  {/* Floating Glass Launch Card */}
+                  <div className="relative z-10 w-full max-w-md rounded-2xl bg-[#0b1220]/85 backdrop-blur-xl border border-white/15 p-7 shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col items-center text-center gap-5">
+                    {/* Dual-Ring Loader + Game Thumbnail */}
+                    <div className="relative w-24 h-24 flex items-center justify-center">
+                      <div
+                        className="absolute inset-0 rounded-full border-2 border-transparent animate-spin"
+                        style={{
+                          borderTopColor: effAccent,
+                          borderRightColor: `${effAccent}66`,
+                          animationDuration: '1.15s',
+                        }}
+                      />
+                      <div
+                        className="absolute inset-2 rounded-full border-2 border-transparent animate-spin"
+                        style={{
+                          borderBottomColor: '#ffffffcc',
+                          borderLeftColor: 'rgba(255,255,255,0.2)',
+                          animationDirection: 'reverse',
+                          animationDuration: '1.8s',
+                        }}
+                      />
+                      <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#121c2e] border border-white/20 flex items-center justify-center shadow-lg">
+                        {coverUrl ? (
+                          <img src={coverUrl} alt={gameTitle} className="w-full h-full object-cover" />
+                        ) : (
+                          <Gamepad2 className="w-7 h-7" style={{ color: effAccent }} />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Title & Status */}
+                    <div className="space-y-1.5 w-full">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-black uppercase tracking-[0.16em] text-zinc-200">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full animate-pulse"
+                          style={{ backgroundColor: effAccent }}
+                        />
+                        <span>Cloud HTML5</span>
+                        {version && <span className="text-zinc-400 font-mono">· {version}</span>}
+                      </div>
+                      <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight truncate">
+                        {gameTitle}
+                      </h3>
+                      <p className="text-xs font-medium text-zinc-300 min-h-[18px]">
+                        {effSub}
+                      </p>
+                    </div>
+
+                    {/* Animated Progress Bar */}
+                    <div className="w-full space-y-2">
+                      <div className="relative w-full h-2.5 rounded-full bg-black/60 border border-white/10 overflow-hidden">
+                        <div
+                          className="h-full w-3/4 rounded-full animate-pulse"
+                          style={{
+                            background: `linear-gradient(90deg, ${effAccent}99 0%, ${effAccent} 60%, #ffffff 100%)`,
+                            boxShadow: `0 0 18px ${effAccent}aa`,
+                          }}
+                        />
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400">
+                        <span className="inline-flex items-center justify-center gap-1 text-emerald-300">
+                          <Zap className="w-3 h-3" /> Archiv
+                        </span>
+                        <span className="inline-flex items-center justify-center gap-1 text-white animate-pulse">
+                          <Cpu className="w-3 h-3" style={{ color: effAccent }} /> Sandbox
+                        </span>
+                        <span className="inline-flex items-center justify-center gap-1">
+                          <Sparkles className="w-3 h-3" /> Launch
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Optional Custom Dev Tip */}
+                    {activeTip && (
+                      <div className="w-full px-3 py-2 rounded-xl bg-amber-400/10 border border-amber-300/35 text-[11px] font-semibold text-amber-200">
+                        💡 Tipp: {activeTip}
+                      </div>
+                    )}
+
+                    {/* Mini Badges */}
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[10px] font-semibold text-zinc-300">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10">
+                        <ShieldCheck className="w-3 h-3 text-purple-300" />
+                        Sichere Sandbox
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10">
+                        <Trophy className="w-3 h-3 text-amber-300" />
+                        Trophäen &amp; XP
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()
           ) : loadError ? (
             <div className="flex flex-col items-center justify-center gap-3 text-center p-8 max-w-md">
               <AlertTriangle className="w-9 h-9 text-amber-400" />

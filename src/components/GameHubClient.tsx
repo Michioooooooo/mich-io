@@ -1339,6 +1339,7 @@ export default function GameHubClient({
             </div>
           ) : (
             <WebGamePlayer
+              gameId={game.id}
               fileId={
                 selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
                   ? `${game.id}-dev`

@@ -102,6 +102,7 @@ import GameCurrencyEditor from '@/components/GameCurrencyEditor';
 import GamePatchNotesEditor from '@/components/GamePatchNotesEditor';
 import GameVipDiscountEditor from '@/components/GameVipDiscountEditor';
 import GameAgeRatingEditor from '@/components/GameAgeRatingEditor';
+import GameLoaderEditor from '@/components/GameLoaderEditor';
 import { recordBuildUpdate } from '@/lib/buildUpdateStore';
 import {
   getGameReleaseAt,
@@ -2210,6 +2211,13 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
             {/* TAB: DESIGN & UI */}
             <div className={activeTab === 'design' ? 'space-y-6' : 'hidden'}>
+              <GameLoaderEditor
+                supabase={supabase}
+                gameId={game.id}
+                gameTitle={title || game.title}
+                defaultAccentColor={accentColor}
+                defaultCoverUrl={coverPreview || game.cover_url}
+              />
         {/* SECTION 4: itch.io Theme Customizer & Studio */}
         <div id="sec-theme" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
