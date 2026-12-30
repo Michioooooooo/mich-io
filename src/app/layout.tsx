@@ -12,6 +12,7 @@ import TimRefundPopup from '@/components/TimRefundPopup';
 import GlobalGift75kPopup from '@/components/GlobalGift75kPopup';
 import GlobalGift100kExclusivePopup from '@/components/GlobalGift100kExclusivePopup';
 import TimAdminNullpunktGiftPopup from '@/components/TimAdminNullpunktGiftPopup';
+import ShutdownFarewellScreen from '@/components/ShutdownFarewellScreen';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -54,18 +55,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-[#1b2838] text-[#c7d5e0] selection:bg-[#66c0f4] selection:text-[#0e141b]">
-        <OneTimeNewsRedirect />
-        <TimRefundPopup />
-        <GlobalGift75kPopup />
-        <GlobalGift100kExclusivePopup />
-        <TimAdminNullpunktGiftPopup />
-        <SmoothScrollProvider />
-        <MaintenanceGate />
-        <AutoModerationMonitor />
-        <Navbar />
-        <TrophyToast />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <ShutdownFarewellScreen />
       </body>
     </html>
   );
