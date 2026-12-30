@@ -103,6 +103,7 @@ import GamePatchNotesEditor from '@/components/GamePatchNotesEditor';
 import GameVipDiscountEditor from '@/components/GameVipDiscountEditor';
 import GameAgeRatingEditor from '@/components/GameAgeRatingEditor';
 import GameLoaderEditor from '@/components/GameLoaderEditor';
+import GamePlaytestEditor from '@/components/GamePlaytestEditor';
 import { recordBuildUpdate } from '@/lib/buildUpdateStore';
 import {
   getGameReleaseAt,
@@ -2035,6 +2036,9 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
             </div>
           </div>
         </div>
+
+        {/* Playtest-ZIP (Community-Testversion) */}
+        <GamePlaytestEditor supabase={supabase} gameId={game.id} />
 
         {/* Live-Spieler & Ingame-Bots JS-SDK */}
         <div className="bg-[#181826] border border-emerald-400/25 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">

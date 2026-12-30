@@ -161,6 +161,12 @@ import {
   GameDevBuildConfig,
 } from '@/lib/devBuildStore';
 import {
+  fetchGamePlaytestBuildConfig,
+  isPlaytestBuildUnlocked,
+  unlockPlaytestBuildWithPassword,
+  GamePlaytestBuildConfig,
+} from '@/lib/playtestBuildStore';
+import {
   fetchGameWebsiteConfig,
   GameWebsiteConfig,
 } from '@/lib/gameWebsiteStore';
@@ -198,7 +204,11 @@ export default function GameHubClient({
     liveBots: 0,
   });
   const [devBuildConfig, setDevBuildConfig] = useState<GameDevBuildConfig | null>(null);
-  const [selectedBuildChannel, setSelectedBuildChannel] = useState<'public' | 'dev'>('public');
+  const [playtestConfig, setPlaytestConfig] = useState<GamePlaytestBuildConfig | null>(null);
+  const [playtestUnlocked, setPlaytestUnlocked] = useState(false);
+  const [playtestPwInput, setPlaytestPwInput] = useState('');
+  const [playtestPwError, setPlaytestPwError] = useState<string | null>(null);
+  const [selectedBuildChannel, setSelectedBuildChannel] = useState<'public' | 'playtest' | 'dev'>('public');
   const [devBuildUnlocked, setDevBuildUnlocked] = useState(false);
   const [devPasswordInput, setDevPasswordInput] = useState('');
   const [devPasswordError, setDevPasswordError] = useState<string | null>(null);
@@ -426,6 +436,10 @@ export default function GameHubClient({
     setDevBuildUnlocked(isDevBuildUnlocked(game.id));
     fetchGameDevBuildConfig(game.id).then((cfg) => {
       if (cfg) setDevBuildConfig(cfg);
+    });
+    setPlaytestUnlocked(isPlaytestBuildUnlocked(game.id));
+    fetchGamePlaytestBuildConfig(game.id).then((cfg) => {
+      if (cfg) setPlaytestConfig(cfg);
     });
     fetchFreeWeekend(createClient(), game.id).then((fw) => setFreeWeekendConfig(fw));
     fetchGameMaintLiveMeta(supabase, game.id).then(setMaintLiveMeta);
@@ -1236,9 +1250,9 @@ export default function GameHubClient({
             </div>
           </div>
         </div>
-      ) : (webPlayableFile || (devBuildConfig?.enabled && devBuildConfig.devZipUrl)) && (!maintEval.isDowntimeActive || isOwner) ? (
+      ) : (webPlayableFile || (playtestConfig?.enabled && playtestConfig.zipUrl) || (devBuildConfig?.enabled && devBuildConfig.devZipUrl)) && (!maintEval.isDowntimeActive || isOwner) ? (
         <div className="space-y-3">
-          {devBuildConfig?.enabled && devBuildConfig.devZipUrl && (
+          {((playtestConfig?.enabled && playtestConfig.zipUrl) || (devBuildConfig?.enabled && devBuildConfig.devZipUrl)) && (
             <div className="rounded-2xl bg-[#12121e]/95 border border-purple-400/30 p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 {webPlayableFile && (
@@ -1247,6 +1261,7 @@ export default function GameHubClient({
                     onClick={() => {
                       setSelectedBuildChannel('public');
                       setDevPasswordError(null);
+                      setPlaytestPwError(null);
                     }}
                     className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                       selectedBuildChannel === 'public'
@@ -1258,20 +1273,41 @@ export default function GameHubClient({
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedBuildChannel('dev');
-                    setDevPasswordError(null);
-                  }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                    selectedBuildChannel === 'dev'
-                      ? 'bg-purple-500 text-white shadow'
-                      : 'bg-purple-500/15 border border-purple-400/30 text-purple-200 hover:bg-purple-500/25'
-                  }`}
-                >
-                  🔒 Dev-ZIP ({devBuildConfig.version || 'dev'})
-                </button>
+                {playtestConfig?.enabled && playtestConfig.zipUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedBuildChannel('playtest');
+                      setDevPasswordError(null);
+                      setPlaytestPwError(null);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      selectedBuildChannel === 'playtest'
+                        ? 'bg-teal-500 text-[#041417] shadow'
+                        : 'bg-teal-500/15 border border-teal-400/35 text-teal-200 hover:bg-teal-500/25'
+                    }`}
+                  >
+                    🧪 Playtest-ZIP ({playtestConfig.version || 'playtest'})
+                  </button>
+                )}
+
+                {devBuildConfig?.enabled && devBuildConfig.devZipUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedBuildChannel('dev');
+                      setDevPasswordError(null);
+                      setPlaytestPwError(null);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                      selectedBuildChannel === 'dev'
+                        ? 'bg-purple-500 text-white shadow'
+                        : 'bg-purple-500/15 border border-purple-400/30 text-purple-200 hover:bg-purple-500/25'
+                    }`}
+                  >
+                    🔒 Dev-ZIP ({devBuildConfig.version || 'dev'})
+                  </button>
+                )}
               </div>
 
               {selectedBuildChannel === 'dev' && (devBuildUnlocked || isOwner) && (
@@ -1279,10 +1315,90 @@ export default function GameHubClient({
                   🔓 Dev-Build freigeschaltet — bereit für Run!
                 </span>
               )}
+              {selectedBuildChannel === 'playtest' && (
+                <span className="text-[11px] font-black text-teal-200 bg-teal-500/15 border border-teal-400/35 px-3 py-1 rounded-full">
+                  🧪 Community-Playtest aktiv
+                </span>
+              )}
             </div>
           )}
 
-          {selectedBuildChannel === 'dev' &&
+          {selectedBuildChannel === 'playtest' &&
+            playtestConfig?.enabled &&
+            (playtestConfig.notes || playtestConfig.feedbackUrl) && (
+              <div className="rounded-2xl bg-teal-950/35 border border-teal-400/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="text-teal-100">
+                  <strong className="text-teal-300">🧪 Test-Fokus:</strong>{' '}
+                  {playtestConfig.notes || 'Bitte teste diese Vorab-Version und melde Bugs!'}
+                </div>
+                {playtestConfig.feedbackUrl && (
+                  <a
+                    href={playtestConfig.feedbackUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 px-3.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-[#041417] font-black uppercase text-[10px]"
+                  >
+                    Feedback senden ↗
+                  </a>
+                )}
+              </div>
+            )}
+
+          {selectedBuildChannel === 'playtest' &&
+          playtestConfig?.enabled &&
+          playtestConfig.zipUrl &&
+          playtestConfig.requirePassword &&
+          !playtestUnlocked &&
+          !isOwner ? (
+            <div className="rounded-3xl bg-[#0e1f22] border border-teal-400/35 p-8 sm:p-12 text-center space-y-5 shadow-2xl">
+              <div className="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400/35 text-teal-300 flex items-center justify-center mx-auto">
+                <Key className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-xl sm:text-2xl font-black text-white">
+                  🧪 Passwort für Playtest-ZIP eingeben
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-300 max-w-md mx-auto">
+                  Dieser geschlossene Playtest ist passwortgeschützt. Gib deinen Tester-Code ein, um zu starten.
+                </p>
+              </div>
+              {playtestPwError && (
+                <p className="text-xs font-bold text-red-300">{playtestPwError}</p>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const ok = unlockPlaytestBuildWithPassword(
+                    game.id,
+                    playtestConfig.password,
+                    playtestPwInput
+                  );
+                  if (ok) {
+                    setPlaytestUnlocked(true);
+                    setPlaytestPwError(null);
+                    setPlaytestPwInput('');
+                  } else {
+                    setPlaytestPwError('Falsches Passwort für den Playtest-Build.');
+                  }
+                }}
+                className="flex flex-col sm:flex-row items-center justify-center gap-2.5 max-w-md mx-auto"
+              >
+                <input
+                  type="password"
+                  value={playtestPwInput}
+                  onChange={(e) => setPlaytestPwInput(e.target.value)}
+                  placeholder="Playtest-Passwort eingeben..."
+                  className="w-full bg-[#071113] border border-teal-400/35 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-teal-400"
+                />
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-[#041417] font-black text-xs whitespace-nowrap cursor-pointer"
+                >
+                  🔓 Freischalten &amp; Testen
+                </button>
+              </form>
+            </div>
+          ) : selectedBuildChannel === 'dev' &&
           devBuildConfig?.enabled &&
           devBuildConfig.devZipUrl &&
           !devBuildUnlocked &&
@@ -1341,14 +1457,18 @@ export default function GameHubClient({
             <WebGamePlayer
               gameId={game.id}
               fileId={
-                selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
+                selectedBuildChannel === 'playtest' && playtestConfig?.zipUrl
+                  ? `${game.id}-playtest`
+                  : selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
                   ? `${game.id}-dev`
                   : webPlayableFile?.id || `${game.id}-public`
               }
               fileUrl={
-                selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
+                selectedBuildChannel === 'playtest' && playtestConfig?.zipUrl
+                  ? playtestConfig.zipUrl
+                  : selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
                   ? devBuildConfig.devZipUrl
-                  : webPlayableFile?.file_url || devBuildConfig?.devZipUrl
+                  : webPlayableFile?.file_url || playtestConfig?.zipUrl || devBuildConfig?.devZipUrl
               }
               gameTitle={game.title}
               gameSlug={game.slug}
@@ -1356,7 +1476,9 @@ export default function GameHubClient({
               coverUrl={game.cover_url}
               tagline={game.tagline}
               version={
-                selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
+                selectedBuildChannel === 'playtest' && playtestConfig?.zipUrl
+                  ? `PLAYTEST · ${playtestConfig.version || 'playtest'}`
+                  : selectedBuildChannel === 'dev' && devBuildConfig?.devZipUrl
                   ? `DEV · ${devBuildConfig.version || 'dev'}`
                   : webPlayableFile?.version
               }
