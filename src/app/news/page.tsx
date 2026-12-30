@@ -51,6 +51,25 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const NEWS_POSTS: NewsPost[] = [
   {
+    id: 'playtest-zip-channel-live-2026-12-30',
+    date: '30. Dezember 2026 · NEU FÜR ENTWICKLER',
+    badge: '🧪 PLAYTEST-ZIP · LIVE',
+    badgeColor: 'bg-gradient-to-r from-teal-400 to-cyan-300 text-black border-teal-200',
+    title:
+      'NEU im Dev Studio 3.0: Playtest-ZIP (3. Build-Kanal) neben Public & Dev-ZIP!',
+    summary:
+      'Entwickler auf mich.io können ab sofort neben der öffentlichen ZIP und der internen Dev-ZIP eine eigene 🧪 Playtest-ZIP hochladen — perfekt für Vorab-Updates, Community-Tests und schnelles Feedback vor dem Release!',
+    highlights: [
+      '🧪 3 Build-Kanäle auf jeder Spieleseite: Spieler wechseln direkt über dem Player zwischen 🌍 Öffentliche ZIP, 🧪 Playtest-ZIP und 🔒 Dev-ZIP.',
+      '📝 Test-Fokus & Feedback-Link: Beschreibe genau, was getestet werden soll (z. B. neues Kampfsystem, FPS, Bugs), und verlinke optional direkt dein Discord oder Feedback-Formular.',
+      '🔐 Offen oder geschützt: Wähle frei zwischen offenem Community-Playtest oder optionalem Passwortschutz für geschlossene Tester-Gruppen.',
+      '📦 Bis zu 500 MB: Unterstützt direkte .zip-Uploads über Dev Studio 3.0 → „Builds & SDK“ oder externe Download-URLs.',
+    ],
+    ctaLabel: '🛠️ Jetzt im Dev Studio testen',
+    ctaHref: '/dashboard',
+    icon: 'redesign',
+  },
+  {
     id: 'mineblock-x-michio-wave-3-announcement',
     date: '28. Dezember 2026 · OFFIZIELL ANGEKÜNDIGT',
     badge: '⛏️ MINEBLOCK × MICH.IO · WELLE 3',
