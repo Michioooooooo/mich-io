@@ -40,10 +40,6 @@ import {
 } from '@/lib/profileStatusStore';
 import { Profile, Game } from '@/types/database';
 import {
-  fetchCreatorFollowState,
-  toggleCreatorFollow,
-} from '@/lib/followStore';
-import {
   getFriendshipBetween,
   respondFriendRequest,
   sendFriendRequest,
@@ -73,9 +69,6 @@ export default function CreatorProfileClient({ username }: { username: string })
   const [games, setGames] = useState<Game[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [followerCount, setFollowerCount] = useState(0);
-  const [togglingFollow, setTogglingFollow] = useState(false);
   const [friendship, setFriendship] = useState<FriendshipRecord | null>(null);
   const [togglingFriend, setTogglingFriend] = useState(false);
 
@@ -158,15 +151,12 @@ export default function CreatorProfileClient({ username }: { username: string })
         setViewerId(uid);
         setIsOwner(Boolean(uid && uid === typedProfile.id));
 
-        const [followState, friendRec, gbEntries, pStatus, bankRec] = await Promise.all([
-          fetchCreatorFollowState(supabase, typedProfile.id, uid),
+        const [friendRec, gbEntries, pStatus, bankRec] = await Promise.all([
           getFriendshipBetween(supabase, uid, typedProfile.id),
           fetchGuestbookEntries(supabase, typedProfile.id),
           fetchProfileStatus(supabase, typedProfile.id),
           fetchPublicBankCardByProfile(supabase, typedProfile.id),
         ]);
-        setIsFollowing(followState.isFollowing);
-        setFollowerCount(followState.followerCount);
         setFriendship(friendRec);
         setGuestbook(gbEntries);
         setProfileStatus(pStatus);
@@ -191,19 +181,6 @@ export default function CreatorProfileClient({ username }: { username: string })
     }
     load();
   }, [decodedUsername]);
-
-  const handleToggleFollow = async () => {
-    if (!profile || isOwner || togglingFollow) return;
-    setTogglingFollow(true);
-    try {
-      const supabase = createClient();
-      const next = await toggleCreatorFollow(supabase, profile.id, viewerId);
-      setIsFollowing(next.isFollowing);
-      setFollowerCount(next.followerCount);
-    } finally {
-      setTogglingFollow(false);
-    }
-  };
 
   const handleFriendAction = async () => {
     if (!profile || !viewerId || isOwner || togglingFriend) return;
@@ -546,18 +523,12 @@ export default function CreatorProfileClient({ username }: { username: string })
                   </Link>
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      disabled={togglingFollow}
-                      onClick={handleToggleFollow}
-                      className={`flex-1 py-2 px-3 text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 ${
-                        isFollowing
-                          ? 'bg-[#2a475e] hover:bg-red-900/60 text-white'
-                          : 'bg-[#5c7e10] hover:bg-[#75a114] text-white'
-                      }`}
+                    <Link
+                      href={`/tv?channel=${encodeURIComponent(profile.username.toLowerCase())}`}
+                      className="flex-1 py-2 px-3 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold text-center inline-flex items-center justify-center gap-1.5"
                     >
-                      <span>{isFollowing ? 'Gefolgt ✓' : 'Folgen'}</span>
-                    </button>
+                      <span>📺 TV-Kanal</span>
+                    </Link>
 
                     {viewerId && !isOfficialMichTeam(profile.username) && (
                       <button
@@ -946,7 +917,7 @@ export default function CreatorProfileClient({ username }: { username: string })
                 { label: 'Spiele', count: games.length, href: '/library' },
                 { label: 'Trophäen', count: `${achStats.unlockedCount}/${achStats.totalAchievements}`, href: '/replay' },
                 { label: 'Season 1 Pass', count: `Lv.${passTier}`, href: '/pass' },
-                { label: 'Follower', count: followerCount, href: `/creator/${profile.username}` },
+                { label: 'mich.io TV', count: '→', href: `/tv?channel=${encodeURIComponent(profile.username.toLowerCase())}` },
                 { label: 'Kommentare', count: guestbook.length, href: `/creator/${profile.username}` },
               ].map((row) => (
                 <Link

@@ -131,3 +131,74 @@ export function toggleLocalTrailerLike(id: string): boolean {
   }
   return !has;
 }
+
+const SUBS_SETTINGS_KEY = 'mich_tv_subscribers_v1';
+const SUBS_LOCAL_KEY = 'mich_tv_subscribers_local_v1';
+
+export type TvSubscribersMap = Record<string, string[]>;
+
+function getLocalSubsMap(): TvSubscribersMap {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(SUBS_LOCAL_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' ? (obj as TvSubscribersMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function fetchTvSubscribers(supabase: any): Promise<TvSubscribersMap> {
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', SUBS_SETTINGS_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === 'object') {
+      const map = data.value as TvSubscribersMap;
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(SUBS_LOCAL_KEY, JSON.stringify(map));
+        } catch {}
+      }
+      return map;
+    }
+  } catch {}
+  return getLocalSubsMap();
+}
+
+export async function toggleTvSubscribe(
+  supabase: any,
+  channelUsername: string,
+  subscriberId: string
+): Promise<{ subscribed: boolean; count: number; map: TvSubscribersMap }> {
+  const key = channelUsername.replace(/^@+/, '').trim().toLowerCase();
+  const map = { ...(await fetchTvSubscribers(supabase)) };
+  const list = Array.isArray(map[key]) ? [...map[key]] : [];
+  const idx = list.indexOf(subscriberId);
+  let subscribed = false;
+  if (idx >= 0) {
+    list.splice(idx, 1);
+  } else {
+    list.push(subscriberId);
+    subscribed = true;
+  }
+  map[key] = list;
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(SUBS_LOCAL_KEY, JSON.stringify(map));
+    } catch {}
+  }
+  try {
+    await supabase.from('platform_settings').upsert(
+      {
+        key: SUBS_SETTINGS_KEY,
+        value: map,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+  } catch {}
+  return { subscribed, count: list.length, map };
+}

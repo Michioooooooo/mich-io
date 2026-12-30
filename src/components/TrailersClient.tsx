@@ -7,22 +7,32 @@ import {
   GameTrailer,
   TRAILER_CATEGORIES,
   TrailerCategory,
+  TvSubscribersMap,
   fetchAllTrailers,
+  fetchTvSubscribers,
   getLikedTrailerIds,
   getYouTubeEmbedUrl,
   saveAllTrailers,
   toggleLocalTrailerLike,
+  toggleTvSubscribe,
 } from '@/lib/trailersStore';
-import { sanitizeStorageFileName } from '@/lib/buildUrlHelper';
+import {
+  fetchZipBufferSmart,
+  isChunkedBuildUrl,
+  uploadBuildFileSmart,
+} from '@/lib/buildUrlHelper';
 import { isOfficialMichTeam } from '@/lib/officialAccounts';
 import { unlockAchievement } from '@/lib/achievementsStore';
 import {
   ArrowLeft,
+  Bell,
+  BellRing,
   Check,
   Eye,
   FolderOpen,
   Gamepad2,
   Heart,
+  Loader2,
   MessageSquare,
   Play,
   Plus,
@@ -41,7 +51,7 @@ interface SimpleGame {
   cover_url?: string | null;
 }
 
-const MAX_VIDEO_BYTES = 45 * 1024 * 1024; // 45 MB direct upload
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024; // 500 MB (automatic chunked upload above 45 MB)
 
 export default function TrailersClient() {
   const supabase = useMemo(() => createClient(), []);
@@ -55,6 +65,12 @@ export default function TrailersClient() {
   const [catFilter, setCatFilter] = useState<TrailerCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<'new' | 'views' | 'likes'>('new');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeChannel, setActiveChannel] = useState<string | null>(null);
+  const [subsMap, setSubsMap] = useState<TvSubscribersMap>({});
+  const [togglingSub, setTogglingSub] = useState(false);
+  const [resolvedVideoUrl, setResolvedVideoUrl] = useState<string | null>(null);
+  const [loadingChunkedVideo, setLoadingChunkedVideo] = useState(false);
+  const [chunkedMsg, setChunkedMsg] = useState('');
   const [commentText, setCommentText] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -82,7 +98,7 @@ export default function TrailersClient() {
     setLikedIds(getLikedTrailerIds());
     (async () => {
       try {
-        const [{ data: auth }, { data: gamesData }, list] = await Promise.all([
+        const [{ data: auth }, { data: gamesData }, list, subs] = await Promise.all([
           supabase.auth.getUser(),
           supabase
             .from('games')
@@ -90,6 +106,7 @@ export default function TrailersClient() {
             .eq('is_published', true)
             .order('created_at', { ascending: false }),
           fetchAllTrailers(supabase),
+          fetchTvSubscribers(supabase),
         ]);
         if (auth?.user) {
           setUserId(auth.user.id);
@@ -107,10 +124,13 @@ export default function TrailersClient() {
         }
         setGames((gamesData || []) as SimpleGame[]);
         setTrailers(list);
+        setSubsMap(subs);
 
         if (typeof window !== 'undefined') {
           const sp = new URLSearchParams(window.location.search);
           const v = sp.get('v');
+          const ch = sp.get('channel');
+          if (ch) setActiveChannel(ch.replace(/^@+/, '').toLowerCase());
           if (v && list.some((t) => t.id === v)) setActiveId(v);
         }
       } finally {
@@ -120,6 +140,65 @@ export default function TrailersClient() {
   }, [supabase]);
 
   const activeTrailer = trailers.find((t) => t.id === activeId) || null;
+
+  // Assemble chunked video (>45 MB) into a playable Blob URL when selected
+  useEffect(() => {
+    let createdBlob: string | null = null;
+    let cancelled = false;
+    if (!activeTrailer || activeTrailer.videoSource === 'youtube') {
+      setResolvedVideoUrl(null);
+      setLoadingChunkedVideo(false);
+      return;
+    }
+    if (!isChunkedBuildUrl(activeTrailer.videoUrl)) {
+      setResolvedVideoUrl(activeTrailer.videoUrl);
+      setLoadingChunkedVideo(false);
+      return;
+    }
+    setLoadingChunkedVideo(true);
+    setChunkedMsg('Lade HD-Video in Teilen...');
+    fetchZipBufferSmart(activeTrailer.videoUrl, (msg) => {
+      if (!cancelled) setChunkedMsg(msg);
+    })
+      .then(({ buffer }) => {
+        if (cancelled) return;
+        const mime = activeTrailer.videoUrl.toLowerCase().includes('.webm') ? 'video/webm' : 'video/mp4';
+        createdBlob = URL.createObjectURL(new Blob([buffer], { type: mime }));
+        setResolvedVideoUrl(createdBlob);
+      })
+      .catch(() => {
+        if (!cancelled) notify('err', 'HD-Video konnte nicht geladen werden.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingChunkedVideo(false);
+      });
+    return () => {
+      cancelled = true;
+      if (createdBlob) {
+        try {
+          URL.revokeObjectURL(createdBlob);
+        } catch {}
+      }
+    };
+  }, [activeTrailer?.id, activeTrailer?.videoUrl, activeTrailer?.videoSource]);
+
+  const handleToggleSub = async (channelName: string) => {
+    if (!userId) {
+      notify('err', 'Bitte melde dich an, um Kanäle zu abonnieren!');
+      return;
+    }
+    setTogglingSub(true);
+    const res = await toggleTvSubscribe(supabase, channelName, userId);
+    setSubsMap(res.map);
+    setTogglingSub(false);
+    notify('ok', res.subscribed ? `🔔 @${channelName} abonniert!` : `Abo von @${channelName} beendet.`);
+  };
+
+  const getSubInfo = (chName: string) => {
+    const key = chName.replace(/^@+/, '').trim().toLowerCase();
+    const list = subsMap[key] || [];
+    return { count: list.length, subscribed: Boolean(userId && list.includes(userId)) };
+  };
 
   const openVideo = async (t: GameTrailer) => {
     setActiveId(t.id);
@@ -191,20 +270,15 @@ export default function TrailersClient() {
 
       if (uVideoFile) {
         if (uVideoFile.size > MAX_VIDEO_BYTES) {
-          throw new Error('Die Videodatei ist größer als 45 MB. Nutze bitte einen YouTube-Link oder komprimiere das Video.');
+          throw new Error('Die Videodatei ist größer als 500 MB. Nutze bitte einen YouTube-Link oder komprimiere das Video.');
         }
-        setUProgress(`Lade ${uVideoFile.name} hoch...`);
-        const safeName = sanitizeStorageFileName(uVideoFile.name);
-        const path = `trailers/${userId}/${Date.now()}-${safeName}`;
-        const { error: upErr } = await supabase.storage
-          .from('game-builds')
-          .upload(path, uVideoFile, {
-            upsert: false,
-            contentType: uVideoFile.type || 'video/mp4',
-          });
-        if (upErr) throw upErr;
-        const { data: pub } = supabase.storage.from('game-builds').getPublicUrl(path);
-        finalVideoUrl = pub.publicUrl;
+        finalVideoUrl = await uploadBuildFileSmart(
+          supabase,
+          'game-builds',
+          `trailers/${userId}`,
+          uVideoFile,
+          (msg) => setUProgress(msg)
+        );
         videoSource = 'upload';
       } else if (getYouTubeEmbedUrl(finalVideoUrl)) {
         videoSource = 'youtube';
@@ -311,6 +385,7 @@ export default function TrailersClient() {
   };
 
   const filtered = trailers
+    .filter((t) => (!activeChannel ? true : t.creatorUsername.toLowerCase() === activeChannel))
     .filter((t) => (catFilter === 'all' ? true : t.category === catFilter))
     .filter((t) => {
       const q = search.trim().toLowerCase();
@@ -375,6 +450,61 @@ export default function TrailersClient() {
           </div>
         </header>
 
+        {/* ACTIVE CHANNEL BANNER */}
+        {activeChannel && (() => {
+          const chTrailers = trailers.filter((t) => t.creatorUsername.toLowerCase() === activeChannel);
+          const chViews = chTrailers.reduce((sum, t) => sum + (t.views || 0), 0);
+          const sub = getSubInfo(activeChannel);
+          const displayHandle = chTrailers[0]?.creatorUsername || activeChannel;
+          return (
+            <section className="bg-gradient-to-r from-[#1a0c24] via-[#11192a] to-[#0d2030] border-2 border-rose-400/60 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-2xl">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-purple-600 border-2 border-white/40 flex items-center justify-center text-2xl font-black text-white shrink-0">
+                  {displayHandle.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-2xl font-black text-white truncate">@{displayHandle}</h2>
+                    {isOfficialMichTeam(displayHandle) && (
+                      <span className="px-2 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[10px] font-black uppercase">
+                        ✓ mich.io Team
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs text-[#cbd5e1] font-mono">
+                    <span><strong className="text-white">{sub.count}</strong> Abonnent{sub.count === 1 ? '' : 'en'}</span>
+                    <span>· <strong className="text-white">{chTrailers.length}</strong> Video{chTrailers.length === 1 ? '' : 's'}</span>
+                    <span>· <strong className="text-white">{chViews.toLocaleString('de-DE')}</strong> Aufrufe</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={togglingSub}
+                  onClick={() => handleToggleSub(displayHandle)}
+                  className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                    sub.subscribed
+                      ? 'bg-white/15 border border-white/30 text-white hover:bg-white/25'
+                      : 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg'
+                  }`}
+                >
+                  {sub.subscribed ? <BellRing className="w-4 h-4 text-amber-300" /> : <Bell className="w-4 h-4" />}
+                  <span>{sub.subscribed ? 'Abonniert ✓' : 'Abonnieren'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveChannel(null)}
+                  className="px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-bold text-[#cbd5e1] cursor-pointer"
+                >
+                  Alle Kanäle
+                </button>
+              </div>
+            </section>
+          );
+        })()}
+
         {/* ACTIVE WATCH VIEW */}
         {activeTrailer && (
           <section className="bg-[#111722] border border-[#2a475e] overflow-hidden shadow-2xl">
@@ -404,9 +534,14 @@ export default function TrailersClient() {
                       allow="autoplay; fullscreen; picture-in-picture"
                       allowFullScreen
                     />
+                  ) : loadingChunkedVideo ? (
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-xs text-[#cbd5e1]">
+                      <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
+                      <span>{chunkedMsg || 'Lade HD-Video...'}</span>
+                    </div>
                   ) : (
                     <video
-                      src={activeTrailer.videoUrl}
+                      src={resolvedVideoUrl || activeTrailer.videoUrl}
                       poster={activeTrailer.thumbnailUrl || undefined}
                       controls
                       autoPlay
@@ -423,17 +558,34 @@ export default function TrailersClient() {
                         {activeTrailer.title}
                       </h2>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[#94a3b8]">
-                        <Link
-                          href={`/creator/${encodeURIComponent(activeTrailer.creatorUsername.toLowerCase())}`}
-                          className="font-bold text-white hover:text-[#66c0f4]"
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveChannel(activeTrailer.creatorUsername.toLowerCase());
+                            setActiveId(null);
+                          }}
+                          className="font-bold text-white hover:text-rose-300 cursor-pointer"
                         >
                           @{activeTrailer.creatorUsername}
-                        </Link>
+                        </button>
                         {isOfficialMichTeam(activeTrailer.creatorUsername) && (
                           <span className="px-1.5 py-0.5 bg-[#66c0f4]/20 border border-[#66c0f4] text-[#66c0f4] text-[9px] font-black uppercase">
                             ✓ mich.io Team
                           </span>
                         )}
+                        <span>· {getSubInfo(activeTrailer.creatorUsername).count} Abo(s)</span>
+                        <button
+                          type="button"
+                          disabled={togglingSub}
+                          onClick={() => handleToggleSub(activeTrailer.creatorUsername)}
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase cursor-pointer inline-flex items-center gap-1 ${
+                            getSubInfo(activeTrailer.creatorUsername).subscribed
+                              ? 'bg-white/15 text-white border border-white/25'
+                              : 'bg-rose-600 hover:bg-rose-500 text-white'
+                          }`}
+                        >
+                          {getSubInfo(activeTrailer.creatorUsername).subscribed ? 'Abonniert ✓' : '🔔 Abonnieren'}
+                        </button>
                         <span>· {new Date(activeTrailer.createdAt).toLocaleDateString('de-DE')}</span>
                       </div>
                     </div>
@@ -653,7 +805,16 @@ export default function TrailersClient() {
                         {t.title}
                       </h3>
                       <div className="text-[11px] text-[#94a3b8] mt-1 flex flex-wrap items-center gap-1.5">
-                        <span>@{t.creatorUsername}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveChannel(t.creatorUsername.toLowerCase());
+                          }}
+                          className="hover:text-rose-300 font-semibold cursor-pointer"
+                        >
+                          @{t.creatorUsername}
+                        </button>
                         {t.gameTitle && (
                           <span className="text-[#66c0f4] font-semibold truncate">
                             · 🎮 {t.gameTitle}
@@ -716,7 +877,7 @@ export default function TrailersClient() {
                 {/* VIDEO FILE PICKER */}
                 <div className="space-y-2">
                   <label className="block text-[10px] font-bold uppercase text-[#94a3b8]">
-                    Videodatei durchsuchen (.mp4 / .webm · max. 45 MB)
+                    Videodatei durchsuchen (.mp4 / .webm · bis 500 MB!)
                   </label>
                   <input
                     ref={videoInputRef}
