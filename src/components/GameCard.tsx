@@ -4,6 +4,14 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AgeRatingBadge from '@/components/AgeRatingBadge';
 import { AgeRatingKey, getLocalGameAgeRating } from '@/lib/ageRatingStore';
+import {
+  DEFAULT_GAME_CARD_STYLE,
+  GameCardStyle,
+  fetchGameCardStyle,
+  getCardStyleCss,
+  getLocalGameCardStyle,
+} from '@/lib/gameCardStyleStore';
+import { createClient } from '@/lib/supabase/client';
 import { Game } from '@/types/database';
 import { Monitor, Apple, Terminal, Globe, Tag, CheckCircle2, Wrench, Rocket, Ban, AlertTriangle, Key, Clock, Crown } from 'lucide-react';
 import { isGameBoosted } from '@/lib/coinsStore';
@@ -47,6 +55,7 @@ export default function GameCard({ game }: GameCardProps) {
   const [isFreeWeekend, setIsFreeWeekend] = useState(false);
   const [extraUpdatedAt, setExtraUpdatedAt] = useState<string | null>(null);
   const [extraVersion, setExtraVersion] = useState<string | null>(null);
+  const [customCardStyle, setCustomCardStyle] = useState<GameCardStyle>(DEFAULT_GAME_CARD_STYLE);
   const [featureFlags, setFeatureFlags] = useState({
     dlcs: 0,
     mods: 0,
@@ -72,6 +81,12 @@ export default function GameCard({ game }: GameCardProps) {
       );
     };
     checkBoost();
+    setCustomCardStyle(getLocalGameCardStyle(game.id));
+    try {
+      fetchGameCardStyle(createClient(), game.id).then((st) => setCustomCardStyle(st));
+    } catch {}
+    const onCardStyle = () => setCustomCardStyle(getLocalGameCardStyle(game.id));
+    window.addEventListener('mich-card-style-updated', onCardStyle);
 
     try {
       const localStatus = localStorage.getItem(`mich_game_dev_status_${game.id}`);
@@ -118,6 +133,7 @@ export default function GameCard({ game }: GameCardProps) {
       window.removeEventListener('mich-coins-updated', checkBoost);
       window.removeEventListener('mich-release-updated', checkBoost);
       window.removeEventListener('mich-premium-updated', checkBoost);
+    window.removeEventListener('mich-card-style-updated', onCardStyle);
     };
   }, [game.slug, game.id, game.is_beta_locked, game.beta_keys]);
 
@@ -172,16 +188,21 @@ export default function GameCard({ game }: GameCardProps) {
   const isMichBankExclusive = game.slug === 'michbank-tycoon';
   const isSilvesterExclusive =
     game.slug === 'silvester-sky-show' || game.slug === 'silvester-sky-show-2027';
+  const hasCustomStyle = !isMichBankExclusive && !isSilvesterExclusive && customCardStyle.enabled;
+  const customCss = hasCustomStyle ? getCardStyleCss(customCardStyle) : null;
 
   return (
     <Link
       href={`/games/${game.slug}`}
-      className={`group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 ${
+      style={customCss?.inlineStyle}
+      className={`group flex flex-col overflow-hidden transition-all duration-300 ${
         isMichBankExclusive
-          ? 'bg-gradient-to-b from-[#0f2438] via-[#101c28] to-[#1a1506] border border-amber-300/85 hover:border-[#66c0f4] rounded-md shadow-[0_0_32px_rgba(251,191,36,0.28),0_0_16px_rgba(102,192,244,0.22)]'
+          ? 'hover:-translate-y-1 bg-gradient-to-b from-[#0f2438] via-[#101c28] to-[#1a1506] border border-amber-300/85 hover:border-[#66c0f4] rounded-md shadow-[0_0_32px_rgba(251,191,36,0.28),0_0_16px_rgba(102,192,244,0.22)]'
           : isSilvesterExclusive
-          ? 'bg-gradient-to-b from-[#1e0a3c] via-[#0e1028] to-[#261605] border border-fuchsia-400/85 hover:border-amber-300 rounded-md shadow-[0_0_34px_rgba(232,121,249,0.28),0_0_18px_rgba(251,191,36,0.22)]'
-          : 'xmas-snow-cap bg-[#12121e]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/55 rounded-3xl hover:shadow-[0_14px_40px_rgba(250,92,92,0.14)]'
+          ? 'hover:-translate-y-1 bg-gradient-to-b from-[#1e0a3c] via-[#0e1028] to-[#261605] border border-fuchsia-400/85 hover:border-amber-300 rounded-md shadow-[0_0_34px_rgba(232,121,249,0.28),0_0_18px_rgba(251,191,36,0.22)]'
+          : customCss
+          ? customCss.className
+          : 'hover:-translate-y-1 xmas-snow-cap bg-[#12121e]/95 backdrop-blur-sm border border-white/10 hover:border-[#fa5c5c]/55 rounded-3xl hover:shadow-[0_14px_40px_rgba(250,92,92,0.14)]'
       }`}
     >
       {/* Cover Image */}
@@ -234,6 +255,17 @@ export default function GameCard({ game }: GameCardProps) {
 
         {/* Badges Overlay */}
         <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1.5">
+          {hasCustomStyle && customCardStyle.badgeText.trim() && (
+            <span
+              className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow"
+              style={{
+                backgroundColor: customCardStyle.badgeBg,
+                color: customCardStyle.badgeTextColor,
+              }}
+            >
+              {customCardStyle.badgeText}
+            </span>
+          )}
           {game.is_banned ? (
             <span className="bg-red-600 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow flex items-center gap-1 backdrop-blur-sm">
               <Ban className="w-3 h-3" />
@@ -342,6 +374,7 @@ export default function GameCard({ game }: GameCardProps) {
         <div>
           <div className="flex items-center gap-1.5">
             <h3
+              style={hasCustomStyle ? { color: customCardStyle.titleColor } : undefined}
               className={`font-extrabold text-base transition-colors line-clamp-1 ${
                 isMichBankExclusive
                   ? 'text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-cyan-300'

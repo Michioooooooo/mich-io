@@ -103,6 +103,7 @@ import GamePatchNotesEditor from '@/components/GamePatchNotesEditor';
 import GameVipDiscountEditor from '@/components/GameVipDiscountEditor';
 import GameAgeRatingEditor from '@/components/GameAgeRatingEditor';
 import GameLoaderEditor from '@/components/GameLoaderEditor';
+import GameCardStyleEditor from '@/components/GameCardStyleEditor';
 import GamePlaytestEditor from '@/components/GamePlaytestEditor';
 import { recordBuildUpdate } from '@/lib/buildUpdateStore';
 import {
@@ -2221,6 +2222,13 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 gameTitle={title || game.title}
                 defaultAccentColor={accentColor}
                 defaultCoverUrl={coverPreview || game.cover_url}
+              />
+              <GameCardStyleEditor
+                supabase={supabase}
+                gameId={game.id}
+                gameTitle={title || game.title}
+                gameGenre={genre}
+                coverUrl={coverPreview || game.cover_url}
               />
         {/* SECTION 4: itch.io Theme Customizer & Studio */}
         <div id="sec-theme" className="scroll-mt-36 bg-[#181826] border border-white/10 rounded-3xl p-6 sm:p-8 space-y-8 shadow-xl">
