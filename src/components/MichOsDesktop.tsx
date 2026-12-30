@@ -55,17 +55,26 @@ interface OsAppDef {
 }
 
 const OS_APPS: OsAppDef[] = [
-  { id: 'launcher', title: 'Spiele-Launcher', icon: '🎮', desc: 'Alle mich.io Games direkt starten', desktop: true, defaultW: 760, defaultH: 520, nativeKind: 'launcher' },
+  { id: 'store', title: 'mich.io Store', icon: '🛍️', desc: 'Kompletter Indie-Game-Store', desktop: true, defaultW: 1020, defaultH: 650, routePath: '/store/' },
+  { id: 'launcher', title: 'Spiele-Launcher', icon: '🎮', desc: 'Alle mich.io Games direkt starten', desktop: true, defaultW: 780, defaultH: 540, nativeKind: 'launcher' },
   { id: 'tycoon', title: 'MichBank Tycoon 2D', icon: '🏦', desc: 'Original 2D Bank-Tycoon zocken', desktop: true, defaultW: 940, defaultH: 620, routePath: '/michbank-tycoon-game.html' },
   { id: 'sky', title: 'Silvester Sky-Show', icon: '🎆', desc: '2027 Feuerwerks-Minigame', desktop: true, defaultW: 860, defaultH: 580, routePath: '/silvester-sky-show-game.html' },
-  { id: 'tv', title: 'mich.io TV', icon: '🎬', desc: 'Trailer & Gameplay schauen', desktop: true, defaultW: 920, defaultH: 600, routePath: '/tv/' },
-  { id: 'bank', title: 'MichCoins-Bank', icon: '💳', desc: 'Tresor, VIP-Karten & Glücksrad', desktop: true, defaultW: 920, defaultH: 600, routePath: '/bank/' },
-  { id: 'shop', title: 'Punkte-Shop', icon: '🛒', desc: 'Cosmetics, Themes & Deals', desktop: true, defaultW: 940, defaultH: 600, routePath: '/shop/' },
+  { id: 'tv', title: 'mich.io TV', icon: '🎬', desc: 'Trailer & Gameplay schauen', desktop: true, defaultW: 940, defaultH: 610, routePath: '/tv/' },
+  { id: 'bank', title: 'MichCoins-Bank', icon: '💳', desc: 'Tresor, VIP-Karten & Glücksrad', desktop: true, defaultW: 940, defaultH: 610, routePath: '/bank/' },
+  { id: 'shop', title: 'Punkte-Shop', icon: '🛒', desc: 'Cosmetics, Themes & Deals', desktop: true, defaultW: 960, defaultH: 610, routePath: '/shop/' },
+  { id: 'locker', title: 'Mein Spind', icon: '🎒', desc: 'Cosmetics & Rahmen ausrüsten', desktop: true, defaultW: 900, defaultH: 580, routePath: '/locker/' },
+  { id: 'sites', title: 'mich.io Sites', icon: '🌐', desc: 'Eigenes Webhosting-Portal', desktop: true, defaultW: 940, defaultH: 610, routePath: '/sites/' },
+  { id: 'dashboard', title: 'Dev-Studio', icon: '🛠️', desc: 'Spiele verwalten & hochladen', desktop: true, defaultW: 980, defaultH: 640, routePath: '/dashboard/' },
   { id: 'terminal', title: 'MichTerminal', icon: '💻', desc: 'Echte Hacker- & System-Konsole', desktop: true, defaultW: 680, defaultH: 430, nativeKind: 'terminal' },
   { id: 'settings', title: 'OS-Einstellungen', icon: '⚙️', desc: 'Live-Wallpaper, Farben & Widgets', desktop: true, defaultW: 660, defaultH: 500, nativeKind: 'settings' },
-  { id: 'store', title: 'mich.io Store', icon: '🛍️', desc: 'Kompletter Indie-Game-Store', defaultW: 980, defaultH: 640, routePath: '/' },
-  { id: 'locker', title: 'Mein Spind', icon: '🎒', desc: 'Cosmetics & Rahmen ausrüsten', defaultW: 900, defaultH: 580, routePath: '/locker/' },
-  { id: 'sites', title: 'mich.io Sites', icon: '🌐', desc: 'Eigenes Webhosting-Portal', defaultW: 940, defaultH: 600, routePath: '/sites/' },
+  { id: 'library', title: 'Bibliothek', icon: '📚', desc: 'Deine Spiele, Ordner & Spielzeit', defaultW: 940, defaultH: 610, routePath: '/library/' },
+  { id: 'pass', title: 'Season Pass', icon: '🎫', desc: '30 Stufen, Quests & XP', defaultW: 960, defaultH: 620, routePath: '/pass/' },
+  { id: 'news', title: 'News & Events', icon: '📰', desc: 'Updates, Events & Reaktionen', defaultW: 920, defaultH: 600, routePath: '/news/' },
+  { id: 'tournaments', title: 'Turniere & Cups', icon: '🏆', desc: 'Highscores & Preispools', defaultW: 920, defaultH: 600, routePath: '/tournaments/' },
+  { id: 'workshop', title: 'Workshop', icon: '🔧', desc: 'Mods, Maps & Skins', defaultW: 920, defaultH: 600, routePath: '/workshop/' },
+  { id: 'friends', title: 'Freunde & Gifts', icon: '🤝', desc: 'Freundesliste & Geschenke', defaultW: 900, defaultH: 580, routePath: '/friends/' },
+  { id: 'upload', title: 'Spiel hochladen', icon: '📤', desc: 'Neues Game veröffentlichen', defaultW: 920, defaultH: 620, routePath: '/dashboard/upload/' },
+  { id: 'auth', title: 'Konto / Login', icon: '🔑', desc: 'Anmelden oder Registrieren', defaultW: 540, defaultH: 600, routePath: '/auth/' },
   { id: 'notes', title: 'Notizblock', icon: '📝', desc: 'Schnelle Notizen (Auto-Save)', defaultW: 520, defaultH: 400, nativeKind: 'notes' },
 ];
 
@@ -579,20 +588,27 @@ export default function MichOsDesktop() {
         {/* EMPTY DESKTOP WELCOME HINT */}
         {windows.length === 0 && (
           <div className="pointer-events-none fixed inset-x-0 bottom-20 flex justify-center px-4">
-            <div className="pointer-events-auto rounded-2xl bg-[#09111f]/75 backdrop-blur-xl border border-white/15 px-5 py-3 flex flex-wrap items-center justify-center gap-3 shadow-2xl text-xs">
+            <div className="pointer-events-auto rounded-2xl bg-[#09111f]/80 backdrop-blur-xl border border-white/15 px-5 py-3 flex flex-wrap items-center justify-center gap-2.5 shadow-2xl text-xs">
               <span className="text-[#cbd5e1]">
-                Klicke links auf eine App — oder starte direkt mehrere Fenster gleichzeitig:
+                Willkommen in <strong className="text-white">mich.io OS</strong> — starte direkt im Fenster:
               </span>
+              <button
+                type="button"
+                onClick={() => openApp('store')}
+                style={{ backgroundColor: accentColor }}
+                className="px-3.5 py-1.5 rounded-lg text-[#050a14] font-black text-[11px] uppercase cursor-pointer"
+              >
+                🛍️ Store öffnen
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   openApp('tycoon');
                   setTimeout(() => openApp('terminal'), 80);
                 }}
-                style={{ backgroundColor: accentColor }}
-                className="px-3 py-1.5 rounded-lg text-[#050a14] font-black text-[11px] uppercase cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-[11px] uppercase cursor-pointer"
               >
-                ⚡ Tycoon + Terminal starten
+                ⚡ Tycoon + Terminal
               </button>
             </div>
           </div>
@@ -929,10 +945,10 @@ export default function MichOsDesktop() {
               </div>
             </div>
             <Link
-              href="/"
-              className="px-3 py-1.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-[10px] font-black uppercase inline-flex items-center gap-1 shrink-0"
+              href="/store"
+              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-black uppercase inline-flex items-center gap-1 shrink-0"
             >
-              <Power className="w-3 h-3" /> Beenden
+              <Power className="w-3 h-3" /> Klassik-Ansicht
             </Link>
           </div>
 
@@ -1084,12 +1100,12 @@ export default function MichOsDesktop() {
           </div>
 
           <Link
-            href="/"
-            className="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-rose-600 text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
-            title="Zurück zu mich.io"
+            href="/store"
+            className="h-8 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+            title="Klassischer Store (ohne OS)"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Store</span>
+            <span className="hidden md:inline">Klassik</span>
           </Link>
         </div>
       </footer>

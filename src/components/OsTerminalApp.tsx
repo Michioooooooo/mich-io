@@ -156,7 +156,11 @@ export default function OsTerminalApp({
     }
 
     if (cmd === 'open') {
-      const valid = ['store', 'bank', 'tv', 'shop', 'locker', 'sites', 'tycoon', 'sky', 'notes', 'settings', 'launcher'];
+      const valid = [
+        'store', 'bank', 'tv', 'shop', 'locker', 'sites', 'tycoon', 'sky',
+        'notes', 'settings', 'launcher', 'library', 'pass', 'news',
+        'tournaments', 'workshop', 'friends', 'dashboard', 'upload', 'auth',
+      ];
       const target = arg.toLowerCase();
       if (valid.includes(target)) {
         onOpenApp(target);

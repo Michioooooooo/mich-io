@@ -45,7 +45,6 @@ import { isPremiumUser } from '@/lib/premiumStore';
 const GENRE_LINKS = ['Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
 
 const MORE_PLAY_LINKS = [
-  { href: '/os', icon: '🖥️', title: 'mich.io OS', desc: 'Multi-Window Gaming-Desktop im Browser' },
   { href: '/tv', icon: '🎬', title: 'mich.io TV (Trailer)', desc: 'Game-Trailer hochladen & ansehen' },
   { href: '/locker', icon: '🎒', title: 'Mein Spind', desc: 'Cosmetics ausrüsten & Vorschau' },
   { href: '/bank', icon: '🏦', title: 'MichCoins-Bank', desc: 'Tresor & +300 % Flash (60 Min)' },
@@ -218,9 +217,9 @@ export default function Navbar() {
     const q = searchQuery.trim();
     setIsMobileMenuOpen(false);
     if (q) {
-      router.push(`/?q=${encodeURIComponent(q)}`);
+      router.push(`/store?q=${encodeURIComponent(q)}`);
     } else {
-      router.push('/');
+      router.push('/store');
     }
   };
 
@@ -258,7 +257,7 @@ export default function Navbar() {
           {/* CENTER: Clean Primary Nav (Steam Style) */}
           <nav className="hidden lg:flex items-center gap-1">
             {[
-              { href: '/', label: 'Store', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
+              { href: '/store', label: 'Store', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
               { href: '/library', label: 'Bibliothek', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
               { href: '/shop', label: 'Punkte-Shop', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
               { href: '/pass', label: 'Season Pass', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
