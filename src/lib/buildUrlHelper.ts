@@ -1,6 +1,6 @@
-export const SINGLE_UPLOAD_MAX_BYTES = 15 * 1024 * 1024; // 15 MB Direkt-Upload (schont Supabase Free Traffic)
-export const CHUNK_SIZE_BYTES = 15 * 1024 * 1024;
-export const MAX_BUILD_UPLOAD_BYTES = 15 * 1024 * 1024; // Große Builds (>15 MB) über GitHub Releases / externe URL verlinken
+export const SINGLE_UPLOAD_MAX_BYTES = 45 * 1024 * 1024; // 45 MB (sicher unter Supabase 50 MB Limit)
+export const CHUNK_SIZE_BYTES = 35 * 1024 * 1024; // 35 MB pro Teil-Datei
+export const MAX_BUILD_UPLOAD_BYTES = 250 * 1024 * 1024; // Bis 250 MB direkt über Supabase Storage
 
 export interface ChunkedBuildManifest {
   type: 'mich_chunked_zip';
@@ -81,7 +81,7 @@ export async function uploadBuildFileSmart(
 ): Promise<string> {
   if (file.size > MAX_BUILD_UPLOAD_BYTES) {
     throw new Error(
-      `Die Datei ist mit ${(file.size / (1024 * 1024)).toFixed(1)} MB größer als das Direkt-Upload-Limit von 15 MB (Supabase Traffic-Schutz). Lade große Builds bitte kostenlos auf GitHub Releases hoch und trage hier die Direkt-URL ein.`
+      `Die Datei ist mit ${(file.size / (1024 * 1024)).toFixed(1)} MB größer als das Limit von 250 MB. Nutze dafür bitte einen externen Download-Link.`
     );
   }
 

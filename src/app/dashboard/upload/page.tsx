@@ -836,7 +836,7 @@ export default function UploadGamePage() {
                         : 'bg-[#0e0e18] text-zinc-400 border border-white/10'
                     }`}
                   >
-                    Direkt-Upload (bis 500 MB)
+                    Direkt-Upload (bis 250 MB)
                   </button>
                   <button
                     type="button"

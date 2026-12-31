@@ -1622,7 +1622,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
 
                       <div className="sm:col-span-9 space-y-1">
                         <label className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                          Oder neue Datei / ZIP direkt hochladen (bis 500 MB)
+                          Oder neue Datei / ZIP direkt hochladen (bis 250 MB)
                         </label>
                         <div className="flex items-center gap-2 flex-wrap">
                           <input
@@ -1781,7 +1781,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
                 >
                   Direkter Datei-Upload (.zip)
                   <span className="block text-[10px] text-zinc-400 font-normal mt-0.5">
-                    Bis 500 MB direkt im Browser spielbar (ab 45 MB Auto-Split)
+                    Bis 250 MB direkt im Browser spielbar (ab 45 MB Auto-Split)
                   </span>
                 </button>
               </div>
@@ -1822,7 +1822,7 @@ export default function EditGamePage({ idOverride }: { idOverride?: string } = {
               ) : (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
-                    ZIP-Datei auswählen (bis 500 MB)
+                    ZIP-Datei auswählen (bis 250 MB)
                   </label>
                   <input
                     type="file"
