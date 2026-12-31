@@ -51,7 +51,7 @@ interface SimpleGame {
   cover_url?: string | null;
 }
 
-const MAX_VIDEO_BYTES = 500 * 1024 * 1024; // 500 MB (automatic chunked upload above 45 MB)
+const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // 15 MB Direkt-Upload (schont Supabase Free Traffic; größere Videos per YouTube-Link!)
 
 export default function TrailersClient() {
   const supabase = useMemo(() => createClient(), []);
@@ -270,7 +270,7 @@ export default function TrailersClient() {
 
       if (uVideoFile) {
         if (uVideoFile.size > MAX_VIDEO_BYTES) {
-          throw new Error('Die Videodatei ist größer als 500 MB. Nutze bitte einen YouTube-Link oder komprimiere das Video.');
+          throw new Error('Die Videodatei ist größer als 15 MB (Supabase Traffic-Schutz). Nutze für größere HD-Trailer bitte einen YouTube-Link oder eine externe MP4-URL!');
         }
         finalVideoUrl = await uploadBuildFileSmart(
           supabase,
@@ -877,7 +877,7 @@ export default function TrailersClient() {
                 {/* VIDEO FILE PICKER */}
                 <div className="space-y-2">
                   <label className="block text-[10px] font-bold uppercase text-[#94a3b8]">
-                    Videodatei durchsuchen (.mp4 / .webm · bis 500 MB!)
+                    Videodatei durchsuchen (.mp4 / .webm · bis 15 MB, größer per YouTube-Link)
                   </label>
                   <input
                     ref={videoInputRef}

@@ -78,10 +78,8 @@ function GameSlugClientInner({ slug }: { slug: string }) {
       } catch {}
     };
 
-    const intervalId = setInterval(refreshLiveStatus, 30_000);
     window.addEventListener('mich-auto-check-updated', refreshLiveStatus);
     return () => {
-      clearInterval(intervalId);
       window.removeEventListener('mich-auto-check-updated', refreshLiveStatus);
     };
   }, [slug]);
