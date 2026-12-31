@@ -13,6 +13,7 @@ import { setDemoFileOverride } from '@/lib/demoUpgradeStore';
 import { LIVE_PLAYERS_JS_SNIPPET } from '@/lib/publicAnalyticsStore';
 import {
   detectExternalFileHoster,
+  getItchIoInfo,
   normalizeExternalBuildUrl,
   uploadBuildFileSmart,
 } from '@/lib/buildUrlHelper';
@@ -100,7 +101,7 @@ export default function UploadGamePage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [buildFile, setBuildFile] = useState<File | null>(null);
-  const [buildSourceType, setBuildSourceType] = useState<'upload' | 'url'>('upload');
+  const [buildSourceType, setBuildSourceType] = useState<'upload' | 'itch' | 'url'>('upload');
   const [externalBuildUrl, setExternalBuildUrl] = useState('');
   const [externalBuildName, setExternalBuildName] = useState('');
   const [buildPlatform, setBuildPlatform] = useState<'windows' | 'mac' | 'linux' | 'web'>('windows');
@@ -235,16 +236,16 @@ export default function UploadGamePage() {
       min_price: pricingType === 'free' ? 0 : parseFloat(minPrice) || 0,
       is_published: true,
       files:
-        buildSourceType === 'url' && externalBuildUrl
+        (buildSourceType === 'url' || buildSourceType === 'itch') && externalBuildUrl
           ? [
               {
                 id: 'preview',
                 game_id: 'preview',
-                display_name: externalBuildName || 'Build',
-                file_url: externalBuildUrl,
+                display_name: externalBuildName || (buildSourceType === 'itch' ? `${title} (itch.io)` : 'Build'),
+                file_url: normalizeExternalBuildUrl(externalBuildUrl),
                 file_size: 0,
-                platform: buildPlatform,
-                is_web_playable: buildPlatform === 'web',
+                platform: buildSourceType === 'itch' ? 'web' : buildPlatform,
+                is_web_playable: buildSourceType === 'itch' || buildPlatform === 'web',
                 version: buildVersion,
                 created_at: new Date().toISOString(),
               },
@@ -322,7 +323,7 @@ export default function UploadGamePage() {
       }
 
       let uploadedBuildUrl = null;
-      if (buildSourceType === 'url') {
+      if (buildSourceType === 'url' || buildSourceType === 'itch') {
         if (externalBuildUrl) uploadedBuildUrl = normalizeExternalBuildUrl(externalBuildUrl);
       } else if (buildFile) {
         uploadedBuildUrl = await uploadBuildFileSmart(
@@ -373,24 +374,30 @@ export default function UploadGamePage() {
 
       if (uploadedBuildUrl && gameData) {
         setStatusMessage('Registriere Build-Datei...');
+        const isItchLink = buildSourceType === 'itch' || getItchIoInfo(uploadedBuildUrl).isItch;
         const displayNameToSave =
-          buildSourceType === 'url'
+          buildSourceType === 'itch'
+            ? externalBuildName.trim() || `${title} (itch.io)`
+            : buildSourceType === 'url'
             ? externalBuildName || `${title} Package`
             : buildFile?.name || `${title} Build`;
-        const sizeToSave = buildSourceType === 'url' ? 0 : buildFile?.size || 0;
+        const sizeToSave = buildSourceType === 'upload' ? buildFile?.size || 0 : 0;
         const finalDisplayName =
           isDemoBuild && !/^\[DEMO\]/i.test(displayNameToSave)
             ? `[DEMO] ${displayNameToSave}`
             : displayNameToSave;
 
-        const hoster = buildSourceType === 'url' ? detectExternalFileHoster(uploadedBuildUrl) : null;
+        const hoster =
+          buildSourceType === 'url' && !isItchLink
+            ? detectExternalFileHoster(uploadedBuildUrl)
+            : null;
         const baseFilePayload = {
           game_id: gameData.id,
           display_name: finalDisplayName,
           file_url: uploadedBuildUrl,
           file_size: sizeToSave,
-          platform: buildPlatform,
-          is_web_playable: hoster ? false : buildPlatform === 'web',
+          platform: isItchLink ? 'web' : buildPlatform,
+          is_web_playable: isItchLink ? true : hoster ? false : buildPlatform === 'web',
           version: buildVersion,
         };
 
@@ -826,7 +833,7 @@ export default function UploadGamePage() {
                   <span>3. Spiel-Datei / Build (ZIP / EXE / HTML5)</span>
                 </h2>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setBuildSourceType('upload')}
@@ -837,6 +844,20 @@ export default function UploadGamePage() {
                     }`}
                   >
                     Direkt-Upload (bis 250 MB)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBuildSourceType('itch');
+                      setBuildPlatform('web');
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                      buildSourceType === 'itch'
+                        ? 'bg-[#fa5c5c] text-white shadow ring-2 ring-[#fa5c5c]/40'
+                        : 'bg-[#0e0e18] text-zinc-300 border border-[#fa5c5c]/30 hover:border-[#fa5c5c]/60'
+                    }`}
+                  >
+                    🎮 itch.io Link
                   </button>
                   <button
                     type="button"
@@ -926,6 +947,63 @@ export default function UploadGamePage() {
                       className="block w-full text-sm text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#fa5c5c]/15 file:text-[#fa5c5c] hover:file:bg-[#fa5c5c]/25 cursor-pointer"
                     />
                   </div>
+                ) : buildSourceType === 'itch' ? (
+                  <div className="space-y-3 p-4 rounded-2xl bg-[#fa5c5c]/10 border border-[#fa5c5c]/30">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[#ff9b9b] mb-1.5">
+                        itch.io Game-Link oder Embed-Code *
+                      </label>
+                      <input
+                        type="text"
+                        required={buildSourceType === 'itch'}
+                        value={externalBuildUrl}
+                        onChange={(e) => setExternalBuildUrl(e.target.value)}
+                        placeholder='https://deinname.itch.io/spiel oder <iframe src="https://itch.io/embed-upload/..."></iframe>'
+                        className="w-full bg-[#0e0e18] border border-[#fa5c5c]/40 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#fa5c5c]"
+                      />
+                      {(() => {
+                        const info = getItchIoInfo(externalBuildUrl);
+                        if (!externalBuildUrl.trim()) {
+                          return (
+                            <p className="text-[11px] text-zinc-300 mt-1.5">
+                              Tipp: Füge deinen normalen itch.io-Link (z. B. <code className="text-white">https://name.itch.io/spiel</code>) oder den HTML5 Embed-Code (<code className="text-white">https://itch.io/embed-upload/...</code>) ein — <code className="text-white">&lt;iframe&gt;</code>-Tags werden automatisch erkannt!
+                            </p>
+                          );
+                        }
+                        if (info.canEmbed) {
+                          return (
+                            <p className="text-[11px] text-emerald-300 mt-1.5 font-semibold">
+                              ✅ Direkter itch.io Embed-Link erkannt — dein Spiel läuft direkt im mich.io Browser-Player!
+                            </p>
+                          );
+                        }
+                        if (info.isItch) {
+                          return (
+                            <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
+                              ℹ️ itch.io Game-Seite erkannt — wird als schickes „Auf itch.io spielen ↗“ Launchpad angezeigt. Für direktes Einbetten im Player den <code className="text-white">itch.io/embed-upload/...</code> Link nutzen.
+                            </p>
+                          );
+                        }
+                        return (
+                          <p className="text-[11px] text-red-300 mt-1.5 font-semibold">
+                            ⚠️ Das sieht noch nicht nach einer itch.io-URL aus (z. B. <code className="text-white">https://name.itch.io/game</code>).
+                          </p>
+                        );
+                      })()}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1.5">
+                        Anzeigename (optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={externalBuildName}
+                        onChange={(e) => setExternalBuildName(e.target.value)}
+                        placeholder="z. B. MeinSpiel (itch.io)"
+                        className="w-full bg-[#0e0e18] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#fa5c5c]"
+                      />
+                    </div>
+                  </div>
                 ) : (
                   <div className="space-y-3">
                     <div>
@@ -933,18 +1011,38 @@ export default function UploadGamePage() {
                         Download-URL *
                       </label>
                       <input
-                        type="url"
+                        type="text"
                         required={buildSourceType === 'url'}
                         value={externalBuildUrl}
                         onChange={(e) => setExternalBuildUrl(e.target.value)}
-                        placeholder="https://www.mediafire.com/file/..."
+                        placeholder="https://www.mediafire.com/file/... oder https://name.itch.io/game"
                         className="w-full bg-[#0e0e18] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#fa5c5c]"
                       />
-                      {detectExternalFileHoster(externalBuildUrl) && (
-                        <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
-                          ℹ️ {detectExternalFileHoster(externalBuildUrl)}-Links werden als Download-Link gespeichert (für direktes Browser-Spielen bitte „Datei hochladen“ nutzen).
-                        </p>
-                      )}
+                      {(() => {
+                        const info = getItchIoInfo(externalBuildUrl);
+                        if (info.canEmbed) {
+                          return (
+                            <p className="text-[11px] text-emerald-300 mt-1.5 font-semibold">
+                              ✅ itch.io Embed-Link erkannt — wird direkt im Browser-Player gestartet!
+                            </p>
+                          );
+                        }
+                        if (info.isItch) {
+                          return (
+                            <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
+                              ℹ️ itch.io Game-Seite erkannt — wird als „Auf itch.io spielen ↗“ Launchpad angezeigt.
+                            </p>
+                          );
+                        }
+                        if (detectExternalFileHoster(externalBuildUrl)) {
+                          return (
+                            <p className="text-[11px] text-amber-300 mt-1.5 font-semibold">
+                              ℹ️ {detectExternalFileHoster(externalBuildUrl)}-Links werden als Download-Link gespeichert (für direktes Browser-Spielen bitte „Datei hochladen“ oder „itch.io Link“ nutzen).
+                            </p>
+                          );
+                        }
+                        return null;
+                      })()}
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">

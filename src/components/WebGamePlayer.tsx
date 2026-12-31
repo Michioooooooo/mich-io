@@ -43,6 +43,7 @@ import { createClient } from '@/lib/supabase/client';
 import {
   detectExternalFileHoster,
   fetchZipBufferSmart,
+  getItchIoInfo,
   isChunkedBuildUrl,
   triggerSmartBuildDownload,
 } from '@/lib/buildUrlHelper';
@@ -152,7 +153,8 @@ export default function WebGamePlayer({
     return () => window.removeEventListener('mich-coins-updated', syncCrt);
   }, []);
 
-  const gameUrl = resolvedUrl || fileUrl || `/api/play/${fileId}/index.html`;
+  const itchInfo = getItchIoInfo(fileUrl);
+  const gameUrl = resolvedUrl || (itchInfo.isItch ? itchInfo.url : fileUrl) || `/api/play/${fileId}/index.html`;
 
   useEffect(() => {
     const cleanupBlobs = () => {
@@ -173,6 +175,17 @@ export default function WebGamePlayer({
 
     if (!fileUrl) {
       setResolvedUrl(`/api/play/${fileId}/index.html`);
+      return;
+    }
+
+    if (itchInfo.isItch) {
+      setLoadingGame(false);
+      setLoadError(null);
+      if (itchInfo.canEmbed) {
+        setResolvedUrl(itchInfo.url);
+      } else {
+        setResolvedUrl(null);
+      }
       return;
     }
 
@@ -639,9 +652,21 @@ export default function WebGamePlayer({
                 <span className="font-black text-white truncate max-w-[150px] sm:max-w-xs">
                   {gameTitle}
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-white/[0.08] px-2 py-0.5 rounded-full text-zinc-200 border border-white/10">
-                  <Cpu className="w-3 h-3 text-sky-400" />
-                  <span>Cloud HTML5</span>
+                <span
+                  className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                    itchInfo.isItch
+                      ? 'bg-[#fa5c5c]/20 text-[#ff9b9b] border-[#fa5c5c]/40'
+                      : 'bg-white/[0.08] text-zinc-200 border-white/10'
+                  }`}
+                >
+                  <Cpu className={`w-3 h-3 ${itchInfo.isItch ? 'text-[#fa5c5c]' : 'text-sky-400'}`} />
+                  <span>
+                    {itchInfo.canEmbed
+                      ? 'itch.io Embed'
+                      : itchInfo.isItch
+                      ? 'itch.io Link'
+                      : 'Cloud HTML5'}
+                  </span>
                 </span>
                 {version && (
                   <span className="hidden md:inline-block text-[10px] font-mono bg-black/50 px-2 py-0.5 rounded-lg text-zinc-400 border border-white/10">
@@ -814,7 +839,13 @@ export default function WebGamePlayer({
 
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-black uppercase tracking-wider text-zinc-200 shadow-lg">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Zero-Install Cloud Player • Sofort spielbar</span>
+                  <span>
+                    {itchInfo.canEmbed
+                      ? 'itch.io Live-Embed • Direkt im Browser spielbar'
+                      : itchInfo.isItch
+                      ? 'Offizieller itch.io Release • Direkt starten'
+                      : 'Zero-Install Cloud Player • Sofort spielbar'}
+                  </span>
                 </div>
 
                 <div className="space-y-2">
@@ -829,19 +860,49 @@ export default function WebGamePlayer({
                 </div>
 
                 {/* Massive 3D Glowing Run CTA */}
-                <button
-                  onClick={handleStartGame}
-                  style={{
-                    backgroundColor: accentColor,
-                    boxShadow: `0 0 50px ${accentColor}75, 0 12px 30px rgba(0,0,0,0.5)`,
-                  }}
-                  className="group relative px-10 py-4 rounded-2xl text-white font-black text-base sm:text-lg flex items-center gap-3.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Play className="w-5 h-5 fill-white ml-0.5" />
-                  </span>
-                  <span className="tracking-wide">RUN GAME</span>
-                </button>
+                {itchInfo.isItch && !itchInfo.canEmbed ? (
+                  <div className="flex flex-col items-center gap-3">
+                    <a
+                      href={itchInfo.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        recordGamePlayStart(gameSlug || gameTitle);
+                        pushPublicGameAnalytics(gameSlug || gameTitle, 1, 0);
+                        unlockAchievement('play-first-game');
+                        if (gameSlug) recordGamePlayed(gameSlug);
+                      }}
+                      style={{
+                        backgroundColor: '#fa5c5c',
+                        boxShadow: '0 0 50px rgba(250,92,92,0.55), 0 12px 30px rgba(0,0,0,0.5)',
+                      }}
+                      className="group relative px-10 py-4 rounded-2xl text-white font-black text-base sm:text-lg flex items-center gap-3.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                    >
+                      <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <ExternalLink className="w-5 h-5" />
+                      </span>
+                      <span className="tracking-wide">AUF ITCH.IO SPIELEN ↗</span>
+                    </a>
+                    <span className="text-[11px] text-zinc-400 max-w-md bg-black/45 px-3 py-1.5 rounded-xl border border-white/10">
+                      💡 Direkt im mich.io-Player einbetten? Im Dev Studio den itch.io Embed-Link (
+                      <code className="text-zinc-200">itch.io/embed-upload/...</code>) einfügen.
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleStartGame}
+                    style={{
+                      backgroundColor: accentColor,
+                      boxShadow: `0 0 50px ${accentColor}75, 0 12px 30px rgba(0,0,0,0.5)`,
+                    }}
+                    className="group relative px-10 py-4 rounded-2xl text-white font-black text-base sm:text-lg flex items-center gap-3.5 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-white/30"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Play className="w-5 h-5 fill-white ml-0.5" />
+                    </span>
+                    <span className="tracking-wide">RUN GAME</span>
+                  </button>
+                )}
 
                 {/* Quick Specs Strip */}
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 text-[11px] text-zinc-200 font-semibold">
@@ -1040,7 +1101,7 @@ export default function WebGamePlayer({
                 }}
                 className="w-full h-full border-0 bg-black"
                 allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write"
-                sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups"
+                sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups allow-popups-to-escape-sandbox"
               />
               {crtEnabled && (
                 <div className="crt-scanlines absolute inset-0 z-20 pointer-events-none" />

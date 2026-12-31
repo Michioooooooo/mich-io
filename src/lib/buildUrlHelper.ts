@@ -21,10 +21,110 @@ export function sanitizeStorageFileName(fileName: string): string {
   return normalized || `build_${Date.now()}.zip`;
 }
 
+export function extractIframeSrc(input: string): string {
+  const trimmed = (input || '').trim();
+  if (!trimmed) return '';
+  if (/<iframe/i.test(trimmed)) {
+    const match = trimmed.match(/src\s*=\s*["']([^"']+)["']/i);
+    if (match && match[1]) {
+      return match[1].replace(/&amp;/g, '&').trim();
+    }
+  }
+  return trimmed;
+}
+
+export interface ItchIoUrlInfo {
+  isItch: boolean;
+  kind: 'embed-upload' | 'embed-widget' | 'cdn-html' | 'game-page' | null;
+  canEmbed: boolean;
+  url: string;
+  author?: string;
+  slug?: string;
+}
+
+export function getItchIoInfo(rawUrl: string | null | undefined): ItchIoUrlInfo {
+  const cleaned = extractIframeSrc(rawUrl || '');
+  if (!cleaned) {
+    return { isItch: false, kind: null, canEmbed: false, url: '' };
+  }
+  let withProto = cleaned;
+  if (withProto.startsWith('//')) {
+    withProto = `https:${withProto}`;
+  } else if (!/^https?:\/\//i.test(withProto)) {
+    withProto = `https://${withProto}`;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(withProto);
+  } catch {
+    return { isItch: false, kind: null, canEmbed: false, url: withProto };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const path = parsed.pathname;
+
+  // itch.io official HTML5 embed-upload iframe URL
+  if ((host === 'itch.io' || host === 'www.itch.io') && /^\/embed-upload\/\d+/i.test(path)) {
+    return {
+      isItch: true,
+      kind: 'embed-upload',
+      canEmbed: true,
+      url: parsed.toString(),
+    };
+  }
+
+  // itch.io game card widget embed URL
+  if ((host === 'itch.io' || host === 'www.itch.io') && /^\/embed\/\d+/i.test(path)) {
+    return {
+      isItch: true,
+      kind: 'embed-widget',
+      canEmbed: true,
+      url: parsed.toString(),
+    };
+  }
+
+  // itch.io HTML5 CDN URL (*.itch.zone or *.hwcdn.net/html/...)
+  if (host.endsWith('.itch.zone') || (host.endsWith('.hwcdn.net') && /^\/html\//i.test(path))) {
+    return {
+      isItch: true,
+      kind: 'cdn-html',
+      canEmbed: true,
+      url: parsed.toString(),
+    };
+  }
+
+  // Standard itch.io creator/game page (https://username.itch.io/game-slug)
+  if (host.endsWith('.itch.io') && host !== 'www.itch.io') {
+    const author = host.slice(0, -'.itch.io'.length);
+    const slugPart = path.split('/').filter(Boolean)[0];
+    return {
+      isItch: true,
+      kind: 'game-page',
+      canEmbed: false,
+      url: parsed.toString(),
+      author: author || undefined,
+      slug: slugPart || undefined,
+    };
+  }
+
+  return { isItch: false, kind: null, canEmbed: false, url: withProto };
+}
+
+export function isItchIoUrl(url: string | null | undefined): boolean {
+  return getItchIoInfo(url).isItch;
+}
+
+export function isItchIoDirectEmbedUrl(url: string | null | undefined): boolean {
+  return getItchIoInfo(url).canEmbed;
+}
+
 export function normalizeExternalBuildUrl(rawUrl: string): string {
-  let url = (rawUrl || '').trim();
+  let url = extractIframeSrc(rawUrl || '');
   if (!url) return '';
-  if (!/^https?:\/\//i.test(url)) {
+  if (url.startsWith('//')) {
+    url = `https:${url}`;
+  } else if (!/^https?:\/\//i.test(url)) {
     url = `https://${url}`;
   }
   try {

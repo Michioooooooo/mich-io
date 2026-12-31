@@ -69,6 +69,7 @@ import GameAchievements from '@/components/GameAchievements';
 import GameReviewsSection from '@/components/GameReviewsSection';
 import {
   Download,
+  ExternalLink,
   Monitor,
   Apple,
   Terminal,
@@ -112,7 +113,7 @@ import {
   getLastAutoModReport,
   type RuleViolation,
 } from '@/lib/rulesEngine';
-import { isChunkedBuildUrl, triggerSmartBuildDownload } from '@/lib/buildUrlHelper';
+import { getItchIoInfo, isChunkedBuildUrl, triggerSmartBuildDownload } from '@/lib/buildUrlHelper';
 import {
   GameDlc,
   DLC_TYPE_LABELS,
@@ -1720,7 +1721,13 @@ export default function GameHubClient({
           </div>
 
           <div className="font-mono text-[10px] font-black uppercase text-black/80 flex items-center justify-between pt-1">
-            <span>{webPlayableFile ? '● WEB_READY' : '○ DOWNLOAD_ONLY'}</span>
+            <span>
+              {webPlayableFile
+                ? getItchIoInfo(webPlayableFile.file_url).isItch
+                  ? '● ITCH_IO_READY'
+                  : '● WEB_READY'
+                : '○ DOWNLOAD_ONLY'}
+            </span>
             <span>{statusConfig.icon} {statusConfig.label}</span>
           </div>
         </div>
@@ -2365,25 +2372,29 @@ export default function GameHubClient({
                 ) : (
                   fullFiles.map((file) => {
                     const PlatformIcon = getPlatformIcon(file.platform);
+                    const fileItchInfo = getItchIoInfo(file.file_url);
                     return (
                       <a
                         key={file.id}
-                        href={file.file_url}
+                        href={fileItchInfo.isItch ? fileItchInfo.url : file.file_url}
                         target="_blank"
                         rel="noreferrer"
-                        download
+                        download={fileItchInfo.isItch ? undefined : true}
                         onClick={(e) => {
                           if (isChunkedBuildUrl(file.file_url)) {
                             e.preventDefault();
                             triggerSmartBuildDownload(file.file_url, file.display_name || 'game.zip');
                           }
                         }}
-                        style={{ borderColor: `${accentColor}40` }}
+                        style={{ borderColor: fileItchInfo.isItch ? '#fa5c5c66' : `${accentColor}40` }}
                         className="group flex items-center justify-between p-3.5 rounded-xl bg-white/5 hover:bg-white/15 border transition-all hover:scale-[1.01]"
                       >
                         <div className="flex items-center gap-3 overflow-hidden">
                           <div
-                            style={{ backgroundColor: `${accentColor}25`, color: accentColor }}
+                            style={{
+                              backgroundColor: fileItchInfo.isItch ? '#fa5c5c25' : `${accentColor}25`,
+                              color: fileItchInfo.isItch ? '#fa5c5c' : accentColor,
+                            }}
                             className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                           >
                             <PlatformIcon className="w-5 h-5" />
@@ -2394,16 +2405,26 @@ export default function GameHubClient({
                             </span>
                             <span className="text-[11px] opacity-60 block">
                               {file.version ? `v${file.version} • ` : ''}
-                              {file.file_size > 0 ? formatBytes(file.file_size) : 'Direkt-Link'}
+                              {fileItchInfo.isItch
+                                ? fileItchInfo.canEmbed
+                                  ? 'itch.io Embed'
+                                  : 'itch.io Seite'
+                                : file.file_size > 0
+                                ? formatBytes(file.file_size)
+                                : 'Direkt-Link'}
                             </span>
                           </div>
                         </div>
 
                         <div
-                          style={{ backgroundColor: accentColor }}
+                          style={{ backgroundColor: fileItchInfo.isItch ? '#fa5c5c' : accentColor }}
                           className="w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0 group-hover:scale-110 transition-transform shadow-md"
                         >
-                          <Download className="w-4 h-4" />
+                          {fileItchInfo.isItch ? (
+                            <ExternalLink className="w-4 h-4" />
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
                         </div>
                       </a>
                     );
@@ -2717,13 +2738,14 @@ export default function GameHubClient({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {fullFiles.map((file) => {
                 const PlatformIcon = getPlatformIcon(file.platform);
+                const fileItchInfo = getItchIoInfo(file.file_url);
                 return (
                   <a
                     key={file.id}
-                    href={file.file_url}
+                    href={fileItchInfo.isItch ? fileItchInfo.url : file.file_url}
                     target="_blank"
                     rel="noreferrer"
-                    download
+                    download={fileItchInfo.isItch ? undefined : true}
                     onClick={(e) => {
                       if (isChunkedBuildUrl(file.file_url)) {
                         e.preventDefault();
@@ -2734,36 +2756,56 @@ export default function GameHubClient({
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div
-                        style={{ backgroundColor: `${accentColor}25`, color: accentColor }}
+                        style={{
+                          backgroundColor: fileItchInfo.isItch ? '#fa5c5c25' : `${accentColor}25`,
+                          color: fileItchInfo.isItch ? '#fa5c5c' : accentColor,
+                        }}
                         className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
                       >
                         <PlatformIcon className="w-6 h-6" />
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-sm text-white truncate">
                             {file.display_name}
                           </span>
-                          {file.is_web_playable && (
+                          {fileItchInfo.isItch ? (
+                            <span className="text-[10px] font-bold bg-[#fa5c5c]/20 text-[#ff9b9b] px-2 py-0.5 rounded-full border border-[#fa5c5c]/40">
+                              {fileItchInfo.canEmbed ? 'itch.io Embed' : 'itch.io'}
+                            </span>
+                          ) : file.is_web_playable ? (
                             <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
                               Web-Build
                             </span>
-                          )}
+                          ) : null}
                         </div>
                         <span className="text-xs text-zinc-400 block mt-0.5">
                           Plattform: <strong className="capitalize">{file.platform}</strong>
                           {file.version ? ` • v${file.version}` : ''}
-                          {file.file_size > 0 ? ` • ${formatBytes(file.file_size)}` : ''}
+                          {fileItchInfo.isItch
+                            ? ' • itch.io Release'
+                            : file.file_size > 0
+                            ? ` • ${formatBytes(file.file_size)}`
+                            : ''}
                         </span>
                       </div>
                     </div>
 
                     <div
-                      style={{ backgroundColor: accentColor }}
+                      style={{ backgroundColor: fileItchInfo.isItch ? '#fa5c5c' : accentColor }}
                       className="px-4 py-2 rounded-xl text-white font-bold text-xs flex items-center gap-1.5 shadow-md group-hover:scale-105 transition-transform shrink-0"
                     >
-                      <Download className="w-4 h-4" />
-                      <span>Download</span>
+                      {fileItchInfo.isItch ? (
+                        <>
+                          <ExternalLink className="w-4 h-4" />
+                          <span>Auf itch.io</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="w-4 h-4" />
+                          <span>Download</span>
+                        </>
+                      )}
                     </div>
                   </a>
                 );
