@@ -217,9 +217,9 @@ export default function Navbar() {
     const q = searchQuery.trim();
     setIsMobileMenuOpen(false);
     if (q) {
-      router.push(`/store?q=${encodeURIComponent(q)}`);
+      router.push(`/?q=${encodeURIComponent(q)}`);
     } else {
-      router.push('/store');
+      router.push('/');
     }
   };
 
@@ -257,7 +257,7 @@ export default function Navbar() {
           {/* CENTER: Clean Primary Nav (Steam Style) */}
           <nav className="hidden lg:flex items-center gap-1">
             {[
-              { href: '/store', label: 'Store', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
+              { href: '/', label: 'Store', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
               { href: '/library', label: 'Bibliothek', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
               { href: '/shop', label: 'Punkte-Shop', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },
               { href: '/pass', label: 'Season Pass', activeClass: 'text-[#66c0f4] border-b-2 border-[#66c0f4]' },

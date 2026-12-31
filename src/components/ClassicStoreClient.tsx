@@ -301,7 +301,7 @@ function HomeContent() {
             </span>
             {hasActiveFilter && (
               <Link
-                href="/store"
+                href="/"
                 onClick={() => setLocalSearch('')}
                 className="text-xs font-black uppercase text-[#facc15] underline ml-1"
               >
@@ -335,7 +335,7 @@ function HomeContent() {
 
         <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
           <Link
-            href={filter === 'verified' ? '/store' : '/store?filter=verified'}
+            href={filter === 'verified' ? '/' : '/?filter=verified'}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
               filter === 'verified'
                 ? 'bg-sky-500/20 border-sky-400/40 text-sky-300'
@@ -347,7 +347,7 @@ function HomeContent() {
           </Link>
 
           <Link
-            href={filter === 'web' ? '/store' : '/store?filter=web'}
+            href={filter === 'web' ? '/' : '/?filter=web'}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
               filter === 'web'
                 ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
@@ -359,7 +359,7 @@ function HomeContent() {
           </Link>
 
           <Link
-            href={status === 'in_development' ? '/store' : '/store?status=in_development'}
+            href={status === 'in_development' ? '/' : '/?status=in_development'}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
               status === 'in_development'
                 ? 'bg-amber-500/20 border-amber-400/40 text-amber-300'
@@ -377,7 +377,7 @@ function HomeContent() {
             return (
               <Link
                 key={g}
-                href={g === 'All' ? '/store' : `/store?genre=${encodeURIComponent(g)}`}
+                href={g === 'All' ? '/' : `/?genre=${encodeURIComponent(g)}`}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
                   active
                     ? 'bg-[#fa5c5c] text-white'
