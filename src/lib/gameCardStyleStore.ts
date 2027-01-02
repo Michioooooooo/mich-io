@@ -143,6 +143,24 @@ export const GAME_CARD_PRESETS: { name: string; emoji: string; style: GameCardSt
       hoverEffect: 'glow',
     },
   },
+  {
+    name: 'Schwarzes Loch',
+    emoji: '🕳️',
+    style: {
+      enabled: true,
+      bgFrom: '#120814',
+      bgTo: '#020206',
+      borderColor: '#ff7a18',
+      glowColor: '#ff7a18',
+      titleColor: '#fff7ed',
+      badgeText: 'SINGULARITY',
+      badgeBg: '#ff7a18',
+      badgeTextColor: '#09040a',
+      borderStyle: 'glow',
+      corners: 'rounded',
+      hoverEffect: 'glow',
+    },
+  },
 ];
 
 const SETTINGS_KEY = 'game_card_styles_v1';

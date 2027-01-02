@@ -126,6 +126,12 @@ export const THEME_PATTERNS: ThemePattern[] = [
     icon: '🧱',
     description: 'Steinwand-Muster für Roguelikes & Fantasy-Dungeons',
   },
+  {
+    id: 'black-hole',
+    label: 'Schwarzes Loch',
+    icon: '🕳️',
+    description: 'Animierter Ereignishorizont mit glühender Akkretionsscheibe & Gravitationslinse',
+  },
 ];
 
 export interface ThemeBorderStyle {
@@ -629,6 +635,17 @@ export const QUICK_THEME_PRESETS: QuickPreset[] = [
     borderStyle: 'rounded',
   },
   {
+    id: 'black-hole',
+    name: 'Schwarzes Loch',
+    icon: '🕳️',
+    bgColor: '#020206',
+    textColor: '#f8fafc',
+    accentColor: '#ff7a18',
+    font: 'orbitron',
+    pattern: 'black-hole',
+    borderStyle: 'glow',
+  },
+  {
     id: 'vip-diamond',
     name: 'Diamond Frost',
     icon: '💎',
@@ -837,6 +854,17 @@ export function getPatternStyles(
         'linear-gradient(155deg, rgba(255, 255, 255, 0.04) 23px, transparent 23px)'
       );
       sizes.push('58px 58px', '58px 58px');
+      break;
+
+    case 'black-hole':
+      layers.push(
+        'radial-gradient(circle at 50% 42%, #000000 0%, #000000 9%, rgba(255, 190, 110, 0.9) 10.5%, rgba(255, 122, 24, 0.52) 15%, rgba(168, 85, 247, 0.2) 26%, rgba(4, 3, 12, 0.94) 50%, #020206 100%)',
+        'radial-gradient(1.5px 1.5px at 24px 36px, rgba(255,255,255,0.85), rgba(0,0,0,0))',
+        'radial-gradient(1px 1px at 88px 110px, rgba(255,220,170,0.75), rgba(0,0,0,0))',
+        'radial-gradient(1.5px 1.5px at 142px 48px, rgba(216,180,254,0.7), rgba(0,0,0,0))',
+        'radial-gradient(1px 1px at 182px 158px, rgba(255,255,255,0.6), rgba(0,0,0,0))'
+      );
+      sizes.push('100% 100%', '220px 220px', '220px 220px', '220px 220px', '220px 220px');
       break;
 
     default:
