@@ -96,6 +96,12 @@ export default function Footer() {
             </div>
             <ul className="space-y-2 text-xs font-semibold">
               <li>
+                <Link href="/jams" className="hover:text-purple-300 transition-colors inline-flex items-center gap-1.5">
+                  <span>🎪</span>
+                  <span>Game Jams</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/pass" className="hover:text-amber-300 transition-colors inline-flex items-center gap-1.5">
                   <span>🏅</span>
                   <span>Season 1 Pass</span>

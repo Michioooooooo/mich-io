@@ -45,6 +45,7 @@ import { isPremiumUser } from '@/lib/premiumStore';
 const GENRE_LINKS = ['Action', 'RPG', 'Horror', 'Platformer', 'Puzzle', 'Strategy'];
 
 const MORE_PLAY_LINKS = [
+  { href: '/jams', icon: '🎪', title: 'Game Jams', desc: 'Wettbewerbe, Motto & Voting' },
   { href: '/tv', icon: '🎬', title: 'mich.io TV (Trailer)', desc: 'Game-Trailer hochladen & ansehen' },
   { href: '/locker', icon: '🎒', title: 'Mein Spind', desc: 'Cosmetics ausrüsten & Vorschau' },
   { href: '/bank', icon: '🏦', title: 'MichCoins-Bank', desc: 'Tresor & +300 % Flash (60 Min)' },
